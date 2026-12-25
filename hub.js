@@ -110,10 +110,11 @@ html.jh-pad body{padding-top:0}
 .jh-dock .sl .nw{top:-8px;right:-8px}
 @media(max-width:760px){.jh-dock.jh-cards{max-width:none}.jh-dock{display:grid;--z5:min(62px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--z5));gap:27px 8px;padding:14px 10px 30px;border-radius:26px}.jh-dock .sl{--z:var(--z5)!important}.jh-in.jd{padding-left:14px;padding-right:14px}.jh-dock .sl .k{display:none}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 4px);transform:translateX(-50%);height:18px;padding:1.5px 0 0;background:none;font-size:11.5px;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
 /* 통합검색 막대 (독 위 · 누르거나 / · Ctrl+K) */
-.jh-in.jd{gap:20px}.jh-find{all:unset;box-sizing:border-box;cursor:pointer;margin:auto auto 0;display:flex;align-items:center;gap:12px;width:min(460px,100%);height:54px;padding:0 12px 0 18px;border-radius:18px;background:rgba(16,24,50,.62);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 34px -18px rgba(4,10,30,.8),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:650 16px/24px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;transition:background .15s}.jh-find:hover{background:rgba(16,24,50,.78)}.jh-find:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
+.jh-in.jd{gap:20px}.jh-find{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;height:58px;padding:0 12px 0 18px;border-radius:18px;background:rgba(16,24,50,.62);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 34px -18px rgba(4,10,30,.8),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:650 16px/24px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;transition:background .15s}.jh-find:hover{background:rgba(16,24,50,.78)}.jh-find:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-find svg{width:20px;height:20px;flex:none;color:#ffd96b}.jh-find span{flex:1;padding-top:1px}.jh-find i{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px;height:26px;line-height:26px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.13);color:#dfe6fb;font-size:12.5px;font-weight:700;font-style:normal;box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.3)}
-.jh-find[data-jauth-h]+.jh-dock,.jh-find[hidden]+.jh-dock{margin-top:auto}
-@media(max-width:760px){.jh-find{height:52px}.jh-find i{display:none}}
+/* 검색 막대는 위쪽 · 단축바는 맨 아래. 누르면 이 자리(.jh-fw)에서 아래로 펼쳐짐 (find.js 의 inl) */
+.jh-fw{position:relative;z-index:6;width:min(620px,100%);margin:clamp(40px,9vh,120px) auto 0;flex:none}.jh-in.jd>.jh-dock{margin-top:auto}
+@media(max-width:760px){.jh-fw{margin-top:46px}.jh-find{height:52px}.jh-find i{display:none}}
 @media(max-width:380px){.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
@@ -522,7 +523,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
       return `<button type="button" class="jh-card sl" data-go="${d[0]}"${shut(d[0])} data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'find' || d[0] === 'album' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-clk" role="timer" aria-label="에오르제아 시간 · 내 시간"><span class="t">ET</span><b class="et">0:00</b><span class="t">LT</span><b class="lt">0:00</b></div><div class="jh-in jd">
-      <button type="button" class="jh-find" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M20 20l-4.6-4.6"/></svg><span>뭐든 찾아보세요</span><i aria-hidden="true">/</i></button>
+      <div class="jh-fw"><button type="button" class="jh-find" aria-keyshortcuts="/ Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M20 20l-4.6-4.6"/></svg><span>뭐든 찾아보세요</span><i aria-hidden="true">/</i></button></div>
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
     clkTick(); setInterval(clkTick, 1000);
@@ -579,7 +580,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   });
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
   function deal() {
-    const els = [...hub.querySelectorAll('.jh-find,.jh-dock')]; if (RM || !els.length) return;
+    const els = [...hub.querySelectorAll('.jh-fw,.jh-dock')]; if (RM || !els.length) return;
     els.forEach((c, i) => c.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 120 + i * 70, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'backwards' }));
     const sl = [...hub.querySelectorAll('.jh-dock .sl')];
     sl.forEach((c, i) => c.animate([{ transform: 'translateY(40px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 420 + i * 45, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }));

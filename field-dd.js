@@ -252,7 +252,7 @@
     const k = K, n = FL, X = j.max + 1, ed = n === 0 || n === X, nu = q1('.num');
     q1('.ask').firstChild.textContent = k === 'pt' ? '지금 몇 번째 순례길이에요?' : '지금 몇 층이에요?';
     nu.classList.toggle('in', ed); nu.children[0].disabled = n === 0; nu.children[2].disabled = n === X;
-    const ip = nu.querySelector('input'); ip.value = ed ? '' : n; ip.hidden = ed; nu.querySelector('label span').textContent = U(k); nu.querySelector('label span').hidden = ed; const lb = nu.querySelector('label b'); lb.hidden = !ed; lb.textContent = n === 0 ? '입구' : '다 깼어요';
+    const ip = nu.querySelector('input'); ip.value = ed ? '' : n; ip.style.setProperty('--n', String(n).length); ip.hidden = ed; nu.querySelector('label span').textContent = U(k); nu.querySelector('label span').hidden = ed; const lb = nu.querySelector('label b'); lb.hidden = !ed; lb.textContent = n === 0 ? '입구' : '다 깼어요';
     const ps = v => 6 + v / X * 88, L = j.bosses, r = q1('.rul'), mny = L.length > 10;
     if (r.dataset.k !== k) {
       r.dataset.k = k; r.classList.toggle('mny', mny);
@@ -303,6 +303,7 @@
     el.addEventListener('change', e => { if (e.target.matches('.num input')) typed(e.target.value); });
     el.addEventListener('keydown', e => { const t = e.target; if (!t.matches('.num input')) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); go(FL + (e.key === 'ArrowUp' ? 1 : -1)); if (!t.hidden) t.focus(); else q1('.num button:not(:disabled)').focus(); } if (e.key === 'Enter') t.blur(); });
     el.addEventListener('focusin', e => { if (e.target.matches('.num input')) e.target.select(); });
+    el.addEventListener('input', e => { if (e.target.matches('.num input')) e.target.style.setProperty('--n', Math.max(1, e.target.value.length)); });
     el.querySelector('.deep>details').addEventListener('toggle', e => { if (e.target.open) fillDeep(e.target); });
     el.addEventListener('jampz', e => { if (e.detail.k > 1 && e.target.dataset.hi) hiMap(e.target); });
     return el;
@@ -331,7 +332,7 @@
 .jdx .ctl{position:sticky;top:58px;z-index:20;padding:12px 14px 10px;margin:0 -14px;border-radius:24px;transition:background .2s,box-shadow .2s}.jdx .ctl.stuck{background:var(--bg);box-shadow:0 10px 26px rgba(20,12,50,.2)}
 .jdx .pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:30px;align-items:center}
 .jdx .num{display:flex;align-items:center;gap:14px}.jdx .num button{width:60px;height:60px;border-radius:50%;background:var(--tx);color:var(--bg);display:grid;place-items:center;flex:none;transition:transform .12s}.jdx .num button:active{transform:scale(.93)}.jdx .num button:disabled{opacity:.25;cursor:default}
-.jdx .num label{display:flex;align-items:baseline;justify-content:center;width:218px;height:86px;white-space:nowrap}.jdx .num input{width:148px;height:86px;border:0;background:none;padding:0;text-align:right;font:700 78px/86px ${SE};letter-spacing:-.05em;color:var(--tx);font-variant-numeric:tabular-nums;outline-offset:-4px}.jdx .num label span{font-size:24px;margin-left:8px}.jdx .num label b{font-size:46px;line-height:86px}
+.jdx .num label{display:flex;align-items:baseline;justify-content:center;width:218px;height:86px;white-space:nowrap}.jdx .num input{width:calc(var(--n,2)*(1ch - .05em) + .05em);height:86px;border:0;background:none;padding:0;text-align:center;text-indent:0;font:700 78px/86px ${SE};letter-spacing:-.05em;color:var(--tx);font-variant-numeric:tabular-nums;outline-offset:-4px}.jdx .num label span{font-size:24px;margin-left:8px}.jdx .num label b{font-size:46px;line-height:86px}
 .jdx .rul{position:relative;height:88px;touch-action:pan-y}
 .jdx .rul .ln{position:absolute;left:6%;right:6%;top:52px;height:10px;border-radius:5px;background:#dcd6ea;overflow:hidden}.jdx .rul .ln i{display:block;height:100%;background:var(--ac);border-radius:5px;transition:width .2s}
 .jdx .rul .bf{position:absolute;top:0;width:44px;height:44px;margin-left:-22px;border-radius:50%;overflow:hidden;border:2.5px solid #fff;background:#443;box-shadow:0 2px 8px rgba(30,20,60,.25);transition:transform .2s}.jdx .rul.mny .bf{width:36px;height:36px;margin-left:-18px;top:6px}.jdx .rul .bf img{width:100%;height:100%;object-fit:cover}.jdx .rul .bf:hover{transform:scale(1.18);z-index:3}.jdx .rul .bf.on{border-color:var(--red2);transform:scale(1.22);z-index:4}
@@ -381,7 +382,7 @@
 @media(max-width:760px){
 .jfd .intro.intro{height:36px;line-height:36px;font-size:13.5px;padding:.25px 13px 0}
 .jdx .dgs{gap:6px;--g:6px;margin-bottom:6px}.jdx .dgs .rg{border-radius:19px;top:-5px;bottom:-5px;left:-5px;width:calc((100% - 2*var(--g))/3 + 10px);transform:translateX(calc(var(--i,0)*(100% - 10px + var(--g))));border-width:2.5px}.jdx .ask{font-size:21px;line-height:36px;margin-top:14px;flex-wrap:wrap}.jdx .ctl{padding-top:4px}.jdx .dgs button{height:56px;border-radius:14px}.jdx .dgs b{left:0;right:0;text-align:center;font-size:14.5px;line-height:58px;letter-spacing:-.04em}.jdx .dgs span{display:none}
-.jdx .pick{grid-template-columns:minmax(0,1fr);gap:4px}.jdx .num{justify-content:space-between}.jdx .num button{width:56px;height:56px}.jdx .num input{width:118px;height:62px;font-size:58px;line-height:62px}.jdx .num label{width:auto;height:62px}.jdx .num label b{font-size:36px;line-height:62px}
+.jdx .pick{grid-template-columns:minmax(0,1fr);gap:4px}.jdx .num{justify-content:space-between}.jdx .num button{width:56px;height:56px}.jdx .num input{height:62px;font-size:58px;line-height:62px}.jdx .num label{width:auto;height:62px}.jdx .num label b{font-size:36px;line-height:62px}
 .jdx .rul{height:56px}.jdx .rul .bf.bf,.jdx .rul .end{display:none}.jdx .rul .ln{top:12px}.jdx .rul input{top:4px}.jdx .rul .kn{top:5px}.jdx .rul .tn{top:28px}
 .jdx .see{border-radius:20px;margin:4px -6px 0}.jdx .see>.c{padding:18px 14px}.jdx .shd{margin-bottom:12px}.jdx .shd h2{font-size:22px;line-height:30px}
 .jdx .big{grid-template-columns:minmax(0,1fr);gap:10px}.jdx .bm button{display:grid;grid-template-columns:44% minmax(0,1fr)}.jdx .bm .p{height:124px}.jdx .one .bm button{grid-template-columns:minmax(0,1fr)}.jdx .one .bm .p{height:190px}.jdx .one .bm .t{padding:12px 16px 14px}.jdx .one .bm .t b{font-size:30px;line-height:38px}.jdx .one .bm .t span{font-size:16px;line-height:23px}.jdx .bm .t{padding:14px 12px}.jdx .bm .t b{font-size:22px;line-height:29px}.jdx .bm .t span{font-size:14.5px;line-height:20px}.jdx .bm .t small{font-size:12.5px}

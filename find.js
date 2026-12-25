@@ -570,22 +570,45 @@
   const recent = e => { if (!e || !e.key || !BY.has(e.key)) return; REC8 = [e.key, ...REC8.filter(k => k !== e.key)].slice(0, 8); try { localStorage.setItem(RKEY, JSON.stringify(REC8)); } catch (x) {} };
 
   /* ---------- 창 ---------- */
-  let R = null, q = '', stack = [], L = [], sel = 0, mapOn = 0, keyed = 0, last = null, big = false, HIS = [];
+  let R = null, IN = null, q = '', stack = [], L = [], sel = 0, mapOn = 0, keyed = 0, last = null, big = false, HIS = [];
   const $ = s => R.querySelector(s);
   const SKIP = '.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt,.jgate,.jauth'; // 강의 · 발표 화면 · 로그인 화면이 떠 있을 때는 안 엶
   function open(q0) {
     if (R) { close(); return; } if (!can('find') || [...document.querySelectorAll(SKIP)].some(x => x.offsetWidth)) return;
     addCss(); if (window.JamHub && window.JamHub.bellClose) window.JamHub.bellClose(); last = document.activeElement;
     const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } });
-    R = document.createElement('div'); R.className = 'jfn'; R.innerHTML = `<div class="veil"></div><div class="pal" role="dialog" aria-modal="true" aria-label="통합검색"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
-    (ds[ds.length - 1] || document.body).appendChild(R);
+    IN = ds.length ? null : bar(); // 입구에서는 창을 띄우지 않고 검색 막대 자리에서 아래로 펼침
+    R = document.createElement('div'); R.className = 'jfn' + (IN ? ' inl' : ''); R.innerHTML = `${IN ? '' : '<div class="veil"></div>'}<div class="pal" role="${IN ? 'search' : 'dialog'}"${IN ? '' : ' aria-modal="true"'} aria-label="통합검색"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
+    (IN || ds[ds.length - 1] || document.body).appendChild(R); if (IN) { IN.classList.add('on'); room(); sz = [IN.offsetWidth, IN.offsetHeight]; }
     q = typeof q0 === 'string' ? q0 : ''; stack = []; HIS = []; sel = 0; mapOn = 0; keyed = 0;
     const i = $('input'); i.value = q; i.addEventListener('input', () => { q = i.value; sel = stack.length && big ? -1 : 0; mapOn = 0; clearTimeout(inT); inT = setTimeout(draw, E.length > 2e4 ? 30 : 0); });
-    $('.veil').addEventListener('click', close); $('.xx').addEventListener('click', close); R.addEventListener('click', onClick);
+    if (!IN) $('.veil').addEventListener('click', close); $('.xx').addEventListener('click', close); R.addEventListener('click', onClick);
     if (window.JamMapZoom) window.JamMapZoom.on($('.pal')); draw(); i.focus({ preventScroll: true }); boot(); clearInterval(tkT); tkT = setInterval(tick, 500);
   }
   let inT = 0, tkT = 0;
-  function close() { if (!R) return; clearInterval(tkT); clearTimeout(inT); clearTimeout(prT); prW = 0; R.remove(); R = null; if (last && last.isConnected && last !== document.body) last.focus({ preventScroll: true }); }
+  function close() { if (!R) return; clearInterval(tkT); clearTimeout(inT); clearTimeout(prT); prW = 0; const w = IN, from = w && $('.pal').getBoundingClientRect(); R.remove(); R = null; IN = null; if (w) fold(w, from); if (last && last.isConnected && last !== document.body) last.focus({ preventScroll: true }); }
+  // 입구의 검색 막대: 보이고, 위에 다른 것이 안 떠 있을 때만
+  function bar() {
+    const w = document.querySelector('.jh .jh-fw'), b = w && w.querySelector('.jh-find'); if (!b || !b.offsetWidth) return null;
+    const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && w.contains(t) ? w : null;
+  }
+  // 아래로 펼칠 수 있는 높이: 단축바 바로 위까지 (너무 좁으면 단축바를 덮고 화면 끝까지)
+  function room() {
+    if (!IN) return; const t = IN.getBoundingClientRect().top, d = document.querySelector('.jh .jh-dock'), y = d && d.offsetWidth ? d.getBoundingClientRect().top - 16 : innerHeight - 16;
+    IN.style.setProperty('--mh', Math.round(Math.min(860, y - t > 520 ? y - t : innerHeight - t - 16)) + 'px');
+  }
+  // 크기가 바뀔 때 뚝 끊기지 않고 펴지고 접힘
+  let sz = null; const calm = matchMedia('(prefers-reduced-motion:reduce)'), EZ = 'cubic-bezier(.2,.9,.25,1)';
+  function grow() {
+    if (!IN) return; const P = $('.pal'), a = sz, w = P.offsetWidth, h = P.offsetHeight; sz = [w, h]; if (!a || calm.matches || Math.abs(a[0] - w) < 3 && Math.abs(a[1] - h) < 3) return;
+    const c = P.getAnimations().find(x => x.id === 'grow'), f = c ? P.getBoundingClientRect() : null; if (c) { a[0] = f.width; a[1] = f.height; c.cancel(); }
+    P.animate([{ width: a[0] + 'px', height: a[1] + 'px' }, { width: w + 'px', height: h + 'px' }], { duration: 300, easing: EZ, id: 'grow' });
+  }
+  function fold(w, f) {
+    w.classList.remove('on'); const b = w.querySelector('.jh-find'); if (!b || !f || calm.matches || !b.offsetWidth) return; const r = b.getBoundingClientRect();
+    b.animate([{ width: f.width + 'px', height: Math.min(f.height, 320) + 'px', marginLeft: (r.width - f.width) / 2 + 'px', alignItems: 'flex-start', opacity: .5 }, { width: r.width + 'px', height: r.height + 'px', marginLeft: 0, opacity: 1 }], { duration: 200, easing: EZ });
+  }
+  addEventListener('pointerdown', e => { if (R && IN && !R.contains(e.target)) close(); }, true);
   const cur = () => sel >= 0 && L[sel] ? BY.get(L[sel].key) || L[sel] : stack[stack.length - 1] || null;
   function groups() {
     const top = stack[stack.length - 1], n = norm(q); if (!A) return [];
@@ -618,7 +641,7 @@
     an.hidden = !big; const c = big && cur(); if (c) { const same = an.dataset.k === c.key, y = an.scrollTop; an.innerHTML = card(c); an.scrollTop = same ? y : 0; an.dataset.k = c.key; } else { an.innerHTML = ''; an.dataset.k = ''; }
     $('.ft .r').textContent = A && !top && n ? (stage < 2 ? '더 찾아보고 있어요' : `${find(q).length.toLocaleString('ko-KR')}개 찾았어요`) : '';
     const ip = $('input'); if (sel >= 0 && L.length) ip.setAttribute('aria-activedescendant', 'jfn-o' + sel); else ip.removeAttribute('aria-activedescendant');
-    const o = bd.querySelector('.it.on'); if (o && sel > 0) o.scrollIntoView({ block: 'nearest' }); else bd.scrollTop = 0;
+    const o = bd.querySelector('.it.on'); if (o && sel > 0) o.scrollIntoView({ block: 'nearest' }); else bd.scrollTop = 0; grow();
   }
   // 자료가 늦게 오면: 치는 것 · 고른 것 · 굴린 자리는 그대로 두고 답만 다시
   let snT = 0, snA = 0;
@@ -674,7 +697,7 @@
     e.stopPropagation();
   }, true);
   addEventListener('popstate', close); addEventListener('jam:gath-alarm', paintAl); addEventListener('jam:auth', () => { fQ = null; if (R) draw(); });
-  let rsW = innerWidth; addEventListener('resize', () => { if (R && innerWidth !== rsW) { rsW = innerWidth; draw(); } });
+  let rsW = innerWidth; addEventListener('resize', () => { if (R) room(); if (R && innerWidth !== rsW) { rsW = innerWidth; draw(); } });
 
   /* ---------- 모양 ---------- */
   let st = null;
@@ -733,6 +756,12 @@
 .jfn .stp{counter-reset:s}.jfn .stp li{counter-increment:s;position:relative;padding:3px 0 3px 28px;font-size:14px;line-height:1.5}.jfn .stp li::before{content:counter(s);position:absolute;left:0;top:4px;width:20px;height:20px;border-radius:7px;background:rgba(255,217,107,.2);color:#ffe7a6;font-size:12px;font-weight:800;line-height:20px;text-align:center}
 .jfn .tx1{font-size:14.5px;line-height:1.65;color:#dbe1f6}.jfn .chain{display:grid;gap:2px;margin:0 -8px}.jfn .chain .me{background:rgba(255,255,255,.1)}.jfn .chain .wh:first-child{width:30px}
 @media(max-width:760px){.jfn .pal{inset:0;width:auto;max-height:none;height:100dvh;transform:none;border:0;border-radius:0;background:#131934;animation:jfnF .15s}.jfn .mid{flex:1}.jfn .qr{height:62px;padding:0 8px 0 16px}.jfn .qr input{font-size:17px}.jfn .cr{max-width:124px}.jfn .ft{display:none}.jfn .bd{flex:1;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}.jfn .ex{padding:2px 12px 14px}.jfn .ab{height:42px;line-height:42px;flex:1 1 auto}.jfn .ax.mid0 .ab{flex:0 1 auto}.jfn .ab .key{display:none}.jfn .rw{height:56px;padding:0 10px}.jfn .rw b{flex:1 1 auto}.jfn .rw .an b{flex:none}.jfn .two{grid-template-columns:minmax(0,1fr)}.jfn .two .shot{aspect-ratio:16/9}.jfn .rw small{display:none}.jfn .rw .an{font-size:12.5px}.jfn .xx{width:42px;height:42px;line-height:42px;padding:0;background:none;font-size:15px;color:var(--sub)}.jfn .toast{max-width:calc(100vw - 24px);height:auto;padding:10px 16px;flex-direction:column;gap:2px;top:70px;white-space:normal;text-align:center}}
+/* 입구: 막대 자리에서 아래로 펼침 */
+.jh-fw.on>.jh-find{visibility:hidden}.jfn.inl{position:absolute;inset:0;z-index:7}
+.jfn.inl .pal,.jfn.inl .pal.big{top:0;bottom:auto;height:auto;max-height:var(--mh,70vh);border-radius:20px;background:rgba(16,24,50,.86);border-color:rgba(255,255,255,.34);animation:none}
+.jfn.inl .pal{width:100%}.jfn.inl .pal.big{width:min(1240px,calc(100vw - 48px));height:var(--mh,70vh)}
+.jfn.inl .qr{height:57px;padding:0 12px 0 18px;gap:12px}.jfn.inl .qr>svg{width:20px;height:20px}.jfn.inl .qr input{font-size:17px;padding-left:0}
+@media(max-width:760px){.jfn.inl .pal{height:auto;max-height:var(--mh,70vh);border:1px solid rgba(255,255,255,.34);border-radius:18px;background:rgba(16,24,50,.94)}.jfn.inl .qr{height:52px;padding:0 4px 0 18px}.jfn.inl .pal>.mid{flex:0 1 auto}.jfn.inl .mid>.bd{flex:0 1 auto;padding-bottom:12px}}
 @media(prefers-reduced-motion:reduce){.jfn *{animation:none!important;transition:none!important}}`; document.head.appendChild(st);
   }
 
