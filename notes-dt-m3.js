@@ -37,8 +37,39 @@
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.env || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
   /* ---- 바닥 · 보스 · 징 ---- */
@@ -97,7 +128,7 @@
   const KBT = (L, d) => L.map(([p, who]) => ({ from: p, d, who, arrow: true }));
   // 봄 세례 때 자리: 원 바깥(첫 불 바로 뒤쪽) → 안쪽 → 첫 불 자리
   const RO = GO(R8, [P(307, 64), P(321, 66), P(303, 80), P(316, 82), P(309, 98), P(321, 98), P(302, 96), P(314, 114)]);
-  const RI = GO(R8, [P(318, 21), P(4, 22), P(310, 35), P(12, 36), P(340, 34), P(318, 48), P(341, 48), P(2, 48)]);
+  const RI = GO(R8, [P(318, 21), P(4, 22), P(310, 35), P(8, 37), P(340, 34), P(318, 48), P(341, 48), P(2, 48)]);
   const RN = GO(R8, [[-4, -24], [11, -24], [0, -36], [16, -40], [-8, -50], [9, -52], [-6, -66], [10, -68]]);
 
   H.add({
@@ -114,10 +145,10 @@
         cards: [
           { h: '준비 · 추천 징 · 비열한 내리치기 = 전체 네 번', en: 'Waymarks · Brutal Impact', cast: '비열한 내리치기',
             d: [...D0()],
-            cap: '한 변 30m 네모 링 · 둘레의 불에 닿으면 화상 · 추천 징(예시): A~D = 동서남북 · 1~4 = 북동부터 시계 방향 대각 · 비열한 내리치기 = 피할 수 없는 전체 피해가 네 번 이어짐(도핑 뒤로 여섯 번)',
+            cap: '한 변 30m 네모 링 · 둘레의 불에 닿으면 화상 · 추천 징(예시): A~D = 북동남서 · 1~4 = 북동부터 시계 방향 대각 · 비열한 내리치기 = 피할 수 없는 전체 피해가 네 번 이어짐(도핑 뒤로 여섯 번)',
             start: HOME,
             steps: [
-              '[추천 징] A~D = 동서남북 · 1~4 = 북동부터 시계 방향 대각(예시): 모두 보스 둘레로 모임.',
+              '[추천 징] A~D = 북동남서 · 1~4 = 북동부터 시계 방향 대각(예시): 모두 보스 둘레로 모임.',
               '[비열한 내리치기] 피할 수 없는 전체 피해가 네 번: 경감을 켜고 맞는 동안 광역 치유를 이어 감.'
             ],
             seq: [
@@ -128,7 +159,7 @@
             kp: ['둘레 = 불'] },
 
           { h: '비열한 주먹질 = 탱커 둘이 나눠 맞기', en: 'Knuckle Sandwich', cast: '비열한 주먹질',
-            d: [...D0(), ON('T1', [-7, -44], 40, 2, 'buf', 2, { c: TBC })],
+            d: [...D0(), ON('T1', [-7, -44], 40, 2, 'buf', 2, { c: ORA })],
             cap: '비열한 주먹질 = 탱커 한 명을 겨눈 반지름 6m 강한 공격 → 두 탱커가 함께 맞고 나머지는 떨어져 섬',
             start: 0,
             steps: [
@@ -158,7 +189,7 @@
             kp: ['빛나지 않는 팔 쪽'] },
 
           { h: '녹색 안개 = 보스 앞 270도 → 등 뒤로', en: 'Murderous Mist', cast: '녹색 안개',
-            d: [...D0(), CN(C0, 0, 270, 1, 'warn'), CN(C0, 0, 270, 2, 'bad')],
+            d: [...D0({ xy: [0, 86] }), CN(C0, 0, 270, 1, 'warn'), CN(C0, 0, 270, 2, 'bad')],
             cap: '녹색 안개 = 보스가 보는 쪽 270도 부채꼴 · 바닥 표시는 거의 끝에야 보임 → 몸에 초록 안개가 모이면 등 뒤 90도로',
             start: 0,
             steps: [
@@ -260,7 +291,7 @@
             kp: ['두 번 = 두 번 보기'] },
 
           { h: '비열한 화염 = 여덟이 나눠 맞기 → 내리치기 여섯 번', en: 'Brutal Burn → Brutal Impact', cast: '비열한 화염',
-            d: [...D0(DOP), ON('H1', STK.H1, 40, 2, 'buf', 2, { c: GRN })],
+            d: [...D0(S(DOP, { xy: [0, -86] })), ON('H1', STK.H1, 40, 2, 'buf', 2, { c: GRN })],
             cap: '비열한 화염 = 한 명을 겨눈 반지름 6m 쉐어 → 모두 모여 나눠 맞음 → 곧바로 비열한 내리치기 여섯 번이라 바로 회복',
             start: 0,
             steps: [
@@ -323,7 +354,7 @@
             kp: ['짧은 심지 + 빛나지 않는 쪽'] },
 
           { h: '봄버리안 봄 + 불붙은 봄 → 녹색 안개', en: 'Barbarous Barrage + Fuses of Fury → Murderous Mist', cast: '봄버리안 봄',
-            d: [...D0(DOP), ...Object.values(TW4).flatMap(p => TW(p, 26.7, 1, 2)), ...BMB(1, 3, 4), ...BLT(SHT, 3), ...BLT(LNG, 4), CN(C0, 0, 270, 5, 'warn'), CN(C0, 0, 270, 6, 'bad')],
+            d: [...D0(S(DOP, { xy: [0, -86] })), ...Object.values(TW4).flatMap(p => TW(p, 26.7, 1, 2)), ...BMB(1, 3, 4), ...BLT(SHT, 3), ...BLT(LNG, 4), CN(C0, 0, 270, 5, 'warn'), CN(C0, 0, 270, 6, 'bad')],
             cap: '탑 폭발 → 짧은 심지 → 긴 심지 → 녹색 안개 순서 → 맞은편 대각으로 밀린 뒤 긴 심지 곁으로 모이고, 터진 자리로 건너갔다가 마지막에 보스 등 뒤로 · 이 뒤로 비열한 화염부터 되풀이',
             start: 0,
             steps: [
@@ -392,7 +423,7 @@
   const B4 = [[0, -73], [0, 73]], B2 = [[73, -73], [73, 73], [-73, 73], [-73, -73]];
   const B4P = { T1: [7, -61], D1: [11, -49], T2: [-7, -61], D2: [-11, -49], H1: [-7, 61], D3: [-11, 49], H2: [7, 61], D4: [11, 49] };
   const B2P = { T1: [66, 66], D1: [56, 56], T2: [-66, 66], D2: [-56, 56], H1: [-66, -66], D3: [-56, -56], H2: [66, -66], D4: [56, -56] };
-  const B8P = GO(R8, [[-20, -8], [-8, -20], [-20, -21], [6, -16], [-16, 6], [-6, -6], [5, -3], [-2, 8]].map(v => [-v[0], -v[1]]));
+  const B8P = GO(R8, [[-20, -8], [-8, -20], [-17, -17], [6, -16], [-16, 6], [-6, -6], [5, -3], [-2, 8]].map(v => [-v[0], -v[1]]));
   const RT = v => [v[1], -v[0]]; // 남북 → 서동으로 돌림
   const BHD = GO(R8, [[-72, -79], [-88, -66], [-64, -93], [-94, -79], [-79, -93], [-83, -79], [-94, -93], [-75, -65]].map(v => [-v[0], -v[1]]));
   // 태그매치: 사슬에 맞는 자리 → 마지막 안전한 모서리
@@ -411,7 +442,7 @@
   // 봄버리안 스페셜 뒤 산개 · 짝
   const SPW = DIAP(38, 52), SPO = DIAP(84, 98), SPI = DIAP(20, 33);
   const SX8 = { T1: [-9, -34], D3: [-74, -73], D4: [56, -76], H2: [88, -42], D2: [37, -16], T2: [30, 27], D1: [-20, 28], H1: [-74, 56] };
-  const SX4 = { T1: [-16, -30], D3: [-28, -40], D1: [-18, 28], H1: [-30, 38], T2: [30, 24], D2: [42, 14], H2: [72, -58], D4: [60, -70] };
+  const SX4 = { T1: [-16, -30], D3: [-28, -40], D1: [-18, 28], H1: [-30, 38], T2: [38, 20], D2: [50, 10], H2: [72, -58], D4: [60, -70] };
   const SXP = [['T1', 'D3'], ['H1', 'D1'], ['T2', 'D2'], ['H2', 'D4']].map(([a, b]) => MID(SX4, a, b));
   // 봄 세례(부착): 첫 쌍 = 북서 · 남동, 둘째 쌍 = 북동 · 남서 (가운데에서 7.5m)
   const RA = [[-50, -50], [50, 50]], RB = [[50, -50], [-50, 50]];
@@ -435,10 +466,10 @@
         cards: [
           { h: '준비 · 추천 징 · 비열한 내리치기 = 전체 네 번', en: 'Waymarks · Brutal Impact', cast: '비열한 내리치기',
             d: [...D0()],
-            cap: '한 변 30m 네모 링 · 추천 징(예시): A~D = 동서남북 · 1~4 = 북동부터 시계 방향 대각 · 비열한 내리치기 = 전체 피해 네 번 → 도핑 뒤 여섯 번 → 두 번째 도핑 뒤 여덟 번',
+            cap: '한 변 30m 네모 링 · 추천 징(예시): A~D = 북동남서 · 1~4 = 북동부터 시계 방향 대각 · 비열한 내리치기 = 전체 피해 네 번 → 도핑 뒤 여섯 번 → 두 번째 도핑 뒤 여덟 번',
             start: HOME,
             steps: [
-              '[추천 징] A~D = 동서남북 · 1~4 = 북동부터 시계 방향 대각(예시): 산개 = 탱커 · 힐러 십자, 딜러 대각.',
+              '[추천 징] A~D = 북동남서 · 1~4 = 북동부터 시계 방향 대각(예시): 산개 = 탱커 · 힐러 십자, 딜러 대각.',
               '[비열한 내리치기] 피할 수 없는 전체 피해가 네 번: 경감을 켜고 맞는 동안 광역 치유를 이어 감.'
             ],
             seq: [
@@ -449,7 +480,7 @@
             kp: ['4타 → 6타 → 8타'] },
 
           { h: '비열한 주먹질 = 탱커 둘이 네 번 나눠 맞기', en: 'Knuckle Sandwich', cast: '비열한 주먹질',
-            d: [...D0(), ON('T1', [-7, -44], 40, 2, 'buf', 2, { c: TBC })],
+            d: [...D0(), ON('T1', [-7, -44], 40, 2, 'buf', 2, { c: ORA })],
             cap: '비열한 주먹질 = 적개심 1위 탱커에게 반지름 6m 물리 피해 네 번 → 두 탱커가 함께 맞고 나머지는 떨어져 섬',
             start: 0,
             steps: [
@@ -506,7 +537,7 @@
         wake: '넷 → 둘 → 여덟이 밟는 탑이 차례로 터지며 세 번 밀림. 마지막은 보스가 있는 모서리로.',
         cards: [
           { h: '봄버리안 봄: 4인 탑 → 2인 탑 → 8인 탑 → 보스 뒤로', en: 'Barbarous Barrage → Murderous Mist', cast: '봄버리안 봄',
-            d: [...D0(), ...B4.flatMap(p => TW(p, 26.7, 1, 2, '#ffa030')), ...B2.flatMap(p => TW(p, 26.7, 1, 3, '#6ab0ff')), ...TW(C0, 26.7, 1, 4, '#ff6aa8'), CN([58, 58], 315, 270, 5, 'warn'), CN([58, 58], 315, 270, 6, 'bad')],
+            d: [...D0({ xy: DVB }), ...B4.flatMap(p => TW(p, 26.7, 1, 2, '#ffa030')), ...B2.flatMap(p => TW(p, 26.7, 1, 3, '#6ab0ff')), ...TW(C0, 26.7, 1, 4, '#ff6aa8'), CN([58, 58], 315, 270, 5, 'warn'), CN([58, 58], 315, 270, 6, 'bad')],
             cap: '탑이 3초 간격으로 터짐 · 4인 탑(북 · 남) = 23m, 2인 탑(대각 넷) = 19m, 8인 탑(가운데) = 15m 밀림 → 보스를 바라보고 T1·D1 / H1·D3 는 왼쪽 대각, T2·D2 / H2·D4 는 오른쪽 대각 → 가운데 → 보스가 뛴 모서리로 밀려 등 뒤에서 녹색 안개를 피함 · 동서로 생기면 북 → 서, 남 → 동',
             start: 0,
             steps: [
@@ -518,7 +549,7 @@
               '[녹색 안개] 앞쪽 270도가 터짐: 등 뒤 모서리에서 무사.'
             ],
             seq: [
-              { s: '4인 탑', cast: '봄버리안 봄', by: BB, mv: B4P, face: 0, mk: [] },
+              { s: '4인 탑', cast: '봄버리안 봄', by: BB, mv: B4P, bm: { [BB]: { to: C0, leap: 1 } }, face: 0, mk: [] },
               { s: '첫 폭발', cast: '폭발', by: BB, face: 0, kb: [{ from: B4[0], d: 153, who: ['T1', 'T2', 'D1', 'D2'], arrow: true }, { from: B4[1], d: 153, who: ['H1', 'H2', 'D3', 'D4'], arrow: true }] },
               { s: '둘째 폭발', cast: '폭발', by: BB, mv: B2P, face: 0, kb: [[B2[1], ['T1', 'D1']], [B2[2], ['T2', 'D2']], [B2[3], ['H1', 'D3']], [B2[0], ['H2', 'D4']]].map(([p, who]) => ({ from: p, d: 126, who, arrow: true })) },
               { s: '셋째 폭발', cast: '폭발', by: BB, mv: B8P, bm: { [BB]: { to: [58, 58], leap: 1 } }, face: 315, kb: { dir: 135, d: 100, arrow: true } },
@@ -534,7 +565,7 @@
         wake: '몸에 불이 붙은 판정이 섞임. 도핑 뒤 첫 후려갈기기는 언제나 안쪽 · 첫 강타는 언제나 넉백.',
         cards: [
           { h: '도핑 → 4갈래 양팔 후려갈기기: 몸에 불 = 안쪽 + 둘씩', en: 'Doping Draught · Quadruple Lariat (In)', cast: '4갈래 양팔 후려갈기기',
-            d: [...D0(), DN(C0, 66.7, 200, 2, 'warn'), DN(C0, 66.7, 200, 3, 'bad'), ...X4(3, 'bad')],
+            d: [...D0({ xy: [58, 58] }), DN(C0, 66.7, 200, 2, 'warn'), DN(C0, 66.7, 200, 3, 'bad'), ...X4(3, 'bad')],
             cap: '도핑 뒤로 보스 몸에 불이 붙으면 반대로 반지름 10m 안쪽이 안전 → 4갈래 = 둘씩 대각에서 20도 부채꼴을 나눠 맞음(T1·D3 북서 · H2·D4 북동 · T2·D2 남동 · H1·D1 남서) · 도핑 뒤 첫 번째는 언제나 안쪽',
             start: 0,
             steps: [
@@ -559,7 +590,7 @@
               '[8폭발 강타] 두 팔에 불이 붙고 북쪽을 봄(예시): 미리 산개 자리로 감 · 넉백 방지가 없는 사람은 북쪽 가까이로.',
               '[8폭발 강타] 북쪽 벽에 뛰어내리며 25m 넉백: 넉백 방지를 켠 사람은 제자리, D3·D4 는 남쪽 모서리로 밀림.',
               '[자리 잡기] 밀린 사람이 서쪽 · 동쪽으로 돌아옴: T1은 보스 뒤 벽 끝, D1·D2 는 보스 양옆 끝.',
-              '[강타 폭발] 저마다 반지름 5m: 서로 겹치지 않게 제자리.'
+              '[강타 폭발] 저마다 반지름 5m: 남의 원에 들지 않게 제자리.'
             ],
             seq: [
               { s: '불 = 넉백', cast: '8폭발 강타', by: BB, mv: S(DV8, { T1: [0, -97], D3: [-7.3, -61.6], D4: [7.3, -61.6], T2: [0, -46] }), form: { [BB]: '도핑불' }, face: 0, mk: [] },
@@ -572,7 +603,7 @@
             kp: ['불 = 넉백', '8 = 산개'] },
 
           { h: '태그매치 → 체인 데스매치: 내 사슬에는 맞기 → 모서리로', en: 'Tag Team · Chain Deathmatch · Lariat Combo', cast: '체인 데스매치',
-            d: [...D0(DOP), { b: GH, xy: [0, -98], r: 9, c: GHC, sq: 1, gq: 5, look: C0 }, { b: GH + '#2', xy: [98, 0], r: 9, c: GHC, sq: 1, gq: 5, look: C0, nl: 1 },
+            d: [...D0(S(DOP, { xy: DVB })), { b: GH, xy: [0, -98], r: 9, c: GHC, sq: 1, look: C0 }, { b: GH + '#2', xy: [98, 0], r: 9, c: GHC, sq: 1, look: C0, nl: 1 },
               ...GN.map(r => TE(r, GH, TG1[r], [0, -98], 2, 2, SKY)), ...GE.map(r => TE(r, GH + '#2', TG1[r], [98, 0], 2, 2, ORA)),
               LAR('W', 2, 'warn', 2, { c: '#6ab0ff' }), LAR('S', 2, 'warn', 2, { c: ORA }), LAR('W', 3, 'bad', 3, { ok: GN, c: '#4a90e0' }), LAR('S', 3, 'bad', 3, { ok: GE, c: ORA }), LAR('E', 4, 'warn', 4, { c: '#6ab0ff' }), LAR('N', 4, 'warn', 4, { c: ORA }), LAR('E', 5, 'bad', 5, { c: '#4a90e0' }), LAR('N', 5, 'bad', 5, { c: ORA })],
             cap: '분신 둘이 이웃한 두 벽에 섬 → 저마다 한 분신과 사슬로 이어짐(내 사슬만 보임) → 내 분신의 첫 돌진에는 반드시 맞고 다른 분신은 피함 · 안 맞으면 사망 → 두 번째 돌진은 처음에 둘 다 휩쓴 모서리가 안전 · 그림은 북쪽(T1 H1 D1 D3) · 동쪽(T2 H2 D2 D4) 분신에 걸린 예시',
@@ -628,12 +659,12 @@
               '[도화선 지옥] 보스에게서 심지 여덟 개가 뻗고 발밑 5m 가 불바다가 됨: 가운데에서 나와 여덟 방향으로.',
               '[봄버리안 파이어] 심지 끝에 마염이 붙음: 12시부터 시계 방향으로 짧은 심지에 짧은 조, 긴 심지에 긴 조가 섬.',
               '[마력 폭발] T1이 마염에 닿아 첫 심지를 끔: 전체 피해 · 모두 마법 저항이 2초 동안 떨어짐.',
-              '[마력 폭발] 회복을 보고 T2 → H1 → H2 차례로 끔: 두 명이 한꺼번에 닿으면 버티지 못함.',
-              '[마력 폭발] 긴 조 차례: D1이 시계 방향의 첫 긴 심지를 끔.',
-              '[마력 폭발] D2 → D3 → D4 까지 모두 끔: 하나라도 보스에게 닿으면 도화선 전소로 전멸.'
+              '[마력 폭발] 전체 피해를 회복하며 T2 → H1 → H2 차례로 끔: 두 명이 한꺼번에 닿으면 버티지 못함.',
+              '[마력 폭발] 긴 조 차례: D1이 시계 방향의 첫 긴 심지를 끔 · 끌 때마다 전체 피해.',
+              '[마력 폭발] 전체 피해를 회복하며 D2 → D3 → D4 까지 모두 끔: 하나라도 보스에게 닿으면 도화선 전소로 전멸.'
             ],
             seq: [
-              { s: '심지 여덟', cast: '도화선 지옥', by: BB, mv: CLK(60), face: 0, mk: [] },
+              { s: '심지 여덟', cast: '도화선 지옥', by: BB, mv: Object.fromEntries(Object.entries(FFA).map(([r, a]) => [r, P(a, 60)])), face: 0, mk: [] },
               { s: '마염', cast: '봄버리안 파이어', by: BB, mv: FFW, face: 0, mk: R8, mkc: DEB, bm: Object.fromEntries(FFK.map((r, i) => [FFN(r), P(FFA[r], i < 4 ? 62 : 90)])) },
               { s: 'T1', cast: '마력 폭발', by: SP, face: 0, mk: ['T1'], mkc: RED, tint: FLASH, bm: S({ [FFN('T1')]: P(0, 48) }, Object.fromEntries(['T2', 'H1', 'H2'].map(r => [FFN(r), P(FFA[r], 58)]))) },
               { s: 'T2 · H1 · H2', cast: '마력 폭발', by: SP + '#2', face: 0, mk: ['T2', 'H1', 'H2'], mkc: RED, tint: FLASH, hits: { n: 3 }, bm: S(Object.fromEntries(['T2', 'H1', 'H2'].map(r => [FFN(r), P(FFA[r], 48)])), Object.fromEntries(DP.map(r => [FFN(r), P(FFA[r], 76)]))) },
@@ -706,8 +737,8 @@
             kp: ['4 = 둘씩'] },
 
           { h: '불붙은 봄 → 태그매치 2: 사슬과 안개를 함께 맞기', en: 'Fuses of Fury → Tag Team 2 + Murderous Mist', cast: '체인 데스매치',
-            d: [...D0(DOP), ...BMB(1, 3, 4), ...BLT(SHT, 2, 'warn'), ...BLT(SHT, 3), ...BLT(LNG, 4), { b: GH, xy: [-98, 0], r: 9, c: GHC, sq: 2, gq: 7, look: C0 }, { b: GH + '#2', xy: [0, 98], r: 9, c: GHC, sq: 2, gq: 7, look: C0, nl: 1 },
-              ...GN.map(r => TE(r, GH, TG2[r], [-98, 0], 5, 5, SKY)), ...GE.map(r => TE(r, GH + '#2', TG2[r], [0, 98], 5, 5, ORA)), CN(C0, 90, 270, 5, 'warn', 5, { c: '#7ad060' }), LAR('N', 5, 'warn', 5, { c: '#6ab0ff' }), LAR('E', 5, 'warn', 5, { c: ORA }),
+            d: [...D0(DOP), ...BMB(1, 3, 4), ...BLT(SHT, 2, 'warn'), ...BLT(SHT, 3), ...BLT(LNG, 4), { b: GH, xy: [-98, 0], r: 9, c: GHC, sq: 2, look: C0 }, { b: GH + '#2', xy: [0, 98], r: 9, c: GHC, sq: 2, look: C0, nl: 1 },
+              ...GN.map(r => TE(r, GH, TG2[r], [-98, 0], 2, 5, SKY)), ...GE.map(r => TE(r, GH + '#2', TG2[r], [0, 98], 2, 5, ORA)), ...R8.map(r => TE(r, BB, TG2[r], C0, 5, 5, GRN)), CN(C0, 90, 270, 5, 'warn', 5, { c: '#7ad060' }), LAR('N', 5, 'warn', 5, { c: '#6ab0ff' }), LAR('E', 5, 'warn', 5, { c: ORA }),
               CN(C0, 90, 270, 6, 'bad', 6, { c: '#5ab040', ok: R8 }), LAR('N', 6, 'bad', 6, { ok: GN, c: '#4a90e0' }), LAR('E', 6, 'bad', 6, { ok: GE, c: ORA }), LAR('S', 7, 'bad', 7, { c: '#4a90e0' }), LAR('W', 7, 'bad', 7, { c: ORA })],
             cap: '이번에는 사슬이 둘(내 분신 + 보스) → 폭탄을 피하는 사이 분신이 벽에 섬 → 내 분신의 첫 돌진과 보스의 녹색 안개(270도)에 함께 맞고 다른 분신은 피함 → 두 번째 돌진은 처음에 둘 다 휩쓴 모서리로 · 그림은 서쪽(T1 H1 D1 D3) · 남쪽(T2 H2 D2 D4) 분신에 걸린 예시',
             start: 0,
@@ -737,14 +768,14 @@
         wake: '몸에 붙은 심지는 자리로만 해결. 봄 세례와 도는 불을 읽어 안전한 곳을 옮겨 다님.',
         cards: [
           { h: '불붙은 봄 부착 → 회전 지옥불 뿜기 + 봄 세례', en: 'Fuse or Foe → Infernal Spin + Explosive Rain', cast: '불붙은 봄 부착',
-            d: [...D0(DOP), CN(C0, 90, 60, 2, 'warn'), ...[[70, 110], [120, 160], [170, 210]].map(([a, b]) => AW(P(a, 34), P(b, 34), 2, 2, '#ffd040')), ...RING(RA, 0, 2, 'warn'), CN(C0, 90, 60, 3, 'bad'), ...RING(RA, 0, 3), ...RING(RA, 1, 4), ...SPC1(90, [1, 2, 3, 4], 4, 'bad'), ...SPC1(90, [7], 5, 'bad'), ...RING(RA, 2, 5), ...RING(RB, 0, 5), ...SPZ(GO(TH, TH.map(r => E1[r])), 40, 6, RED), ...RING(RB, 1, 7), ...RING(RB, 2, 8), ...SPZ(GO(DP, DP.map(r => E2[r])), 40, 8, SKY)],
+            d: [...D0(DOP), CN(C0, 90, 60, 2, 'warn'), ...[[70, 110], [120, 160], [170, 210]].map(([a, b]) => AW(P(a, 34), P(b, 34), 2, 2, '#ffd040')), ...RING(RA, 0, 2, 'warn'), CN(C0, 90, 60, 3, 'bad'), ...RING(RA, 0, 3), ...RING(RA, 1, 4), ...SPC1(90, [1, 2, 3, 4, 5, 6], 4, 'bad'), ...SPC1(90, [7], 5, 'bad'), ...RING(RA, 2, 5), ...RING(RB, 0, 5), ...SPZ(GO(TH, TH.map(r => E1[r])), 40, 6, RED), ...RING(RB, 1, 7), ...RING(RB, 2, 8), ...SPZ(GO(DP, DP.map(r => E2[r])), 40, 8, SKY)],
             cap: '몸에 짧은 심지 · 긴 심지가 붙음 → 60도 불이 45도씩 여덟 번 돌고, 봄 세례는 대각 한 쌍에서 원 8m → 도넛 8~16m → 도넛 16~24m, 8초 뒤 다른 대각 쌍에서 되풀이 → 첫 불 뒤쪽에서 시작해 보스 곁으로, 이어서 정해진 산개 자리에서 심지 폭발(반지름 6m) 두 번 · 그림은 동쪽부터 시계 방향 · 북서와 남동이 먼저 터지는 예시',
             start: 0,
             steps: [
               '[불붙은 봄 부착] 몸에 심지가 붙음: 길이는 외우지 않아도 됨 · 첫 불의 방향부터 봄.',
               '[회전 지옥불 뿜기] 동쪽에 첫 불, 북서와 남동에 8m 원 예고(예시): 불의 뒤쪽이면서 원이 없는 북동 모서리로.',
               '[봄 세례] 첫 불과 첫 원 둘이 터짐: 북동에서 무사.',
-              '[봄 세례] 도넛 8~16m: 두 원에서 가장 먼 북동 모서리로 더 들어가 피함 · 불은 반대편을 지나는 중.',
+              '[봄 세례] 도넛 8~16m: 두 원에서 가장 먼 북동 모서리로 더 들어가 피함 · 그동안 불은 반대편을 돌아 북쪽까지 옴.',
               '[봄 세례] 도넛 16~24m와 둘째 원 둘(북동 · 남서)이 한꺼번에: 마지막 불이 오기 전에 보스 곁으로 바짝 들어감.',
               '[폭발] 짧은 심지가 터짐(예시: 탱커와 힐러): 십자 = 탱커와 근딜 · 모서리 = 힐러와 원딜로 산개.',
               '[봄 세례] 둘째 쌍의 도넛 8~16m: 둘째 원이 터진 자리 안쪽 끝에 그대로 있으면 무사.',
@@ -795,7 +826,7 @@
         wake: '세 번째 도핑 뒤 마지막 연속 공격. 약 11분 15초에 전멸.',
         cards: [
           { h: '도핑 3 → 궁극의 봄버리안 스페셜 → 격노', en: 'Special Bombarian Special (enrage)', cast: '궁극의 봄버리안 스페셜',
-            d: [...D0(DOP), ZC(C0, 66.7, 3, 'bad'), DN(C0, 40, 267, 4, 'bad')],
+            d: [...D0(S(DOP, { xy: [0, -86] })), ZC(C0, 66.7, 3, 'bad'), DN(C0, 40, 267, 4, 'bad')],
             cap: '세 번째 도핑 → 궁극의 봄버리안 스페셜 = 봄버리안 스페셜과 같은 순서로 전체 피해 다섯 번 → 10m 원 → 6m 안 도넛 → 전체 피해 → 마지막 한 방으로 전멸 · 시전부터 약 20초 · 전투 시작 약 11분 15초',
             start: 0,
             steps: [
