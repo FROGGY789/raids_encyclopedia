@@ -372,6 +372,15 @@
     deckJs().then(() => { btn.textContent = t0; window.JamEuDeck.open({ base: BASE, start, wx: { at: ms => wAt(z, ms), etH, etM, isNight }, go: () => { try { sessionStorage.setItem('jamkeon.quest.go', 'eureka'); } catch (e) {} if (window.JamHub) window.JamHub.go('quest'); } }); })
       .catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); });
   }
+  // 📖 딥던전 소개 PPT — field-ddeck.js (틀) + field-dd-<키>.js 를 누를 때만 받아 옴
+  let ddkP = null;
+  function ddLecture(btn) {
+    const k = btn.dataset.ddlec, t0 = '📖 처음이라면 · 소개 보기';
+    if (ddkP || document.querySelector('.jlec') || !can(k === 'eo' ? 'field.eureka' : 'field.dd')) return;
+    btn.textContent = '소개 여는 중…';
+    ddkP = (window.JamDDeck ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-ddeck.js?v=' + VER; s.onload = () => (window.JamDDeck ? ok() : no(new Error('소개를 못 열었어요'))); s.onerror = () => { s.remove(); no(new Error('소개를 못 받았어요')); }; document.head.appendChild(s); }))
+      .then(() => window.JamDDeck.open(k, { base: BASE, ver: VER })).then(() => { btn.textContent = t0; }).catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); }).then(() => { ddkP = null; });
+  }
   /* ---------- 보즈야 (field-bz.js) — 탭을 처음 열 때만 받아 옴 ---------- */
   let BZ = null, bzP = null, bzE = '';
   function bz(now) {
@@ -486,7 +495,7 @@
     if (u.quest && u.quest.pre && !need.some(t => String(t).includes(u.quest.pre.name))) need.unshift(`퀘스트 「${u.quest.pre.name}」 완료`);
     const more = (u.more || []).map(m => `<li><b>「${esc(nm(m.quest))}」</b>${m.lv ? ` <span class="sub nw">(레벨 ${esc(m.lv)})</span>` : ''} — ${esc(m.what)}</li>`);
     if (u.midway) more.push(`<li><b>「${esc(nm(u.midway.quest))}」</b> — ${esc(u.midway.note)}</li>`);
-    const head = `<section class="card ddhero"><div class="ddh"><h2>${esc(j.name)}</h2><span class="pl">레벨 ${esc(Array.isArray(j.lv) ? j.lv.join('~') : j.lv)}</span><span class="pl">${esc(k === 'pt' ? max + '순례길' : max + '층')}</span><span class="pl">10${k === 'pt' ? '순례길' : '층'}씩 한 묶음</span></div>
+    const head = `<section class="card ddhero"><div class="ddh"><h2>${esc(j.name)}</h2><span class="pl">레벨 ${esc(Array.isArray(j.lv) ? j.lv.join('~') : j.lv)}</span><span class="pl">${esc(k === 'pt' ? max + '순례길' : max + '층')}</span><span class="pl">10${k === 'pt' ? '순례길' : '층'}씩 한 묶음</span><button type="button" class="lecz" style="margin-left:auto" data-ddlec="${esc(k)}">📖 처음이라면 · 소개 보기</button></div>
       ${u.note ? `<p class="dd-lead">${esc(u.note)}</p>` : ''}
       <div class="ddq">
         <div class="ddqc"><div class="ddqh"><b>🚪 들어가는 곳</b></div>
@@ -584,6 +593,7 @@
   /* ---------- 동작 ---------- */
   function onClick(e) {
     const lb = e.target.closest('[data-lec]'); if (lb) { lecture(lb); return; }
+    const dl = e.target.closest('[data-ddlec]'); if (dl) { ddLecture(dl); return; }
     const b = e.target.closest('button,[data-sel]'); if (!b || !root.contains(b)) return;
     const d = b.dataset;
     if (d.ft) { S.tab = d.ft; save(); draw(); return; }
