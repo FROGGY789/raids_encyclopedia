@@ -15,8 +15,9 @@
 //     · o: 오케스트리온 분류(OrchestrionCategory)가 「기간 한정」이거나 게임 속 안내 글에 「기간 한정 이벤트」가 있음.
 //     · 넣지 않은 것: 「유료 구매 또는 이벤트로 획득」(유료와 섞여 구분 불가) · 희소 석판(방랑 모그리) 교환품 — 데이터에 이벤트라고 이어지는 칸이 없음.
 //     · 주의: 한섭 Quest.csv 는 칸 이름 줄과 값이 128칸쯤 밀려 있어, 아는 퀘스트로 밀린 칸 수를 찾아 맞춘다(아래 must).
-// 「얻는 법」은 게임 데이터로 이어지는 것만 넣는다 (해금 아이템 → 길 상점 / 교환 상점 / 제작법). 없으면 비워 둠.
-// 손으로 고친 데이터 없음 — data/coll 은 이 도구만 다시 돌리면 똑같이 나온다.
+// 여기서는 게임 데이터로 바로 이어지는 것(해금 아이템 → 길 상점 / 교환 상점 / 제작법)만 넣고,
+// 끝에 tools/coll-src.js 를 이어 돌려 나머지 얻는 법 · 우호부족 · 상점 위치(where.json)를 채운다 (자료 모양은 그 파일 머리말에).
+// data/coll 은 이 도구만 다시 돌리면 똑같이 나온다 — 사람이 확인한 표는 tools/data/coll-ko.json.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), https = require('https');
 
@@ -216,4 +217,5 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
   }
   console.log(JSON.stringify(stat, null, 1));
   console.log('CSV 폴더', DIR);
+  require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'coll-src.js'), DIR], { stdio: 'inherit' });
 })().catch(e => { console.error(e); process.exit(1); });
