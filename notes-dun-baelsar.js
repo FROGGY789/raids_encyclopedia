@@ -56,7 +56,7 @@
   const SWR = i => (i ? 14 : 20);
   const LDODGE = { T1: [0, -62], D1: [26, -50], H1: [-12, 46], D2: [12, 46] };
   const LBIG = { T1: [0, -18], D1: [16, -12], H1: [-18, 22], D2: [14, 18] };
-  const LMID = stack(C0, RN, 0.5);
+  const LMID = stack(C0, RN, 0.8);
   const RCX = [-34, 14];
   // 핏빛 칼날: 보스가 서쪽 가장자리로 뛰어감 · 동쪽(방 안쪽)을 벰(예시)
   const SBX = [-56, 0];
@@ -110,6 +110,7 @@
               '[마도 레이저 전조] 피해가 큰 직선 범위(예: H1 쪽): 직선 밖으로 피합니다.',
               '[마도 레이저] 직선 터짐: 밖으로 나왔다면 맞지 않습니다.'
             ],
+            walkIn: 'avoid',
             seq: [
               homeScene(MP),
               { s: '탱커 공격', cast: '마도 서슬발톱', by: MP, mk: ['T1'], mkc: RED },
@@ -133,8 +134,8 @@
             seq: [
               { s: '표식 · 떨어지기', cast: '마도 미사일', by: MP, mk: ['H1', 'D2'], mkc: RED, mv: MSL },
               { s: '폭발', mk: [] },
-              { s: '쫄 등장', mv: ADDF, tg: { T1: AD, D1: AD, D2: NM(AD, 1) }, mk: [AD, NM(AD, 1)], mkc: RED, beam: { from: NM(AD, 1), to: 'H1', c: RED } },
-              { s: '보스로', mk: [], mv: HOME, tg: { T1: MP, D1: MP, D2: MP } }
+              { s: '쫄 등장', mv: Object.assign({}, ADDF, { D1: [[6, 12], [-20, 6], ADDF.D1] }), tg: { T1: AD, D1: AD, D2: NM(AD, 1) }, mk: [AD, NM(AD, 1)], mkc: RED, beam: { from: NM(AD, 1), to: 'H1', c: RED } },
+              { s: '보스로', mk: [], mv: Object.assign({}, HOME, { D1: [[-20, 6], [6, 12], HOME.D1], D2: [[24, 0], HOME.D2] }), tg: { T1: MP, D1: MP, D2: MP } }
             ],
             seqMap: [1, 2, 3, 4],
             sw: { 0: '폭발이 표식 자리에 크게 터지므로, 다른 파티원과 겹치면 함께 큰 피해를 받습니다.' },
@@ -183,9 +184,9 @@
               { s: '마도 비트', cast: '비트 사출', by: AW, mk: BTX.map((_, i) => NM(BT, i)), mkc: CUT },
               { s: '빈 칸으로', mk: [], mv: SAFE },
               { s: '바둑판 터짐', mk: RN, mkc: CUT },
-              { s: '쫄 모으기', cast: '지원 요청', by: AW, mk: [], mv: BEACON, tg: { T1: AD, D1: NM(AD, 1), D2: NM(AD, 3) } },
+              { s: '쫄 모으기', cast: '지원 요청', by: AW, mk: [], mv: Object.assign({}, BEACON, { T1: [[24, -30], [28, 24], PULL], D2: [[30, 66], [64, 56], BEACON.D2] }), tg: { T1: AD, D1: NM(AD, 1), D2: NM(AD, 3) } },
               { s: '탱커 피해', mk: ['T1', 'H1'], mkc: { T1: RED, H1: CUT } },
-              { s: '보스로', mk: [], mv: AEND, tg: { T1: AW, D1: AW, D2: AW } }
+              { s: '보스로', mk: [], mv: Object.assign({}, AEND, { T1: [[-6, 14], [-26, -4], AEND.T1] }), tg: { T1: AW, D1: AW, D2: AW } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             kp: ['바둑판 = 빈 칸', '지원 요청 = 광역으로 정리'] }
@@ -238,7 +239,7 @@
               { s: '표시 밖으로', cast: '사자 머리', by: GR, mv: LDODGE },
               { s: '검이 떨어짐', mk: [] },
               { s: '방 전체 공격', cast: '사자 머리', by: GR, mk: RN, mkc: CUT, tint: { c: '#f66', a: 0.16 } },
-              { s: '큰 검 처치', mk: [SW], mkc: RED, mv: LBIG, tg: { T1: SW, D1: SW, D2: SW } },
+              { s: '큰 검 처치', mk: [SW], mkc: RED, mv: Object.assign({}, LBIG, { T1: [[-20, -46], [-20, -26], LBIG.T1] }), tg: { T1: SW, D1: SW, D2: SW } },
               { s: '빈자리로', mk: [], mv: LMID },
               { s: '남은 검 폭발', cast: '용해', by: NM(SW, 1), mk: RN, mkc: CUT }
             ],
@@ -258,7 +259,7 @@
               `[${RC}] 풀려남: 모두 기본 자리로 돌아가고, H1은 다시 회복합니다.`
             ],
             seq: [
-              { s: '표식', cast: '걷어차기', by: GR, mk: ['D2'], mkc: RED, tg: { T1: GR, D1: GR, D2: GR } },
+              { s: '표식', cast: '걷어차기', by: GR, mv: { T1: [[-20, -26], [-20, -46], GHOME.T1] }, mk: ['D2'], mkc: RED, tg: { T1: GR, D1: GR, D2: GR } },
               { s: '밀쳐냄', mk: ['D2'], mkc: RED, kb: { from: GXY, d: 30, who: ['D2'], arrow: true } },
               { s: '묶임', cast: '쇠사슬', by: GR, mk: ['H1'], mkc: PUR, beam: { from: RC, to: 'H1', c: PUR } },
               { s: '쇠사슬 처치', mk: [RC], mkc: RED, beam: { from: RC, to: 'H1', c: PUR }, mv: { D1: [-30, -2], D2: [-40, 30] }, tg: { D1: RC, D2: RC } },
