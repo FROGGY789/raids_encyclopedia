@@ -206,7 +206,7 @@
   BASED = () => [U(HV, C0, 15, HVC)]; BY = HV; FACE = 'T1';
   const HH = { T1: [0, -34], T2: [30, -34], D1: [-28, 22], D2: [28, 22], H1: [-40, 44], H2: [40, 44], D3: [-14, 48], D4: [14, 48] };
   const LOW = [0, 120, 240], UPP = [60, 180, 300], SEC = (bs, len, k, o) => bs.map(b => cone(C0, b, 60, len * K3, k, o));
-  const RSEC = (bs, r1, r2, k) => bs.flatMap(b => [-25, -15, -5, 5, 15, 25].map(j => band(P(b + j - 5, (r1 + r2) / 2 * K3), P(b + j + 5, (r1 + r2) / 2 * K3), (r2 - r1) * K3, k))); // 고리 한 조각(안쪽 r1 ~ 바깥 r2)
+  const RSEC = (bs, r1, r2, k) => bs.map(b => cone(C0, b, 60, r2 * K3, k, { r1: r1 * K3 })); // 고리 한 조각(안쪽 r1 ~ 바깥 r2)
   const CPD = [[-40, 56], [40, 56], [-68, 0], [68, 0], [-40, -56], [40, -56]]; // 화합물 원 여섯
   const ICX = [45, 135, 225, 315], CX = [0, 90, 180, 270];
   const RLINE = (b, k) => band(P(b, 104), P(b + 180, 96), 12 * K3, k), HAM = (b, k) => cir(P(b, 92), 18 * K3, k);
