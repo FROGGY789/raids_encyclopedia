@@ -119,7 +119,7 @@
 .mkc .pr{text-align:right;font-variant-numeric:tabular-nums;min-width:0}
 .mkc .pr b{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .mkc .pr small{display:block;font-size:12px;font-weight:500;color:var(--sub);white-space:nowrap;margin-top:2px}
-.mkc .pill{justify-self:end;text-align:center;border-radius:12px;padding:7px 9px;min-width:96px;background:var(--good);color:#fff;font-variant-numeric:tabular-nums}
+.mkc .pill{justify-self:end;text-align:center;border-radius:12px;padding:7.25px 9px 6.75px;min-width:96px;background:var(--good);color:#fff;font-variant-numeric:tabular-nums}
 .mkc .pill b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .mkc .pill small{display:block;font-size:11.5px;font-weight:600;opacity:.9}
 .mkc .pill{max-width:100%;min-width:0}
@@ -308,8 +308,8 @@
 .mkc .tg.tg{line-height:22px;padding-top:0;padding-bottom:0}
 .mkc .gab.gab{line-height:22px;padding-top:0;padding-bottom:0}.mkc .gab.big.big{line-height:33px;padding-top:.5px}
 .mkc .tk.tk{display:inline-flex;align-items:center;justify-content:center;height:24px;line-height:24px;padding-top:0;padding-bottom:0;word-break:keep-all}
-.mkc .tk.big.big{height:34px;line-height:34px}
-.mkc .chip.chip{line-height:36px;padding-top:1.5px;padding-bottom:0}.mkc .chip.sub.sub{line-height:31px}
+.mkc .tk.big.big{height:34px;line-height:34px;padding-top:1px}
+.mkc .chip.chip{line-height:36px;padding-top:1px;padding-bottom:0}.mkc .chip.sub.sub{line-height:31px}
 `;
   let st = null;
   const DS = {};

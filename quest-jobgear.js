@@ -131,7 +131,7 @@
 .qjg .qji{width:30px;height:30px;object-fit:contain;display:block}
 .qjg .qjx{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 ${F};font-style:normal;color:#fff;background:#6b6781}
 .qjg .qje{display:flex;flex-wrap:wrap;gap:6px}
-.qjg .qjf{all:unset;cursor:pointer;box-sizing:border-box;height:31px;line-height:31px;display:inline-flex;align-items:center;justify-content:center;padding:0 13px;border-radius:999px;background:var(--in);border:1px solid var(--ln);font:700 13px ${F};line-height:31px;white-space:nowrap;word-break:keep-all;color:var(--tx)}
+.qjg .qjf{all:unset;cursor:pointer;box-sizing:border-box;height:31px;line-height:31px;display:inline-flex;align-items:center;justify-content:center;padding:1px 13px 0;border-radius:999px;background:var(--in);border:1px solid var(--ln);font:700 13px ${F};line-height:31px;white-space:nowrap;word-break:keep-all;color:var(--tx)}
 .qjg .qjf:hover:not(:disabled){border-color:#c9c4da}.qjg .qjf.on{background:#1d1a2b;color:#fff;border-color:#1d1a2b}.qjg .qjf:disabled{opacity:.35;cursor:default}
 .qjg .qjhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 2px 12px}
 .qjg .qjhd h2{margin:0;font-size:22px;line-height:30px}.qjg .qjmeta{color:var(--sub);font-size:13px;font-weight:700}
@@ -150,7 +150,7 @@
 .qjg .qjtt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .qjg .qjtt h4{margin:0 4px 0 0;font-size:17px;line-height:24px;font-weight:800}
 .qjg .qjt{display:flex;flex-wrap:wrap;gap:5px}
-.qjg .qjc{all:unset;cursor:pointer;box-sizing:border-box;height:26px;line-height:26px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border-radius:999px;background:#f1eff6;color:var(--sub);font:700 12px ${F};line-height:26px;white-space:nowrap;word-break:keep-all;transition:background .2s,color .2s}
+.qjg .qjc{all:unset;cursor:pointer;box-sizing:border-box;height:26px;line-height:26px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:1px 10px 0;border-radius:999px;background:#f1eff6;color:var(--sub);font:700 12px ${F};line-height:26px;white-space:nowrap;word-break:keep-all;transition:background .2s,color .2s}
 .qjg .qjc b{font-weight:800;opacity:.7;font-size:11px}
 .qjg .qjc:hover{background:#e4e0ee}.qjg .qjc.on{background:#1d1a2b;color:#fff}.qjg .qjc.on b{opacity:.75}
 .qjg .qjsum:empty{display:none}

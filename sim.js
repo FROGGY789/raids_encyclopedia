@@ -90,7 +90,7 @@
 .sim .plans .st.ok{color:#2e9e55}
 .sim .pal .wm{color:#fff;border-color:transparent;min-width:34px;font-weight:900}
 .sim .pal .wm.sq{border-radius:4px}.sim .pal .wm.ci{border-radius:999px}
-.sim button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);color:inherit;border-radius:9px;padding:7px 10px;cursor:pointer;min-height:34px}
+.sim button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);color:inherit;border-radius:9px;padding:7.5px 10px 6.5px;cursor:pointer;min-height:34px}
 .sim button.pri{background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-color:transparent}
 .sim button.del{color:#c0392b}
 .sim button[aria-pressed=true]{outline:2px solid var(--accent,#a597e3);outline-offset:1px}

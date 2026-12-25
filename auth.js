@@ -383,10 +383,10 @@ html.jauth-gated body{overflow:hidden}
 .ja-btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .ja-btn.ok{color:var(--ok)}.ja-btn.no{color:var(--no)}
 .ja-btn.sm{height:30px;padding:.5px 13px 0;font-size:12.5px;line-height:28px}
-.ja-err{margin:16px 0 14px;padding:10px 14px;border-radius:12px;background:rgba(214,17,63,.06);border:1px solid rgba(214,17,63,.16);color:var(--no);font-size:12.5px;font-weight:600;line-height:1.55;text-align:center;white-space:pre-line}
+.ja-err{margin:16px 0 14px;padding:10.25px 14px 9.75px;border-radius:12px;background:rgba(214,17,63,.06);border:1px solid rgba(214,17,63,.16);color:var(--no);font-size:12.5px;font-weight:600;line-height:1.55;text-align:center;white-space:pre-line}
 .ja-err:empty{min-height:10px;margin:0;padding:0;border:0;background:none}
 .ja-why{margin:8px 0 0;padding:9px 14px;border-radius:12px;background:#efeaff;color:#5a3fcf;font-size:13px;font-weight:600;line-height:1.5;text-align:center;word-break:keep-all}
-.ja-look{display:block;margin:12px auto 0;padding:4px 8px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;line-height:20px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}.ja-look:hover{color:var(--ink)}
+.ja-look{display:block;margin:12px auto 0;padding:3px 8px 5px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;line-height:20px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}.ja-look:hover{color:var(--ink)}
 .ja-need{display:inline-block;flex:none;align-self:center;margin:0 0 0 9px;padding:0;white-space:nowrap;border:0;background:none;font:500 12.5px/20px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;color:inherit;opacity:.72;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;word-break:keep-all;cursor:pointer}.ja-need:hover{opacity:1}.ja-need:focus-visible{outline:2px solid #6d4fe0;outline-offset:3px;border-radius:4px}
 .fcn>.ja-need,.k-mu>.ja-need{margin-left:0}:is(.jqs .hd>.sv,.jhw .hd>.sv,.jfd .pl.sv,.jsb .pl.save,.jbk .svd):has(+.ja-need){margin-left:auto}
 @media(max-width:640px){.ja-need{margin-left:0}:has(>.ja-need){flex-wrap:wrap}.sy+.ja-need,.sv.pl+.ja-need{margin-left:9px}.jhw .sv.pl+.ja-need{margin-left:0}.jqs .hd>.ja-need,.jfd .ja-need,.jsb .ja-need{margin-bottom:8px}.jsb .fcn .ja-need{margin-bottom:0}:is(.jqs .hd>.sv,.jhw .hd>.sv,.jfd .pl.sv,.jsb .pl.save,.jbk .svd):has(+.ja-need){margin-left:0}}
@@ -395,7 +395,7 @@ html.jauth-gated body{overflow:hidden}
 .ja-foot{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--sub);line-height:1.6}
 .ja-wait{padding:14px 4px 4px;text-align:center}.ja-wait .ic{font-size:36px;line-height:1}.ja-wait b{display:block;font-size:17px;margin:10px 0 6px}
 .ja-card details{margin-top:12px;font-size:12.5px;color:var(--sub)}.ja-card summary{cursor:pointer;font-weight:600;list-style:none;text-align:center}.ja-card summary::-webkit-details-marker{display:none}
-.ja-chip{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:1.5px 10px 0;border-radius:999px;border:0;font:inherit;font-size:11.5px;font-weight:700;line-height:24px;background:#efeaff;color:var(--pri);white-space:nowrap;cursor:default}
+.ja-chip{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 10px;border-radius:999px;border:0;font:inherit;font-size:11.5px;font-weight:700;line-height:24px;background:#efeaff;color:var(--pri);white-space:nowrap;cursor:default}
 button.ja-chip{cursor:pointer}button.ja-chip:hover{background:#e2dbff}
 .ja-chip.g{background:#e6f7ef;color:var(--ok)}.ja-chip.o{background:#fff3df;color:#b26d00}.ja-chip.r{background:#fde7ec;color:var(--no)}.ja-chip.k{background:#ece9f5;color:#6b6585}
 /* 공대 고르기 (가입 대기 · 사람별) */
@@ -444,16 +444,16 @@ dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:b
 .ja-bar .ja-del{margin-left:auto}
 .ja-menu .ja-msep{display:block;height:1px;margin:4px 8px;background:var(--line)}
 .ja-menu p{margin:4px 10px 6px;font-size:11.5px;color:var(--sub)}
-.ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:1.5px 12px 0;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:36px;color:var(--ink);cursor:pointer;text-align:left}
+.ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:1.5px 12px 0;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:36px;color:var(--ink);cursor:pointer;text-align:left}@media(min-resolution:1.9dppx){.ja-menu button{padding-top:.5px}}
 .ja-menu button:hover{background:#efeaff}
 /* 회초리 설정 › 계정 */
 .ja-acct{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid var(--line,#e7e3f3)}
 .ja-acct .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 200px}
-.ja-av{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding-top:1.5px;border-radius:50%;background:#e5ddff;color:var(--pri);font-weight:800;line-height:36px;flex:none}
+.ja-av{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding-top:1px;border-radius:50%;background:#e5ddff;color:var(--pri);font-weight:800;line-height:36px;flex:none}
 .ja-acct .who b{font-size:14.5px}.ja-acct .who small{display:block;color:var(--sub);font-size:12px;margin-top:3px}
 .ja-acct .acts{display:flex;gap:6px;flex-wrap:wrap}
 html.jauth-nonotes x-dc,html.jauth-nonotes .nav-hov{display:none!important}
-.ja-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483646;padding:10px 16px;border-radius:999px;background:rgba(34,29,61,.92);color:#fff;font:600 13px/1.3 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;word-break:keep-all;text-wrap:balance}
+.ja-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483646;padding:10.75px 16px 9.25px;border-radius:999px;background:rgba(34,29,61,.92);color:#fff;font:600 13px/1.3 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;word-break:keep-all;text-wrap:balance}
 .ja-toast.on{opacity:1}
 dialog .ja-toast{bottom:auto;top:18px}
 /* ---- 관리 ---- */
@@ -463,11 +463,11 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-ah h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em}
 .ja-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid #fff;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .ja-tabs::-webkit-scrollbar{display:none}
-.ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13.4px 0 14.6px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
+.ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:1px 13.4px 0 14.6px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
 .ja-tabs button.on{background:var(--ink);color:#fff}
 .ja-tabs button>span.t{display:block;transform:translateY(-.4px)}
 .ja-tabs button em[hidden]{display:none}
-.ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:1px 5px 0;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:18px}
+.ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:2px 5px 0;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:18px}@media(min-resolution:1.9dppx){.ja-tabs button em{padding-top:.5px}}
 .ja-x{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
 .ja-ab{flex:1;overflow:auto;padding:16px 18px 30px}
 .ja-sec{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 30px rgba(60,40,140,.08);border-radius:18px;padding:16px}
@@ -487,7 +487,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-fcin{flex:1 1 auto;min-width:0;max-width:280px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;outline:0}
 .ja-fcin:focus{border-color:#a897ff;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
 .ja-no{color:#b8b2cc;font-weight:700}.ja-fcn,.ja-fca2{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:25px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:23px;white-space:nowrap}
-.ja-fcd{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:1.5px 12px 0;border-radius:999px;border:0;background:none;color:#a39cb8;font:inherit;font-size:12.5px;font-weight:700;line-height:30px;cursor:pointer;white-space:nowrap}
+.ja-fcd{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:0 12px;border-radius:999px;border:0;background:none;color:#a39cb8;font:inherit;font-size:12.5px;font-weight:700;line-height:30px;cursor:pointer;white-space:nowrap}
 .ja-fcd:hover{background:#fde7e7;color:#d93d42}
 .ja-fca{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:44px;padding:1.5px 14px 0;border-radius:14px;border:1.5px dashed #c9bfff;background:none;color:#5b3fd9;font:inherit;font-size:13.5px;font-weight:800;line-height:41px;cursor:pointer;white-space:nowrap}
 .ja-fca:hover{background:#f6f3ff}
@@ -513,7 +513,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-pn b{display:block;font-size:13.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ja-pn small{display:block;font-size:11.5px;line-height:16px;color:var(--sub,#8a85a0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ja-pr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .ja-plist th:first-child,.ja-plist td:first-child{width:36%;max-width:140px}
-.ja-plist .ja-pr .ja-chip{height:22px;padding:1.5px 8px 0;font-size:11px;line-height:22px}
+.ja-plist .ja-pr .ja-chip{height:22px;padding:1.5px 8px 0;font-size:11px;line-height:22px}@media(min-resolution:1.9dppx){.ja-plist .ja-pr .ja-chip{padding-top:.25px}}
 .ja-user{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .ja-user .ja-av{width:42px;height:42px;font-size:16px;line-height:42px}
 .ja-user b{font-size:15.5px}
@@ -526,7 +526,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
 
 .ja-dd{position:relative;min-width:0}
 .ja-dd .ja-ddsrc{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;left:0;top:0}
-.ja-ddb{all:unset;box-sizing:border-box;width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8);font:inherit;font-size:14.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.ja-ddb{all:unset;box-sizing:border-box;width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 12px 0 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8);font:inherit;font-size:14.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
 .ja-ddb svg{color:var(--sub);transition:transform .2s}
 .ja-ddb:hover{background:#fff}
 .ja-ddb:focus-visible,.ja-dd.on .ja-ddb{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}

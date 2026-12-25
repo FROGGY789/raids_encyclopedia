@@ -70,7 +70,7 @@
 .jf .psx .sk>img{width:36px;height:36px;border-radius:7px;display:block}.jf .psx .sk .nm{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:600}
 .jf .psx .sk u{height:9px;border-radius:9px;background:#e9e5f0;overflow:hidden;text-decoration:none}.jf .psx .sk u i{display:block;height:100%;border-radius:9px;background:#17a673}
 .jf .psx .sk strong{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.jf .psx .pt.pt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:2px 10px 0;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.jf .psx .pt.pt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
 .jf .psx .pt.r{background:#ffe9cc;color:#855000}.jf .psx .pt.f{background:#dfe9fb;color:#23509c}.jf .psx .pt.w{background:#ffe3da;color:#a8300d}.jf .psx .pt.h{background:#ebe8f1;color:#575068}
 .jf .psx .tip{background:#f3efff;border-radius:14px;padding:12px 16px 13px;margin-top:16px;font-size:15px;line-height:24px;color:#2b2438;word-break:keep-all}.jf .psx .tip b{display:block;color:#5537cc;font-weight:700}
 .jf .psx h4{margin:28px 0 10px;font-size:17px;font-weight:700;color:#1b1420}.jf .psx h4 small{font-size:14px;font-weight:500;color:#6a6378;margin-left:6px}

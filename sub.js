@@ -356,7 +356,7 @@
 .jsb .pl.save{height:30px;padding:0px 13px 0;font-size:12.5px;background:#ffffffb0;border:1px solid #fff;color:var(--sub);max-width:100%;min-width:0;flex:0 1 auto;line-height:30px}
 .jsb .pl.save span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .jsb .pl.save.ok{color:var(--okt)}.jsb .pl.save.warn{color:var(--warn)}
-.jsb .code{height:22px;min-width:28px;padding:0.5px 6px 0;border-radius:7px;font-size:11.5px;font-weight:800;background:#221d3d;color:#fff;letter-spacing:.02em;line-height:22px}
+.jsb .code{height:22px;min-width:28px;padding:.5px 6px 0;border-radius:7px;font-size:11.5px;font-weight:800;background:#221d3d;color:#fff;letter-spacing:.02em;line-height:22px}
 .jsb .code.cs{background:#5b6b8a}.jsb .code.cu{background:#c9572f}.jsb .code.cw{background:#2a7fd4}.jsb .code.cc{background:#6d4fe0}.jsb .code.cy{background:#16a36a}
 .jsb .bt{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;gap:5px;height:32px;padding:1px 14px 0;line-height:32px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:750;cursor:pointer;white-space:nowrap;word-break:keep-all}
 .jsb .bt.gh{background:var(--fld);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
@@ -366,7 +366,7 @@
 .jsb .seg button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:34px;padding:0 15px;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:color .25s}
 .jsb .seg button.on{color:#fff}
 .jsb .seg button span{font-size:13px}
-.jsb .seg.sm button{height:28px;line-height:28px;padding:0 11px;font-size:12px}
+.jsb .seg.sm button{height:28px;line-height:28px;padding:1px 11px 0;font-size:12px}
 .jsb .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .3s cubic-bezier(.3,.9,.3,1),width .3s cubic-bezier(.3,.9,.3,1),height .3s,opacity .2s}
 .jsb .sld-go{animation:jsbSlC .3s ease}@keyframes jsbSlC{from{color:#4b4760}}
 @media(prefers-reduced-motion:reduce){.jsb .sld{transition:none}.jsb .sld-go{animation:none}}
@@ -382,7 +382,7 @@
 .jsb .sc:hover{transform:translateY(-1px)}
 .jsb .sc.on{box-shadow:inset 0 0 0 2px var(--sea),0 16px 34px -22px var(--sea)}
 .jsb .sc .top{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
-.jsb .sc .no{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;flex:none;border-radius:9px;background:var(--soft);font-size:13px;font-weight:800;line-height:26px;padding-top:0.5px;padding-bottom:0}
+.jsb .sc .no{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;flex:none;border-radius:9px;background:var(--soft);font-size:13px;font-weight:800;line-height:26px;padding-top:2px;padding-bottom:0}@media(min-resolution:1.9dppx){.jsb .sc .no{padding-top:.75px}}
 .jsb .sc.on .no{background:var(--sea);color:#fff}
 .jsb .sc .nm{flex:1;min-width:0;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jsb .sc .nm.no-n{color:var(--sub);font-weight:650}
@@ -416,7 +416,7 @@
 .jsb .sts i{display:block;font-style:normal;font-size:10.5px;line-height:14px;color:var(--sub);font-weight:700;white-space:nowrap}
 .jsb .sts b{display:block;font-size:14px;line-height:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jsb .sc .cap{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
-.jsb .sc .cap .bt{height:24px;padding:1.5px 9px 0;font-size:11.5px}
+.jsb .sc .cap .bt{height:24px;padding:0 9px;font-size:11.5px}
 /* 탭 */
 .jsb .tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .jsb .bd{padding:16px}
@@ -452,12 +452,12 @@
 .jsb .rn{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
 .jsb .rn .mk{font-size:11.5px;color:var(--sub);font-weight:700;flex:none}
 .jsb .rn b{font-size:14px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
-.jsb .ltr{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--sea2);color:#fff;font-size:12px;font-weight:800;line-height:24px;padding:0 0 0 1px}
+.jsb .ltr{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--sea2);color:#fff;font-size:12px;font-weight:800;line-height:24px;padding:1px 0 0 1px}
 .jsb .brk{display:none}
 /* 나오는 아이템 칩 (아이콘 + 확률) */
 .jsb .dch{display:flex;gap:4px;flex-wrap:wrap;height:26px;overflow:hidden} /* 한 줄에 다 들어가는 칩만 (반쯤 잘린 칩 없게) */
 .jsb .rex .dch{height:auto}
-.jsb .dc{display:inline-flex;align-items:center;gap:3px;height:26px;box-sizing:border-box;padding:1px 7px 0 2px;border-radius:999px;background:var(--soft);font-size:11.5px;font-weight:700;line-height:26px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.jsb .dc{display:inline-flex;align-items:center;gap:3px;height:26px;box-sizing:border-box;padding:0 7px 0 2px;border-radius:999px;background:var(--soft);font-size:11.5px;font-weight:700;line-height:26px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .jsb .dc .t{padding-top:1.5px}.jsb .dc .n{padding-top:1.5px;font-weight:650;color:var(--ink);max-width:9.5em;overflow:hidden;text-overflow:ellipsis}.jsb .dc.nm .t{color:var(--okt)}
 .jsb .dc img,.jsb .dc .noi{width:22px;height:22px;border-radius:50%;flex:none;display:block}
 .jsb .dc .cd{font-size:10.5px;color:var(--sub);padding-top:1.5px}
@@ -497,13 +497,13 @@
 .jsb .unc{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border:1px solid var(--line,#e3e6ef);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
 .jsb .unc:hover:not(:disabled){border-color:#9cc6f2}.jsb .unc.on{background:rgba(31,102,184,.07);border-color:rgba(31,102,184,.35)}.jsb .unc.ulk{opacity:.62}.jsb .unc:disabled{cursor:default}
 .jsb .unc .ck{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;border:1.5px solid #9aa3b8;font-size:12px;font-weight:900;line-height:18px;color:#fff;transition:background .2s,border-color .2s}.jsb .unc.on .ck{background:#1f66b8;border-color:#1f66b8}
-.jsb .unc .ltr{flex:none;width:auto;min-width:24px;padding:0 5px}.jsb .unc{flex-wrap:wrap;row-gap:4px}.jsb .unc .nm{flex:1;min-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.jsb .unc .rk{flex:none;font-size:11.5px;color:var(--sub,#777);font-variant-numeric:tabular-nums}
+.jsb .unc .ltr{flex:none;width:auto;min-width:24px;padding:1px 5px 0}.jsb .unc{flex-wrap:wrap;row-gap:4px}.jsb .unc .nm{flex:1;min-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.jsb .unc .rk{flex:none;font-size:11.5px;color:var(--sub,#777);font-variant-numeric:tabular-nums}
 .jsb .unc .muted{white-space:nowrap}.jsb .unact{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .jsb .seav .lead{font-size:14px;margin-bottom:12px}
 .jsb .seav .th{min-height:40px;font-size:13px}
 .jsb .seav .rh{font-size:15px;min-height:54px}
 .jsb .seav .c-n{font-size:15.5px}
-.jsb .seav .ltr{width:30px;height:30px;line-height:30px;font-size:14px}
+.jsb .seav .ltr{width:30px;height:30px;line-height:30px;font-size:14px;padding-top:0}
 .jsb .seav .dch,.jsb .seav .dc{height:30px}.jsb .seav .dc{font-size:13px;line-height:30px;padding:1px 9px 0 2px}.jsb .seav .dc .ii,.jsb .seav .dc img{width:26px;height:26px}
 .jsb .seav .exm{font-size:14px;margin:4px 0 12px}
 .jsb .seav .dl{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.jsb .seav .dl>div{font-size:14.5px;padding:8px 12px 8px 8px}.jsb .seav .dl .ii{width:34px;height:34px}
@@ -568,7 +568,7 @@
 .jsb .toast{position:fixed;left:50%;bottom:26px;z-index:120;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:inline-flex;align-items:center;height:40px;box-sizing:border-box;padding:1px 18px 0;line-height:40px;border-radius:999px;background:linear-gradient(180deg,#fffffff0,#eaf3ffe0);border:1px solid #fff;box-shadow:0 10px 26px rgba(30,60,140,.2);font-size:13px;font-weight:700;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .25s,transform .25s}
 .jsb .toast.on{opacity:1;transform:translate(-50%,0)}
 .jsb-dd{position:fixed;z-index:9999;overflow:auto;padding:6px;border-radius:16px;background:#ffffffee;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 14px 40px #2a1f5a2e,inset 0 0 0 1px #e7e3f3;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;animation:jsbdd .16s ease-out}
-.jsb-dd button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:1px 12px 0;line-height:38px;border-radius:10px;font-size:14px;font-weight:650;color:#221d3d;cursor:pointer;white-space:nowrap}
+.jsb-dd button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 12px;line-height:38px;border-radius:10px;font-size:14px;font-weight:650;color:#221d3d;cursor:pointer;white-space:nowrap}
 .jsb-dd button .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.jsb-dd button .t{font-size:12px;font-weight:700;color:#6b6585;font-variant-numeric:tabular-nums}
 .jsb-dd button i{font-style:normal;color:#6d4fe0;font-weight:800}
 .jsb-dd button:hover,.jsb-dd button:focus-visible{background:#f1edff}.jsb-dd button[aria-selected=true]{background:#ece6ff;color:#4b2fc4}
