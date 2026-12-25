@@ -37,7 +37,7 @@
   const RED = '#d24545', CUT = '#3d7ad0', FIRE = '#e0662a', BOLT = '#d0b040', STUN = '#e0c040', PUD = '#8a3a3a', ZONE = '#b02a2a';
   const FLASH = { c: '#f66', a: 0.16 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 경비 전갈: 대상 찾기 내려놓을 곳(예시)
   const SIDE1 = { T1: [-24, -30], D1: HOME.D1, H1: HOME.H1, D2: HOME.D2 };
@@ -47,7 +47,7 @@
   const ABXY = [0, -50];
   const AHOME = { T1: [-24, -70], D1: [22, -36], H1: [-16, 0], D2: [16, 2] };
   const ABOSS = (o = {}) => B(AU, ABXY, BC[AU], Object.assign({ r: 14 }, o));
-  const ahomeScene = { s: '기본 자리', mv: AHOME, tg: { T1: AU, D1: AU, D2: AU } };
+  const ahomeScene = { s: '기본 자리', walkIn: 'avoid', mv: AHOME, tg: { T1: AU, D1: AU, D2: AU } };
   const DRX = [[-56, -14], [56, -14], [0, 62]];                     // 드론 3대(예시 위치)
   const O1 = [[-20, 8], [20, 8], [26, -30]];                        // 첫 원 장판(예시)
   const DODGE1 = { T1: AHOME.T1, D1: [0, -14], H1: [-12, 40], D2: [12, 42] };
@@ -59,12 +59,12 @@
   const PUSHD = 34;
   const OUT = Object.fromEntries(RN.map(r => [r, add(BODY[r], P(dirTo(C2, BODY[r]), PUSHD))]));
   const FIREL = RN.map(r => ({ from: r, to: BODY_N(r), c: FIRE }));
-  const DCX = [[-20, 44], [20, 44]], DCTO1 = [[-30, 50], [30, 50]], DCTO2 = [[-26, 40], [26, 40]];   // 죽음손아귀 2마리(예시)
+  const DCX = [[-20, 44], [20, 44]], DCTO1 = [[-30, 50], [30, 50]], DCTO2 = [[-44, 38], [44, 38]];   // 죽음손아귀 2마리(예시)
   const RUN1 = { T1: [-46, -30], D1: [46, -30], H1: [-50, 64], D2: [50, 64] };
-  const BTX = [[-84, -30], [84, 56]];                               // 비트 2대(예시)
-  const BTL = [[[-84, -30], [90, -30]], [[84, 56], [-90, 56]]];
+  const BTX = [[-84, -30], [78, 56]];                               // 비트 2대(예시)
+  const BTL = [[[-84, -30], [90, -30]], [[78, 56], [-90, 56]]];
   const RUN2 = { T1: [-44, -14], D1: [44, -14], H1: [-46, 76], D2: [46, 76] };
-  const DMG = { T1: [-10, -34], D1: [6, -20], H1: [-30, 30], D2: [30, 32] };
+  const DMG = { T1: [-10, -34], D1: [4, -30], H1: [-30, 30], D2: [30, 32] };
   const L3B = [[-24, 16], [24, 16], [0, -20]];                      // 유사 마법의 겹치는 큰 원(예시)
 
   // 제노스 예 갈부스: 바깥 고리 · 분신 4개(예시) · 무명섬 대상 D2(예시)
@@ -73,7 +73,7 @@
   const ZNEAR = { T1: [0, -29], D1: [19, -6], H1: [-14, 6], D2: [14, 6] };
   const KB_D = 24;
   const ZKB = Object.fromEntries(RN.map(r => [r, add(ZNEAR[r], P(dirTo(BXY, ZNEAR[r]), KB_D))]));
-  const SPR = { T1: [0, -44], D1: [40, -14], H1: [-34, 32], D2: [34, 32] };
+  const SPR = { T1: [0, -44], D1: [40, -14], H1: [-20, 48], D2: [20, 48] };
   const SWL = RN.map(r => BD(BXY, add(BXY, P(dirTo(BXY, SPR[r]), 80)), 10, 0, 'warn', 0, { aim: r }));
   const CPX = [45, 135, 225, 315].map(a => add(BXY, P(a, 44)));
   const VFAR = { T1: [0, -52], D1: [42, -10], H1: [-42, -10], D2: [0, 32] };
@@ -83,7 +83,7 @@
   // 마지막 단계: 쫄 3마리(예시 위치)
   const SWX = [-44, -30], STX = [44, -30], AMX = [0, -60];
   const T1Z = [-4, 10];
-  const NSW = { T1: [-30, -20], D1: [-38, -14], H1: [-14, -6], D2: [-26, -32] };
+  const NSW = { T1: [-28, -19], D1: [-37, -11], H1: [-14, -6], D2: [-26, -32] };
   const SWKB = 20;
   const ASW = Object.fromEntries(RN.map(r => [r, add(NSW[r], P(dirTo(SWX, NSW[r]), SWKB))]));
   const AST = { T1: [14, -40], D1: [16, -12], H1: [10, 4], D2: [20, -2] };
@@ -154,7 +154,7 @@
               { s: '따라오는 표식', cast: '대상 찾기', by: SC, mk: RN, mkc: RED },
               { s: '빈 곳으로', mv: DROP, mk: [] },
               { s: '터짐 · 장판', mv: { T1: [-24, -40], D1: [34, 4], H1: [-30, 36], D2: [22, 44] }, mvAfter: true },
-              { s: '보스로', mv: HOME, tg: { T1: SC, D1: SC, D2: SC }, mk: [SC], mkc: RED }
+              { s: '보스로', mv: Object.assign({}, HOME, { T1: [0, -30] }), tg: { T1: SC, D1: SC, D2: SC }, mk: [SC], mkc: RED }
             ],
             seqMap: [1, 2, 3, 4],
             sw: { 1: '터진 자리에 장판이 남으므로, 보스 주변이나 다른 사람 곁에 내려놓으면 싸울 자리가 줄어듭니다.' },
@@ -224,7 +224,7 @@
             d: [ABOSS(), ...RN.map(r => B(BODY_N(r), BODY[r], BC[BODY_N(r)], { r: 8, dead: 1, gq: 4, out: 'fade' })),
               ...DCX.map((xy, i) => B(NM(DC, i), xy, BC[DC], { r: 10, sq: 1, gq: 6, nl: i ? 1 : 0 })),
               ...BTX.map((xy, i) => B(NM(BT, i), xy, BC[BT], { r: 10, sq: 2, gq: 3, out: 'fade', nl: i ? 1 : 0 })),
-              ...BTL.map(([a, b]) => BD(a, b, 14, 2, 'warn', 2)), ...BTL.map(([a, b]) => BD(a, b, 14, 3, 'bad', 3, { c: RED }))],
+              ...BTL.map(([a, b]) => BD(a, b, 14, 2, 'warn', 2, { clip: 1 })), ...BTL.map(([a, b]) => BD(a, b, 14, 3, 'bad', 3, { c: RED, clip: 1 }))],
             start: OUT,
             steps: [
               `[${DC}] 나타나 각자를 천천히 쫓아옴(예: 2마리): 근접하면 기절하니 거리를 벌립니다.`,
@@ -238,7 +238,7 @@
               { s: '죽음손아귀', bm: { [DC]: DCTO1[0], [NM(DC, 1)]: DCTO1[1] }, mv: RUN1, beam: FIREL, mk: [DC, NM(DC, 1)], mkc: RED },
               { s: '비트 직선 예고', mv: RUN2, beam: FIREL, mk: [BT, NM(BT, 1)], mkc: RED },
               { s: '직선 공격', beam: FIREL, mk: [] },
-              { s: '몸으로', bm: { [DC]: DCTO2[0], [NM(DC, 1)]: DCTO2[1] }, mv: BODY, mk: RN, mkc: CUT },
+              { s: '몸으로', bm: { [DC]: DCTO2[0], [NM(DC, 1)]: DCTO2[1] }, mv: Object.assign({}, BODY, { H1: [[-12, 66], [-12, 44], BODY.H1], D2: [[12, 66], [12, 44], BODY.D2] }), mk: RN, mkc: CUT },
               { s: '죽음손아귀 공격', tg: { T1: DC, D1: NM(DC, 1), D2: NM(DC, 1) }, mk: [] },
               { s: '처치 · 보스로', mv: AHOME, mvAfter: true, tg: { T1: AU, D1: AU, D2: AU }, mk: [AU], mkc: RED }
             ],
@@ -328,10 +328,10 @@
 
           { h: '지맥 끊기 = 분신 4개 · 제노스 원 → 멀리 · 분신 원 → 제노스 근처로 · 무명섬 = 한 명에게 뛰어들어 선 → 그 방향 부채꼴', cast: '지맥 끊기',
             cap: '제노스 주변에 분신 4개 · 먼저 제노스 주변 큰 원 → 멀리 · 이어서 분신 주변 큰 원(제노스 근처에서는 겹치지 않음) → 제노스 근처로 · 그 뒤 제노스가 한 명에게 뛰어들어 선으로 잇고 몇 초 뒤 그 방향으로 무명섬(부채꼴) → 다른 파티원은 그 방향에서 벗어나기',
-            d: [BOSS(ZN), RING(), ...CPX.map((xy, i) => B(NM(CP, i), xy, BC[CP], { r: 10, sq: 1, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
+            d: [BOSS(ZN), RING(), ...CPX.map((xy, i) => B(NM(CP, i), xy, BC[CP], { r: 10, plain: 1, sq: 1, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
               ZC(BXY, 32, 2, 'warn', 2), ZC(BXY, 32, 3, 'bad', 3, { c: RED }),
               ...CPX.map(xy => ZC(xy, 28, 3, 'warn', 3)), ...CPX.map(xy => ZC(xy, 28, 4, 'bad', 4, { c: RED })),
-              CN(Z2, SPKDIR, 60, 50, 5, 'warn', 5), CN(Z2, SPKDIR, 60, 50, 6, 'bad', 6, { c: RED })],
+              CN(Z2, SPKDIR, 90, 50, 5, 'warn', 5), CN(Z2, SPKDIR, 90, 50, 6, 'bad', 6, { c: RED })], // 8299 = 90도
             start: SPR,
             steps: [
               `[지맥 끊기] 제노스 주변에 ${CP} 4개: 제노스 원과 분신 원이 두 번에 나눠 터집니다.`,
@@ -343,7 +343,7 @@
             ],
             seq: [
               { s: '분신 4개', mk: [CP, NM(CP, 1), NM(CP, 2), NM(CP, 3)], mkc: RED, tg: { T1: ZN, D1: ZN, D2: ZN } },
-              { s: '멀리', cast: '지맥 끊기', by: ZN, mv: VFAR, mk: [] },
+              { s: '멀리', cast: '지맥 끊기', by: ZN, mv: Object.assign({}, VFAR, { H1: [[-50, 34], [-54, 14], VFAR.H1] }), mk: [] },
               { s: '가까이', mv: VNEAR, mvAfter: true },
               { s: '분신 원 터짐', mk: RN, mkc: CUT },
               { s: '뛰어듦 · 선', cast: '무명섬', by: ZN, bm: { [ZN]: { to: Z2, leap: 1 } }, mv: { D2: [[24, 28], D2SPK] }, beam: { from: ZN, to: 'D2', c: RED }, face: { [ZN]: 'D2' }, mk: ['D2'], mkc: RED },
@@ -361,14 +361,14 @@
             steps: [
               `[${ZN}] 체력 약 15%: 큰 기술을 모으기 시작하고, 남은 시간을 알려 주는 게이지가 나타납니다.`,
               `[마지막 단계] ${AM} · ${SW} · ${ST}이 나타남: 정해진 순서는 없으니 게이지가 다 차기 전에 최대한 빨리 처치합니다(예: ${SW}부터).`,
-              `[풍단일섬 전조] ${SW}가 밀쳐 낼 준비: 모두 ${SW} 가까이, 전장 가운데 쪽에 붙어서 공격합니다.`,
+              `[풍단일섬 전조] ${SW}이 밀쳐 낼 준비: 모두 ${SW} 가까이, 전장 가운데 쪽에 붙어서 공격합니다.`,
               `[풍단일섬] 밀쳐 냄: 가운데 쪽에서 밀렸다면 바깥 고리까지 밀려나지 않습니다.`,
               `[${SW}] 처치: 다음 쫄로 넘어갑니다.`
             ],
             seq: [
               { s: '큰 기술 모음', face: { [ZN]: 'T1' }, mv: { T1: T1Z, D2: [8, 52] }, tg: { T1: ZN, D1: ZN, D2: ZN }, mk: [ZN], mkc: RED },
               { s: '쫄 3마리', mk: [AM, SW, ST], mkc: RED },
-              { s: '풍단 가까이', mv: NSW, tg: { T1: SW, D1: SW, D2: SW }, mk: [] },
+              { s: '풍단 가까이', mv: Object.assign({}, NSW, { D2: [[-18, 52], [-28, 14], NSW.D2] }), tg: { T1: SW, D1: SW, D2: SW }, mk: [] },
               { s: '밀쳐 냄', cast: '풍단일섬', by: SW, kb: { from: SW, d: SWKB, arrow: true }, mk: RN, mkc: CUT },
               { s: '풍단 처치', mk: [] }
             ],
@@ -378,16 +378,16 @@
 
           { h: '마지막 단계 · 뇌절 = 뇌절일섬(뇌절 중심 원) → 떨어졌다 처치 · 요도 아메노하바키리 = 요도일섬(한 명마다 직선) → 흩어져 처치', cast: '요도일섬',
             cap: '뇌절은 뇌절일섬 = 뇌절 중심 원형 범위 → 떨어졌다가 다시 공격 · 요도 아메노하바키리는 요도일섬 = 파티원 한 명마다 직선 → 흩어져서 공격 · 3마리를 모두 처치하면 다시 제노스',
-            d: [B(ZN, Z2, BC[ZN], { r: 14 }), RING(), GAUGE({ gq: 6 }),
+            d: [B(ZN, Z2, BC[ZN], { r: 14 }), RING(), GAUGE({ sq: 1, gq: 6 }),
               B(ST, STX, BC[ST], { r: 14, gq: 3 }), B(AM, AMX, BC[AM], { r: 10, gq: 6 }),
               ZC(STX, 26, 1, 'warn', 1), ZC(STX, 26, 2, 'bad', 2, { c: BOLT }),
               ...AML.map(([r, b]) => BD(AMX, b, 10, 4, 'warn', 4, { aim: r })), ...AML.map(([r, b]) => BD(AMX, b, 10, 5, 'bad', 5, { c: RED, aim: r }))],
             start: ASW,
             steps: [
-              `[뇌절일섬 전조] ${ST} 중심 원형 범위: ${ST}를 공격하던 T1 · D1 · D2와 H1 모두 원 밖으로 떨어집니다.`,
+              `[뇌절일섬 전조] ${ST} 중심 원형 범위: ${ST}을 공격하던 T1 · D1 · D2와 H1 모두 원 밖으로 떨어집니다.`,
               '[뇌절일섬] 원 터짐: 원 밖에 있으면 맞지 않습니다.',
               `[${ST}] 처치: 원이 터지면 다시 공격해 처치합니다.`,
-              `[요도일섬 전조] ${AM}이 한 명마다 직선: T1 · H1 · D1 · D2가 서로 다른 방향으로 흩어져서 공격합니다.`,
+              `[요도일섬 전조] ${AM}가 한 명마다 직선: T1 · H1 · D1 · D2가 서로 다른 방향으로 흩어져서 공격합니다.`,
               '[요도일섬] 직선 터짐: 흩어져 있으면 자기 직선 하나만 맞습니다.',
               `[${AM}] 처치: 쫄 3마리를 모두 처치했다면 다시 ${ZN}를 공격합니다.`
             ],
