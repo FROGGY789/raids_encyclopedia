@@ -1421,7 +1421,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   function takePend() { const p = pq || (GA && GA.take()); pq = null; if (p) show(p); }
 
   function mount(el, o) {
-    addCss(); if (host !== el) { host = el; root = null; } if (window.JamGathAlarm && !pq) pq = window.JamGathAlarm.take(); open(o);
+    addCss(); if (host !== el) { host = el; root = null; el.innerHTML = ''; } if (window.JamGathAlarm && !pq) pq = window.JamGathAlarm.take(); open(o);
   }
   function open(o) {
     const el = host;
