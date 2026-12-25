@@ -10,7 +10,7 @@
   let X = null, el = null, G = null, cur = null, tab = 'raw', view = 'tree', hist = [], last = null, raf = 0, was = null, hov = null, ht = 0, ro = null, w0 = 0, NL = [], LK = [], sig = '';
   const EXP = new Set(), SP = {}; // 「더 보기」로 펼친 것 · 미끄러지는 바탕 자리
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)], esc = s => X.esc(s), num = n => X.num(n);
-  const mob = () => el.clientWidth <= 760;
+  const mob = () => el.clientWidth <= 940;
   const fin = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c < 11172 ? c % 28 : 0; }, jo = (s, a, b) => s + (fin(s) ? a : b); // 은/는
   const QN = v => Math.abs(v - Math.round(v)) < .02 ? num(Math.round(v)) : '약 ' + Math.round(v * 10) / 10;
   const nm = i => X.it(i)[0], NM = id => nm(G.N.get(id).item), cry = i => !!X.it(i)[7], key = s => s[0] === 'R' ? s : +s;
@@ -60,17 +60,18 @@
       const RR = n => n.chR.forEach(c => { put(c, c.d * ind, h); RR(c); }); RR(T.root); return { P, h, H: y + 4, W: Math.max(W, ...T.all.map(n => P.get(n.key).x + n.w + 2)), v: 1 };
     }
     const cnt = (n, k) => { const c = n[k]; return c.length ? c.reduce((a, x) => a + cnt(x, k), 0) : 1; }, ml = Math.max(cnt(T.root, 'ch'), cnt(T.root, 'chR'));
-    const av = Math.max(520, innerHeight - 268), rh = Math.min(54, Math.max(27, av / ml)), h = Math.min(38, rh - (rh < 32 ? 3 : 5)), H = Math.max(200, ml * rh + 16);
+    const av = Math.max(520, innerHeight - 268), rh = Math.min(54, Math.max(27, av / ml)), h = 2 * Math.floor(Math.min(38, rh - (rh < 32 ? 3 : 5)) / 2), H = Math.max(200, ml * rh + 16);
     // 칸 자리: 깊이마다 가장 긴 이름에 맞춤 (겹치지 않게) · 모자라면 옆으로 밀어 봄
     const col = (L, d) => Math.max(0, ...L.filter(n => n.d === d).map(n => n.w)), wl = [...Array(dl)].map((_, i) => col(l, i + 1)), wr = [...Array(dr)].map((_, i) => col(r, i + 1)), cw = T.root.w, sw = [...wl, ...wr].reduce((a, b) => a + b, 0) + cw, k = dl + dr;
     const gap = k ? Math.max(40, Math.min(104, (W - sw - 8) / k)) : 0, tot = sw + gap * k + 4, x0 = Math.max(2, (W - tot) / 2) + wl.reduce((a, b) => a + b + gap, 0), xl = [], xr = []; let x = x0; wl.forEach((w, i) => { x -= gap + w; xl[i] = x; }); x = x0 + cw; wr.forEach((w, i) => { x += gap; xr[i] = x; x += w; });
     const RY = {}; [['ch', -1], ['chR', 1]].forEach(([c, s]) => { let y = (H - cnt(T.root, c) * rh) / 2; const go = n => { const L = n[c]; if (!L.length) { const v = y + rh / 2; y += rh; return v; } const ys = L.map(m => { const v = go(m); P.set(m.key, { x: s < 0 ? xl[m.d - 1] : xr[m.d - 1], y: v }); return v; }); return (ys[0] + ys[ys.length - 1]) / 2; }; RY[s] = go(T.root); });
-    const ry = cnt(T.root, 'chR') >= cnt(T.root, 'ch') && T.root.chR.length ? RY[1] : RY[-1], o = ry === RY[1] ? -1 : 1, os = T.all.filter(n => n.side === o);
+    let ry = cnt(T.root, 'chR') >= cnt(T.root, 'ch') && T.root.chR.length ? RY[1] : RY[-1]; const o = ry === RY[1] ? -1 : 1, os = T.all.filter(n => n.side === o);
+    if (H > av) ry = Math.min(ry, av / 2); // 나무가 화면보다 길면 가운데 칸이 첫 화면에 보이게 올림
     if (os.length) { const ys = os.map(n => P.get(n.key).y), d = Math.max(h / 2 - Math.min(...ys) + 2, Math.min(H - h / 2 - 2 - Math.max(...ys), ry - RY[o])); os.forEach(n => { P.get(n.key).y += d; }); }
     P.set(T.root.key, { x: x0, y: Math.max(34, Math.min(H - 34, ry)) }); return { P, h, H, W: Math.max(W, tot), cl: dl ? xl[dl - 1] : null, cr: dr ? xr[0] : null };
   }
   function paint(k, T, L, from) {
-    const e = 1 - (1 - k) ** 3;
+    const e = 1 - (1 - k) ** 3; if (k === 1) L.P.forEach(b => { b.x = Math.round(b.x); b.y = Math.round(b.y); }); // 멈춘 자리는 딱 떨어지게 (글씨가 안 흔들리게)
     T.all.forEach(n => { const b = L.P.get(n.key), a = from.get(n.key) || from.get(n.gid + '#1') || L.o; n.at = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; n.el.style.transform = `translate(${n.at.x}px,${n.at.y}px) translateY(-50%)`; if (!from.has(n.key)) n.el.style.opacity = k < 1 ? e : ''; });
     T.all.forEach(n => {
       if (!n.p) return; const a = n.p.at, b = n.at; let d;
@@ -133,7 +134,7 @@
   function drawFlow(anim) {
     const L = flowLayout(), mb = mob(), st = $('.jt-st'), sv = $('.jt-sv'), bw = mb ? 5 : 7; st.style.height = L.H + 'px'; st.style.width = ''; sv.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`); sv.innerHTML = '';
     [...LK].sort((a, b) => b.ah - a.ah).forEach(l => { const x1 = l.a.x + bw, x2 = l.b.x, m = (x1 + x2) / 2, a = Math.max(1.6, l.ah) / 2, b = Math.max(1.6, l.bh) / 2, p = document.createElementNS(NS, 'path'); p.setAttribute('d', `M${x1} ${l.ay - a}C${m} ${l.ay - a} ${m} ${l.by - b} ${x2} ${l.by - b}V${l.by + b}C${m} ${l.by + b} ${m} ${l.ay + a} ${x1} ${l.ay + a}Z`); p.setAttribute('fill', l.a.c); p.style.opacity = .38; l.p = p; sv.append(p); });
-    $('.jt-nd').innerHTML = NL.map(n => `<i class="fb" data-fb="${n.id}" style="left:${n.x}px;top:${n.y - n.h / 2}px;height:${n.h}px;background:${n.c}"></i>`).join('') + NL.map(n => { const s = n.L === 0 ? `right:${L.W - n.x + (mb ? 4 : 8)}px` : `left:${n.x + bw + (mb ? n.L < L.end ? -15 : 4 : 8)}px`; return `<button type="button" class="f${n.L === 0 ? ' lf' : ''}${n.off ? ' off' : ''}" data-n="${n.id}" aria-label="${esc(nm(n.item))}" style="${s};top:${n.y}px">${X.img(n.item, 'ni')}<span class="t">${esc(nm(n.item))}${n.t === 'res' ? '' : ` <span class="q">${num(n.q)}</span>`}</span></button>`; }).join('');
+    $('.jt-nd').innerHTML = NL.map(n => `<i class="fb" data-fb="${n.id}" style="left:${n.x}px;top:${n.y - n.h / 2}px;height:${n.h}px;background:${n.c}"></i>`).join('') + NL.map(n => { const s = n.L === 0 ? `right:${L.W - n.x + (mb ? 4 : 8)}px` : `left:${n.x + bw + (mb ? n.L < L.end ? -15 : 4 : 8)}px`; return `<button type="button" class="f${n.L === 0 ? ' lf' : ''}${n.off ? ' off' : ''}" data-n="${n.id}" aria-label="${esc(nm(n.item))}" style="${s};top:${Math.round(n.y)}px">${X.img(n.item, 'ni')}<span class="t">${esc(nm(n.item))}${n.t === 'res' ? '' : ` <span class="q">${num(n.q)}</span>`}</span></button>`; }).join('');
     const mc = L.end > 1; $('.jt-hdr').innerHTML = mb ? `<span style="left:0">가져올 재료</span>${mc ? '<span style="left:50%;transform:translateX(-50%)">중간 재료</span>' : ''}<span style="right:0">결과물</span>` : `<span style="right:${L.W - L.x0 - 7}px">가져올 재료<small>${G.raw.length}가지</small></span>${mc ? `<span style="left:${L.x0 + (L.x1 - L.x0) / L.end}px">중간 재료<small>${G.mid.length}가지</small></span>` : ''}<span style="left:${L.x1}px">결과물<small>${G.res.length}가지</small></span>`;
     if (anim && !X.RM()) sv.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: EZ }); focus();
   }
@@ -188,7 +189,7 @@
     css.textContent = `
 .jt{--hl:#f7f6fa}.jt .t{white-space:nowrap;word-break:keep-all}.jt .ni{display:block;flex:none;border-radius:6px;width:30px;height:30px}
 .jt button.n,.jt button.f,.jt .pi,.jt .jt-bk,.jt .jt-btn,.jt .jt-ls button{all:unset;box-sizing:border-box;cursor:pointer}.jt button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.jt-t{display:grid;grid-template-columns:262px minmax(0,1fr);gap:30px;align-items:start}.jt-pk{position:sticky;top:12px;min-width:0}.jt-tb{display:flex!important}.jt .jt-tb .vs{flex:1 1 auto;padding:1px 2px 0;font-size:13px}
+.jt-t{display:grid;grid-template-columns:262px minmax(0,1fr);gap:30px;align-items:start}.jt-pk{position:sticky;top:12px;min-width:0}.jt-tb{display:flex!important}.jt .jt-tb .vs{flex:1 1 auto;padding:0 2px}
 .jt-pl{position:relative;margin:10px -6px 0;padding:0 6px 4px;max-height:calc(100vh - 90px);overflow:auto;scrollbar-width:thin}.jt-no{margin:14px 8px;color:var(--sub);font-size:13px}
 .jt .pi{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px 0 8px;border-radius:11px;font-size:13.5px;font-weight:650;transition:background .2s;min-width:0}.jt .pi .t{overflow:hidden;text-overflow:ellipsis;min-width:0}.jt .pi em{margin-left:auto;font-style:normal;font-weight:600;font-size:12.5px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}@media(hover:hover){.jt .pi:hover{background:var(--soft)}}.jt .pi[aria-current=true]{background:var(--card);box-shadow:0 1px 3px #221d3d1f}
 .jt-cv{min-width:0}.jt-top{display:flex;align-items:center;gap:12px;min-height:44px}.jt-say{margin:0;flex:1;min-width:0;font-size:17px;line-height:27px;color:var(--sub);word-break:keep-all}.jt-say b{color:var(--ink);font-weight:750}.jt-say small{font-size:13px;color:var(--fa);margin-left:14px;white-space:nowrap}
@@ -196,7 +197,7 @@
 .jt .jt-btn{display:inline-flex;align-items:center;justify-content:center;height:34px;line-height:34px;padding:1px 14px 0;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--line);font-size:13px;font-weight:650;white-space:nowrap;flex:none}.jt .jt-btn[hidden]{display:none}@media(hover:hover){.jt .jt-btn:hover{background:var(--soft)}}
 .jt .jt-cr{margin:4px 0 0 48px;min-height:20px}.jt-cap{position:relative;height:24px;margin-top:8px;font-size:12.5px;line-height:24px;font-weight:650;color:var(--sub)}.jt-cap span{position:absolute;white-space:nowrap}
 .jt-sc{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin:0 -2px;padding:0 2px 10px}.jt-t .jt-st{transition:height .45s ${EZ}}.jt-st{position:relative}.jt-sv{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.jt-t .jt-sv path{fill:none;stroke-linecap:round;transition:opacity .2s,stroke .2s}.jt-sv .in{stroke:#a9d5bd}.jt-sv .ou{stroke:#c8bcf0}
-.jt button.n{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:var(--h);padding:0 11px 0 4px;border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px #e4e0ef,0 1px 2px #221d3d0d;white-space:nowrap;font-size:13px;line-height:20px;font-weight:650;transition:box-shadow .2s,opacity .2s}.jt .n .ni{width:calc(var(--h) - 7px);height:calc(var(--h) - 7px)}.jt .q{color:var(--fa);font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jt button.n{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:var(--h);padding:0 11px 0 4px;border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px #e4e0ef,0 1px 2px #221d3d0d;white-space:nowrap;font-size:13px;line-height:20px;font-weight:650;transition:box-shadow .2s,opacity .2s}.jt .n .ni{width:calc(var(--h) - 7px);height:calc(var(--h) - 7px)}.jbc:not(.mb) .jt .n:not(.c)>span{position:relative;top:1px}.jt .q{color:var(--fa);font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jt button.n.raw{background:var(--wgb);box-shadow:0 0 0 1px #cfe6d9}.jt button.n.mid{background:var(--wcb);box-shadow:0 0 0 1px #dcd4f7}.jt button.n.mo{padding:0 12px;color:var(--pri2);background:none;box-shadow:0 0 0 1px var(--acl)}@media(hover:hover){.jt button.n:not(.c):hover{box-shadow:0 0 0 1.5px var(--pri),0 4px 14px #6d4fe02e;z-index:3}}
 .jt button.n.c{height:62px;padding:0 18px 0 8px;border-radius:15px;background:#221d3d;color:#fff;font-size:15.5px;line-height:22px;box-shadow:0 10px 30px #221d3d47;z-index:4;gap:10px}.jt .n.c .ni{width:46px;height:46px;border-radius:10px}.jt .n.c small{display:block;font-size:12px;line-height:17px;font-weight:500;color:#c9c2e6}.jt .n.c .q{color:#d9d2f6;font-size:14px}
 .jt .off .t{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.6}.jt .hv .n:not(.lit){opacity:.38}.jt .hv path:not(.lit){opacity:.2}.jt .hv path.lit{stroke:var(--pri)}
