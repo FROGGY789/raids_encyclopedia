@@ -224,7 +224,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <circle cx="60" cy="63" r="18"/><circle cx="60" cy="63" r="13" fill="#ffd56b"/><circle cx="60" cy="63" r="13" fill="none" stroke="#c98a12" stroke-width="1.6"/>
       <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`),
     // 채집 도우미: 자명종(종 두 개 + 시계 + 다리), 분침은 노란색
-    craft: badge('c', `<g transform="translate(6 -10) rotate(-28 60 50)"><rect x="55.8" y="44" width="8.4" height="40" rx="4"/><rect x="40" y="28" width="40" height="18" rx="4"/></g><path d="M30 72h50c4 0 9-1 12-4 .5 8-6 13-14 14l-6 2v5h6c2 0 3.5 1.5 3.5 3.5V95H40v-2.5c0-2 1.5-3.5 3.5-3.5H50v-5c-9 0-17-4-20-12z"/>`), // 망치 + 모루
+    craft: badge('c', `<g transform="translate(60 60) scale(.86) translate(-61 -53.75)"><g transform="translate(6 -10) rotate(-28 60 50)"><rect x="55.8" y="44" width="8.4" height="40" rx="4"/><rect x="40" y="28" width="40" height="18" rx="4"/></g><path d="M30 72h50c4 0 9-1 12-4 .5 8-6 13-14 14l-6 2v5h6c2 0 3.5 1.5 3.5 3.5V95H40v-2.5c0-2 1.5-3.5 3.5-3.5H50v-5c-9 0-17-4-20-12z"/></g>`), // 망치 + 모루
     gath: badge('g', `<path d="M35.5 38.5 A12 12 0 0 1 50.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84.5 38.5 A12 12 0 0 0 69.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
       <circle cx="60" cy="63" r="27" fill="none" stroke="#fff" stroke-width="5"/>
       <path d="M60 41.5v4.5M60 80v4.5M38.5 63h4.5M77 63h4.5" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
