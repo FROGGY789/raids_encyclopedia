@@ -43,6 +43,8 @@
   const SWORD = (dirs, sq, k, o) => dirs.map(a => CQ(P(a + 180, 100), a, 53, 250, sq, k, sq, o));
   const CONF = (at, sq) => R8.map(r => ZC(at[r], 30, sq, 'bad', sq, { dl: 0.35 }));
   // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  // 빛나는 가장자리(닿으면 감옥 · 즉사): 카드마다 얇은 빨간 테두리
+  const EDGE = [BQ([-97, -97], [97, -97], 4), BQ([97, -97], [97, 97], 4), BQ([97, 97], [-97, 97], 4), BQ([-97, 97], [-97, -97], 4)];
   const CUT = PH => {
     const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
     const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -92,7 +94,7 @@
         wake: '들어가기 전에: 시계 자리 · 지원과 딜러 짝(네 구석) · 가벼운 파티 둘을 정해 둠. 이 세 가지를 끝까지 씀.',
         cards: [
           { h: '준비 · 가장자리가 빛나는 네모 경기장 · 시계 자리 · 짝 넷(네 구석) · 가벼운 파티 둘', en: 'Arena · Clock spots · Pairs · Light parties', cast: '',
-            d: [ARENA, BOSS(), MK('A', [0, -80], { sq: 2 }), MK('B', [80, 0], { sq: 2 }), MK('C', [0, 80], { sq: 2 }), MK('D', [-80, 0], { sq: 2 }),
+            d: [ARENA, ...EDGE, BOSS(), MK('A', [0, -80], { sq: 2 }), MK('B', [80, 0], { sq: 2 }), MK('C', [0, 80], { sq: 2 }), MK('D', [-80, 0], { sq: 2 }),
               MK('1', [76, -76], { sq: 3 }), MK('2', [76, 76], { sq: 3 }), MK('3', [-76, 76], { sq: 3 }), MK('4', [-76, -76], { sq: 3 })],
             cap: '네모 경기장(시작하면 가장자리 5m가 빛나 40m로 줄어듦 · 빛에 닿으면 죽음) · 시계 자리(예시): T1 북 · D2 북동 · H2 동 · D4 남동 · T2 남 · D3 남서 · H1 서 · D1 북서 · 짝(지원이 시계 방향 옆 딜러와): T1+D2 = 1(북동) · H2+D4 = 2(남동) · T2+D3 = 3(남서) · H1+D1 = 4(북서) · 가벼운 파티: H1 쪽 = T1 · D1 · D3 / H2 쪽 = T2 · D2 · D4',
             start: stack([0, 70], R8, 1.2),
@@ -118,7 +120,7 @@
         wake: '리미트 축적 칸 수로 다음 리미트 브레이크를 알 수 있음. 마법검은 칼에 담은 속성을 기억했다가 빛나는 도검 때 한꺼번에 피함.',
         cards: [
           { h: '공포 촉발(HP 1) · 리미트 축적(3칸) · 엄숙한 기도(발밑 원) · 앱솔루트 스톤가(부채꼴 산개) · 빛나는 메테오(네 구석)', en: 'Terror Unleashed · To the Limit · Solemn Confiteor · Absolute Stone III · Radiant Meteor', cast: '리미트 브레이크',
-            d: [ARENA, BOSS(), ...CONF(STK, 3), ...STONE(80, 4), ...CC.map(p => ZC(p, 100, 5, 'warn', 5))],
+            d: [ARENA, ...EDGE, BOSS(), ...CONF(STK, 3), ...STONE(80, 4), ...CC.map(p => ZC(p, 100, 5, 'warn', 5))],
             cap: '공포 촉발 = 모두 HP 1 + 진정한 움직이는 시체 12초 → 그 안에 HP를 가득 채우지 못하면 죽음 · 리미트 축적 = 빛의 전사 머리 위 리미트 게이지(1~3칸) → 칸 수대로 리미트 브레이크(3 = 빛나는 메테오) · 엄숙한 기도 = 모두 발밑에 6m 원(받는 피해량 증가) → 가운데 모였다 빠짐 · 앱솔루트 스톤가 = 모두에게 22.5° 부채꼴 · 빛나는 메테오 = 예고 없이 지원 넷 또는 딜러 넷에게 20m 원 → 짝끼리 네 구석',
             start: BT1,
             steps: [
@@ -142,7 +144,7 @@
             kp: ['기도 = 모였다 빠짐', '3칸 = 메테오 = 구석'] },
 
           { h: '마법검(돌 저장) · 마법검(얼음 저장, 예시) · 빛나는 도검(고리 = 도넛) · 도넛 + 앱솔루트 스톤가 + 앱솔루트 블리자가', en: 'Imbued Saber · Imbued Coruscance (donut) · Absolute Stone III · Absolute Blizzard III', cast: '빛나는 도검',
-            d: [ARENA, BOSS(),
+            d: [ARENA, ...EDGE, BOSS(),
               DQ(V, 25, 150, 3, 'warn', 3), DQ(V, 25, 150, 4, 'bad', 4), ...R8.map(r => CQ(V, CLOCK[r], 22.5, 250, 4, 'warn', 4))],
             cap: '마법검 = 빛의 전사가 칼에 속성(앱솔루트 스톤가 · 홀리 · 파이가 · 블리자가)을 담아 둠 → 1페이즈 첫 번째는 언제나 돌 · 둘째는 불 또는 얼음 · 빛나는 도검 = 칼 둘레에 큰 고리가 여럿이면 도넛(5m 안만 안전), 없으면 10m 원 → 담아 둔 속성이 예고 없이 같이 터짐 · 앱솔루트 블리자가 = 멈춰 있으면 빙결 6초 · 앱솔루트 파이가 = 움직이면 열병',
             start: CORNER,
@@ -165,7 +167,7 @@
             kp: ['고리 = 도넛 = 5m 안', '얼음 = 계속 움직임'] },
 
           { h: '리미트 축적(2칸) · 빛의 검(환상빛의 성검 셋 · 선이 없는 변) + 앱솔루트 홀리 · 빛나는 무법자(힐러 직선 쉐어 두 번)', en: 'To the Limit · Sword of Light · Absolute Holy · Radiant Desperado', cast: '빛의 검',
-            d: [ARENA, BOSS(),
+            d: [ARENA, ...EDGE, BOSS(),
               XB(SWD, [0, 92], '#e0e8ff', { r: 7, sq: 2, gq: 3 }), XB(SWD + '#2', [92, 0], '#e0e8ff', { r: 7, sq: 2, gq: 3, nl: 1 }), XB(SWD + '#3', [-92, 0], '#e0e8ff', { r: 7, sq: 2, gq: 3, nl: 1 }),
               ...SWORD([0, 90, 270], 2, 'warn'), ...SWORD([0, 90, 270], 3, 'bad', { dl: 0.3 }), ON('H1', [34, 82], 30, 3, 'warn'),
               BQ(V, [-100, 0], 40, 4, 'warn', 4), BQ(V, [100, 0], 40, 5, 'warn', 5)],
@@ -191,7 +193,7 @@
             kp: ['빛의 검 = 선 없는 변', '2칸 = 무법자 = 양옆'] },
 
           { h: '리미트 축적(1칸) · 마법검(홀리) · 마법검(불) · 빛나는 도검(원) + 홀리 + 파이가 · 빛나는 브레이버(부채꼴 쉐어 셋) · 파국(탱버 · 교대)', en: 'Imbued Saber · Imbued Coruscance (circle) · Radiant Braver · The Bitter End', cast: '빛나는 브레이버',
-            d: [ARENA, BOSS(),
+            d: [ARENA, ...EDGE, BOSS(),
               ZC(V, 50, 3, 'bad', 3), ON('H1', [0, 74], 30, 3, 'warn'),
               CQ(V, 0, 90, 250, 4, 'warn', 4), CQ(V, 240, 90, 250, 4, 'warn', 4), CQ(V, 120, 90, 250, 4, 'warn', 4),
               ON('T1', [-8, -44], 16, 5, 'warn')],
@@ -218,7 +220,7 @@
             kp: ['둘째 도검 = 앞과 반대', '1칸 = 브레이버 = 역할끼리'] },
 
           { h: '비룡 소환(빛의 비룡 · 반쪽 예고) · 엄숙한 기도 + 앱솔루트 플래시(시선) · 인두질(반쪽 돌진) · 고룡 강타', en: 'Summon Wyrm · Solemn Confiteor · Absolute Flash · Cauterize · Elddragon Dive', cast: '인두질',
-            d: [ARENA, BOSS(),
+            d: [ARENA, ...EDGE, BOSS(),
               XB(WYRM, [-50, -90], '#e0e0a0', { r: 14, sq: 1, gq: 3 }), BQ([-50, -100], [-50, 100], 100, 1, 'warn', 2),
               ...CONF({ T1: [10, -22], T2: [24, -18], D1: [16, -8], D2: [30, -4], H1: [18, 6], H2: [30, 12], D3: [14, 20], D4: [26, 26] }, 2),
               BQ([-50, -100], [-50, 100], 100, 3, 'bad', 3)],
@@ -248,7 +250,7 @@
         wake: '빛의 전사가 사라지고 환상빛의 동료들이 나옴. 역할마다 할 일이 정해져 있고, 끝에는 탱커 리미트 브레이크 3이 꼭 필요함.',
         cards: [
           { h: '환상빛 소환(전사 · 암흑기사 · 음유시인 · 닌자 · 흑마도사 · 백마도사) · 죽음의 화살 폭우 · 화둔술 3 · 운석 낙하(2인 탑 둘)', en: 'Specter of Light · Deluge of Death · Katon: San · Meteor Impact', cast: '환상빛 소환',
-            d: [ARENA, BOSS({ gq: 1 }),
+            d: [ARENA, ...EDGE, BOSS({ gq: 1 }),
               XB(WAR, [-40, 0], '#b04040', { r: 10, sq: 1 }), XB(DRK, [40, 0], '#503070', { r: 10, sq: 1 }),
               XB(BRD, [-72, -66], '#70a040', { r: 8, sq: 1, gq: 2 }), XB(NIN, [-26, -92], '#404050', { r: 8, sq: 1, gq: 3 }), XB(BLM, [26, -66], '#403070', { r: 8, sq: 1, gq: 4 }), XB(WHM, [72, -92], '#e0e0e0', { r: 8, sq: 1, gq: 4 }),
               ...[['D1', [-86, -86]], ['D2', [86, -86]], ['D3', [-86, 86]], ['D4', [86, 86]]].map(([r, p]) => ON(r, p, 40, 2, 'warn')),
@@ -275,7 +277,7 @@
             kp: ['탱커 = 서 · 동으로 떼기', '딜러 = 구석 → 탑'] },
 
           { h: '소환(환상빛의 소환수 넷 · 줄) · 타오르는 숨결(지원이 넘겨받음) · 광폭화 끊기 · 치명적인 참수 / 칠흑의 마검 · 궁극의 협력기(탱커 리미트 브레이크 3)', en: 'Summon · Flare Breath · Berserk · Fatal Cleave / Blade of Shadow · Ultimate Crossover', cast: '궁극의 협력기',
-            d: [ARENA, BOSS({ sq: 5 }),
+            d: [ARENA, ...EDGE, BOSS({ sq: 5 }),
               XB(WAR, [-70, 0], '#b04040', { r: 10, gq: 4 }), XB(DRK, [70, 0], '#503070', { r: 10, gq: 4 }), XB(SMN, [0, -92], '#408050', { r: 8, sq: 1, gq: 2 }), ...EGIS(1, 3),
               { te: [CC4[0], [0, 0]], teP: [EGI, 'D2'], c: '#e07040', sq: 1, gq: 3, pass: { 2: 'T2' }, passU: 0.4 }, { te: [CC4[1], [0, 0]], teP: [EGI + '#2', 'D4'], c: '#e07040', sq: 1, gq: 3, pass: { 2: 'H2' }, passU: 0.4 },
               { te: [CC4[2], [0, 0]], teP: [EGI + '#3', 'D3'], c: '#e07040', sq: 1, gq: 3, pass: { 2: 'H1' }, passU: 0.4 }, { te: [CC4[3], [0, 0]], teP: [EGI + '#4', 'D1'], c: '#e07040', sq: 1, gq: 3, pass: { 2: 'T1' }, passU: 0.4 },
@@ -309,7 +311,7 @@
         wake: '다섯 묶음을 무작위 순서로 씀(둘째는 언제나 오연속 마법). 다 쓰고 나면 마지막 환상빛 소환 → 궁극의 협력기로 전멸.',
         cards: [
           { h: '소환사 · 전사 묶음: 마법검(불 또는 얼음) · 소환수 줄 + 완전 섬멸(붉은 화살표) 두 번 · 비룡 소환 + 빛나는 도검 · 고룡 강타 · 파국', en: 'Summoner / Warrior block · Perfect Decimation · Summon Wyrm · Imbued Coruscance', cast: '완전 섬멸',
-            d: [ARENA, BOSS(), XB(WAR, [0, 30], '#b04040', { r: 10, sq: 2, gq: 4 }), XB(SMN, [-40, 94], '#408050', { r: 8, sq: 2, gq: 4 }), ...EGIS(2, 5),
+            d: [ARENA, ...EDGE, BOSS(), XB(WAR, [0, 30], '#b04040', { r: 10, sq: 2, gq: 4 }), XB(SMN, [-40, 94], '#408050', { r: 8, sq: 2, gq: 4 }), ...EGIS(2, 5),
               ...EGIN.map((e, i) => ({ te: [CC4[i], CCO[i]], teP: [e, ['T1', 'H2', 'T2', 'H1'][i]], c: '#e07040', sq: 2, gq: 4 })),
               ...EGIN.map((e, i) => ({ te: [CC4[i], CCO[i]], teP: [e, ['D2', 'D4', 'D3', 'D1'][i]], c: '#e07040', sq: 4, gq: 5 })),
               ...['D1', 'D2', 'D3', 'D4'].map(r => CQ([0, 30], angTo([0, 30], { D1: [0, -86], D2: [86, 0], D3: [-86, 0], D4: [0, 86] }[r]), 45, 250, 3, 'warn', 3)),
@@ -348,7 +350,7 @@
             kp: ['줄 = 구석 · 화살표 = 변 가운데', '두 번째 = 맞바꾸기'] },
 
           { h: '오연속 마법(순서 다섯) · 스톤가 · 홀리 · 파이가 · 블리자가 · 플래시 · 빠른 빛의 검 · 고룡 강타', en: 'Quintuplecast · Sword of Light (fast) · Elddragon Dive', cast: '오연속 마법',
-            d: [ARENA, BOSS(),
+            d: [ARENA, ...EDGE, BOSS(),
               ...R8.filter(r => r !== 'D4').map(r => CQ(V, CLOCK[r], 22.5, 250, 2, 'warn', 2)), CQ(V, 135, 22.5, 250, 2, 'warn', 2),
               ON('H1', [-40, -50], 30, 3, 'warn'),
               XB(SWD, [0, -92], '#e0e8ff', { r: 7, sq: 7, gq: 7 }), XB(SWD + '#2', [0, 92], '#e0e8ff', { r: 7, sq: 7, gq: 7, nl: 1 }), XB(SWD + '#3', [92, 0], '#e0e8ff', { r: 7, sq: 7, gq: 7, nl: 1 }),
@@ -382,7 +384,7 @@
             kp: ['순서 외우기', '플래시 대상은 미리 떨어짐'] },
 
           { h: '음유시인 · 암흑기사 묶음: 리미트 축적 · 엄숙한 기도 + 유황 지대(붉은 구슬 넷) · 죽음의 화살 폭우 + 홀리 · 리미트 브레이크(예시: 무법자) · 파국', en: 'Bard / Dark Knight block · Brimstone Earth · Deluge of Death · Absolute Holy · Radiant Desperado', cast: '유황 지대',
-            d: [ARENA, BOSS(), XB(DRK, [-30, -86], '#503070', { r: 8, sq: 2, gq: 4 }), XB(BRD, [30, -86], '#70a040', { r: 8, sq: 2, gq: 4 }),
+            d: [ARENA, ...EDGE, BOSS(), XB(DRK, [-30, -86], '#503070', { r: 8, sq: 2, gq: 4 }), XB(BRD, [30, -86], '#70a040', { r: 8, sq: 2, gq: 4 }),
               ...CONF(stack([0, 30], R8, 1.3), 2),
               ...[[-94, -94], [94, -94], [-94, 94], [94, 94]].map(p => ZC(p, 75, 3, 'bad', 4, { dl: 0.2 })),
               ON('T1', [0, -86], 40, 3, 'warn'), ON('T2', [86, 0], 40, 3, 'warn'), ON('H2', [0, 86], 40, 3, 'warn'), ON('H1', [-30, 0], 30, 3, 'warn'),
@@ -411,7 +413,7 @@
             kp: ['구슬 = 구석 끝', '원 셋 = 변 끝'] },
 
           { h: '흑마도사 · 백마도사 묶음: 리미트 축적 · 운석 낙하(2인 탑 여덟 · 짝 넷) · 비룡 소환 + 빛나는 도검 · 리미트 브레이크(예시: 브레이버) · 파국', en: 'Black / White Mage block · Meteor Impact ×8 · Summon Wyrm · Radiant Braver', cast: '운석 낙하',
-            d: [ARENA, BOSS(), XB(BLM, [-30, -86], '#403070', { r: 8, sq: 2, gq: 3 }), XB(WHM, [30, -86], '#e0e0e0', { r: 8, sq: 2, gq: 3 }),
+            d: [ARENA, ...EDGE, BOSS(), XB(BLM, [-30, -86], '#403070', { r: 8, sq: 2, gq: 3 }), XB(WHM, [30, -86], '#e0e0e0', { r: 8, sq: 2, gq: 3 }),
               ...[0, 45, 90, 135].map((a, i) => ZC(P(a, 52), 20, 2, 'safe', 2, { dl: i * 0.2 })), ...[180, 225, 270, 315].map((a, i) => ZC(P(a, 52), 20, 3, 'safe', 3, { dl: i * 0.2 })),
               XB(WYRM, [-50, 90], '#e0e0a0', { r: 14, sq: 4, gq: 5 }), BQ([-50, 100], [-50, -100], 100, 4, 'warn', 4), ZC(V, 50, 4, 'warn', 4),
               BQ([-50, 100], [-50, -100], 100, 5, 'bad', 5), ZC(V, 50, 5, 'bad', 5),
@@ -444,7 +446,7 @@
             kp: ['탑 = 짝 넷 · 1·5 / 2·6 / 3·7 / 4·8'] },
 
           { h: '닌자 묶음: 마법검(돌 또는 홀리) · 엄숙한 기도 · 수둔술 3(넉백) + 화둔술 3(짝 쉐어) · 빛나는 도검 · 고룡 강타 · 파국 → 궁극의 협력기(전멸)', en: 'Ninja block · Suiton: San · Katon: San · Ultimate Crossover (enrage)', cast: '수둔술 3',
-            d: [ARENA, BOSS(), XB(NIN, [-44, -94], '#404050', { r: 8, sq: 2, gq: 3 }), ZC([0, -94], 14, 2, 'warn', 3), BQ([0, -100], [0, 100], 300, 3, 'warn', 3),
+            d: [ARENA, ...EDGE, BOSS(), XB(NIN, [-44, -94], '#404050', { r: 8, sq: 2, gq: 3 }), ZC([0, -94], 14, 2, 'warn', 3), BQ([0, -100], [0, 100], 300, 3, 'warn', 3),
               ...CONF(stack([0, 30], R8, 1.3), 2),
               ...['T1', 'H2', 'T2', 'H1'].map(r => ON(r, { H1: [-66, 66], T2: [-22, 66], T1: [22, 66], H2: [66, 66] }[r], 30, 3, 'warn')),
               ZC(V, 50, 4, 'bad', 4), ON('H1', [0, 74], 30, 4, 'warn'),
