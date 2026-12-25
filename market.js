@@ -109,8 +109,8 @@
 .jmk .seg .tcnt{background:#2e2950;color:#cfc6ff}.jmk .seg button.on .tcnt{background:#16151a33;color:#16151a}
 .jmk .tabq{color:#cfc6ff}.jmk .tabq:hover{background:#2e2950}}
 /* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
-.jmk .seg .tcnt.tcnt{line-height:18px;padding-top:1.5px;padding-bottom:0;transform:none}
-.jmk .jobs-all.jobs-all button{line-height:25px;padding-top:2px;padding-bottom:0}
+.jmk .seg .tcnt.tcnt{line-height:18px;padding-top:1.5px;padding-bottom:0;transform:none}@media(min-resolution:1.9dppx){.jmk .seg .tcnt.tcnt{padding-top:.25px}}
+.jmk .jobs-all.jobs-all button{line-height:25px;padding-top:2px;padding-bottom:0}@media(min-resolution:1.9dppx){.jmk .jobs-all.jobs-all button{padding-top:.75px}}
 `;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let drawnTab = null;

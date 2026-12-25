@@ -121,7 +121,7 @@
   .mkt .row.tr{grid-template-columns:24px 38px minmax(0,1fr) auto}
   .mkt .row.tr .sgw{grid-column:4;grid-row:1/3}.mkt .row.tr .pr .vs{display:inline;margin:0}
   .mkt .row.tr .sg{padding:4px 8px;font-size:11.5px}
-  .mkt .vw button{padding:8.5px 12px 7.5px;font-size:13px}
+  .mkt .vw button{padding:8.5px 12px 7.5px;font-size:13px}@media(min-resolution:1.9dppx){.mkt .vw button{padding:8px 12px}}
   .mkt .tsrv>div{grid-template-columns:minmax(0,1fr) 82px 40px 64px;gap:4px 6px;padding:8px 4px;font-size:12.5px}
   .mkt .mr{grid-template-columns:minmax(0,1fr) 46px 64px auto;gap:6px;padding:8px}.mkt .mr.d1{margin-left:12px}
   .mkt .mr .c4 .sg span{display:none}.mkt .mr .c4 .sg{padding:4px 6px}
