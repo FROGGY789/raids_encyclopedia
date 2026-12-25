@@ -21,6 +21,10 @@
   const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .9 0 0 0 0 .9 0 0 0 .55 -.24'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23n)' opacity='.36'/%3E%3C/svg%3E\")";
   // 상자 자체에 거는 규칙 (.jal 을 앞에 안 붙임)
   const OWN = `
+.jal .a-frog{display:inline-block;width:1.25em;height:1.16em;vertical-align:-.12em;margin-left:.2em;overflow:visible;animation:alFrog 1.1s infinite}.jal .a-frog .f2{visibility:hidden;animation:alFrogB 1.1s steps(1) infinite}.jal .a-frog .f1{animation:alFrogA 1.1s steps(1) infinite}
+@keyframes alFrog{0%,18%{transform:none}24%{transform:scale(1.1,.86) translateY(.06em)}30%{transform:translateY(-.1em)}50%{transform:translateY(-.42em)}70%{transform:translateY(-.06em)}76%{transform:scale(1.1,.88) translateY(.06em)}84%,100%{transform:none}}@keyframes alFrogA{0%,100%{visibility:visible}29%{visibility:hidden}70%{visibility:visible}}@keyframes alFrogB{0%,100%{visibility:hidden}29%{visibility:visible}70%{visibility:hidden}}
+.jal .a-frog{transform-origin:50% 100%}@media(prefers-reduced-motion:reduce){.jal .a-frog,.jal .a-frog g{animation:none!important}}
+.jal .a-root{transition:opacity .3s ease}.jal .a-root.a-wait{opacity:0;transition:none}.jal .a-end .a-hrt{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:.8em;margin-left:.1em}
 .jal .a-cur{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;font:600 14px/22px "Pretendard Variable",Pretendard,system-ui,sans-serif}.jal .a-cur>div{position:absolute;left:0;top:0;white-space:nowrap}
 .jal .a-cur svg{display:block;width:20px;height:22px;filter:drop-shadow(0 1px 3px #0007)}.jal .a-cur svg path{fill:var(--c);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}.jal .a-cur b{position:absolute;left:16px;top:18px;box-sizing:border-box;height:24px;line-height:24px;padding:1.5px 9px 0;border-radius:4px 12px 12px 12px;background:var(--c);color:#fff;font-weight:600;font-size:13px}
 .jal .a-cur .lf b{left:auto;right:4px;border-radius:12px 4px 12px 12px}.jal .a-cur .mo{transition:opacity .5s}.jal .a-cur .zz{opacity:.4}.jal .a-cur .hit svg{animation:a-hit .35s}.jal .a-cur .tp i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid var(--c);background:#ffffff55;animation:a-tap 1.8s forwards}.jal .a-cur .tp b{left:-14px;top:26px;border-radius:12px}
@@ -413,12 +417,18 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     if (S.D && can('edit') && !S.D.ev.length && !S.D.pb.length && !S.D.sv && !S.D.rp) return B(`${S.y}년 앨범은 아직 비어 있어요`, '', 'demo', '예시로 채운 모습 보기');
     return S.D ? '' : '<p class="a-ldg">사진첩 꺼내는 중.</p>';
   }
+  // 끝인사 옆 도트 개구리 (앉은 그림 · 뛴 그림 두 장을 번갈아)
+  const FROG = '<svg class="a-frog" viewBox="0 0 14 13" shape-rendering="crispEdges" role="img" aria-label="폴짝폴짝 뛰는 개구리"><g class="f1"><path fill="#1f5a2e" d="M2 2h3v1h-3zM9 2h3v1h-3zM1 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM5 4h4v1h-4zM12 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM13 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM0 11h1v1h-1zM3 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM0 12h14v1h-14z"/><path fill="#fff" d="M2 3h2v1h-2zM9 3h2v1h-2zM2 4h2v1h-2zM9 4h2v1h-2z"/><path fill="#1a1a1a" d="M4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM4 8h6v1h-6z"/><path fill="#6ccf5c" d="M1 5h12v1h-12zM1 6h1v1h-1zM3 6h8v1h-8zM12 6h1v1h-1zM1 7h2v1h-2zM4 7h6v1h-6zM11 7h2v1h-2zM1 8h3v1h-3zM10 8h3v1h-3zM2 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM12 10h1v1h-1zM1 11h2v1h-2zM11 11h2v1h-2z"/><path fill="#ff9db0" d="M2 6h1v1h-1zM11 6h1v1h-1z"/><path fill="#e9f7b8" d="M3 9h8v1h-8zM3 10h8v1h-8zM4 11h6v1h-6z"/></g><g class="f2"><path fill="#1f5a2e" d="M2 0h3v1h-3zM9 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM1 2h1v1h-1zM5 2h4v1h-4zM12 2h1v1h-1zM0 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM12 7h1v1h-1zM2 8h1v1h-1zM11 8h1v1h-1zM2 9h1v1h-1zM4 9h6v1h-6zM11 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM0 12h2v1h-2zM12 12h2v1h-2z"/><path fill="#fff" d="M2 1h2v1h-2zM9 1h2v1h-2zM2 2h2v1h-2zM9 2h2v1h-2z"/><path fill="#1a1a1a" d="M4 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM4 6h6v1h-6z"/><path fill="#6ccf5c" d="M1 3h12v1h-12zM1 4h1v1h-1zM3 4h8v1h-8zM12 4h1v1h-1zM1 5h2v1h-2zM4 5h6v1h-6zM11 5h2v1h-2zM1 6h3v1h-3zM10 6h3v1h-3zM2 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM11 10h1v1h-1zM1 11h1v1h-1zM12 11h1v1h-1z"/><path fill="#ff9db0" d="M2 4h1v1h-1zM11 4h1v1h-1z"/><path fill="#e9f7b8" d="M3 7h8v1h-8zM4 8h6v1h-6z"/></g></svg>';
   function draw(keep) {
     if (S.D) S.D.ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); // 뒤죽박죽 적어도 날짜순
     if (!root) return; const top = host.scrollTop;
-    root.innerHTML = heroH() + (S.D ? s1H() + s2H() + s4H() : '') + '<footer class="a-end"><p><span>&lt;&lt;우연&gt;&gt; 부대원들</span> <span>한해 너무 고생 많았어요!</span></p><p><span>모두들 고맙고 사랑합니데이S2</span></p></footer>';
-    watchPics(root); if (keep) host.scrollTop = top; spy();
+    root.innerHTML = heroH() + (S.D ? s1H() + s2H() + s4H() : '') + '<footer class="a-end"><p><span>&lt;&lt;우연&gt;&gt; 부대원들</span> <span>한해 너무 고생 많았어요!</span></p><p><span>모두들 고맙고 사랑합니데이</span> <span class="a-hrt" role="img" aria-label="하트">❤️</span> ' + FROG + '</p></footer>';
+    watchPics(root); if (keep) host.scrollTop = top; spy(); if (!keep) inkOn(root);
   }
+  // 손글씨 글꼴이 다 준비된 뒤에 글을 보여 줌 (기본 글씨로 보였다가 바뀌지 않게 · album-font.js)
+  const fontJs = () => window.JamAlbumFont ? Promise.resolve() : new Promise(ok => { const q = document.createElement('script'); q.src = './album-font.js?v=' + VER; q.onload = q.onerror = ok; document.head.appendChild(q); });
+  let inkN = 0;
+  function inkOn(r) { const n = ++inkN, t = setTimeout(() => { if (n === inkN) r.classList.add('a-wait'); }, n === 1 ? 0 : 60); fontJs().then(() => window.JamAlbumFont && r.isConnected ? window.JamAlbumFont.ready(r, 2500) : 0).catch(() => {}).then(() => { clearTimeout(t); if (n === inkN) r.classList.remove('a-wait'); }); }
 
   /* ---------- 받기 ---------- */
   const blank = () => ({ years: [], ev: [], st: [], pb: [], sv: null, rp: null, can: {} });
@@ -776,9 +786,8 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
   const onAuth = () => { if (S && !S.demo && (S.err || !S.D)) load(S.y, true); };
 
   function mount(el) {
-    if (host) unmount(); host = el; S = fresh(); el.classList.add('jal');
-    if (!cssEl) { const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Nanum+Gothic+Coding&family=Nanum+Pen+Script&family=Poor+Story&display=swap'; document.head.appendChild(f);
-      cssEl = document.createElement('style'); cssEl.id = 'jal-css'; cssEl.textContent = KF + CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[{}])\s*([^{}@]+?)\s*\{/g, (m, a, s) => a + s.split(',').map(x => '.jal ' + x.trim()).join(',') + '{') + OWN; document.head.appendChild(cssEl); }
+    if (host) unmount(); host = el; inkN = 0; S = fresh(); el.classList.add('jal');
+    if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jal-css'; cssEl.textContent = KF + CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[{}])\s*([^{}@]+?)\s*\{/g, (m, a, s) => a + s.split(',').map(x => '.jal ' + x.trim()).join(',') + '{') + OWN; document.head.appendChild(cssEl); }
     el.innerHTML = `<div class="a-root"></div>${navH()}<canvas class="a-snow" aria-hidden="true"></canvas>`; root = el.firstChild;
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', zDrag); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);

@@ -830,8 +830,9 @@
 `;
   let css = null;
   function mount(el) {
-    try { const g = sessionStorage.getItem('jamkeon.quest.go'); if (g) { sessionStorage.removeItem('jamkeon.quest.go'); curSer = g; } } catch (e) {}
-    host = el; S = load();
+    let goRelic = false;
+    try { const g = sessionStorage.getItem('jamkeon.quest.go'); if (g) { sessionStorage.removeItem('jamkeon.quest.go'); curSer = g; goRelic = true; } } catch (e) {}
+    host = el; S = load(); if (goRelic) { S.tab = 'relic'; S.view = 'step'; } // 강의 · 특수필드에서 「내 무기」로 오면 마지막에 보던 탭 말고 고대무기를 엶
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el.innerHTML = '<div class="jb-in jqs-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
