@@ -34,12 +34,12 @@
   const RED = '#d24545', CUT = '#3d7ad0', FIRE = '#e0662a', SPORE = '#9aa040', PUR = '#8a4ab0', GOLD = '#e0a040';
   const FLASH = { c: '#f66', a: 0.16 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 레이튼워드: 작은 포자 주머니 4개 → 두 번째 시전 = 작은 2개 + 큰 1개(예시)
-  const SSX = [[24, 14], [-20, 30], [-36, -20], [36, -28]];
+  const SSX = [[24, 14], [-22, 28], [-36, -20], [36, -28]];
   const DODGE1 = { T1: [0, -34], D1: [-6, 16], H1: [-2, 42], D2: [14, 36] };
-  const SSX2 = [[-6, 18], [30, 8]];
+  const SSX2 = [[-16, 20], [30, 8]];
   const BSX = [-40, -30];
   const FARBS = { T1: [26, -32], D1: [28, -10], H1: [10, 42], D2: [36, 30] };
   // 가우로우: 앞 · 뒤 부채꼴
@@ -57,7 +57,7 @@
   const BACK2 = { T1: [0, -36], D1: [-12, -34], H1: [12, -34], D2: [0, -46] };
   const PZ1 = [46, 38], PZ2 = [50, -6];
   const ADDX = { [CL]: [-42, -22], [TL]: [-38, 12] };
-  const ONADD = { T1: [-22, -14], D1: [-46, -42], H1: [-14, 34], D2: [-24, -30] };
+  const ONADD = { T1: [-22, -14], D1: [[24, -12], [12, -34], [-12, -34], [-28, -35]], H1: [-14, 34], D2: [-8, 17] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름', Status: '상태 이름' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/Sohm_Al_(Hard)'],
@@ -130,7 +130,7 @@
               { s: '장판 밖으로', mk: [], mv: { D1: DODGE1.D1, H1: DODGE1.H1, D2: DODGE1.D2 } },
               { s: '하나씩 터짐', mk: RN, mkc: CUT },
               { s: '큰 주머니', cast: '포자 주머니', by: LW, mk: [BS], mkc: SPORE },
-              { s: '최대한 멀리', mk: [], mv: { T1: FARBS.T1, D1: [[14, -2], FARBS.D1], H1: FARBS.H1, D2: FARBS.D2 }, bm: { [LW]: [8, -12] }, tg: { T1: LW, D1: LW, D2: LW } },
+              { s: '최대한 멀리', mk: [], mv: { T1: FARBS.T1, D1: [[20, 0], FARBS.D1], H1: FARBS.H1, D2: FARBS.D2 }, bm: { [LW]: [8, -12] }, tg: { T1: LW, D1: LW, D2: LW } },
               { s: '큰 주머니 터짐', mk: RN, mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
@@ -218,7 +218,7 @@
 
           { h: '용암 방사 = 강화 화염구 · 한 명 방향으로 부채꼴을 계속 뿜음 · 맹렬한 돌진 = 강화 돌진 · 아주 강한 넉백 · 허약 = 맹렬한 포효를 뺀 공격에 맞으면 8초', cast: '용암 방사',
             cap: '용암 방사 = 강화 중 화염구 대신 · 한 명 방향으로 부채꼴 공격을 계속 뿜음 → 보스가 바라보는 방향에서 벗어나기 · 맹렬한 돌진 = 강화 중 야성의 돌진 대신 · 그 방향으로 돌진하며 아주 강한 넉백 → 직선에서 벗어나기 · 허약 = 맹렬한 포효를 뺀 모든 공격(회오리 포함)에 맞으면 해제할 수 없는 「허약」 8초 · 보호막 · 무적 등으로 피해를 0으로 막으면 걸리지 않음',
-            d: [BOSS(GW, { r: 16 }), CN(BXY, dirTo(BXY, LF), 44, 84, 1, 'warn', 1), CN(BXY, dirTo(BXY, LF), 44, 84, 2, 'bad', 2, { c: FIRE }),
+            d: [BOSS(GW, { r: 16, c: '#c0402a' }), CN(BXY, dirTo(BXY, LF), 44, 84, 1, 'warn', 1), CN(BXY, dirTo(BXY, LF), 44, 84, 2, 'bad', 2, { c: FIRE }),
               BD(BXY, CH2END, 18, 3, 'warn', 3), BD(BXY, CH2END, 18, 4, 'bad', 4, { c: RED })],
             start: RINGOUT,
             steps: [
@@ -290,9 +290,9 @@
           { h: '도약 내리찍기 = 무작위 1명 표식 → 그 자리에 범위 → 용암 웅덩이가 생기고 이미 있는 웅덩이는 커짐 → 바깥쪽으로 유도 · 웅덩이는 밟지 않기', cast: '도약 내리찍기',
             cap: '도약 내리찍기 = 무작위 파티원을 표시한 뒤 그 자리에 범위 피해 · 떨어진 곳 근처에 용암 웅덩이가 생기고 이미 있는 웅덩이는 커짐 → 대상은 파티에서 떨어져 웅덩이가 남아도 괜찮은 바깥쪽으로 유도 · 용암 웅덩이는 큰 피해 → 밟지 않기 · 필요하면 보스 쪽으로 다가가 웅덩이를 지나지 않고 돌아오기',
             d: [BOSS(LS, { r: 16 }), ZC(PZ1, 14, 1, 'warn', 1), ZC(PZ1, 14, 2, 'bad', 2, { c: FIRE }),
-              B(PD, PZ1, BC[PD], { r: 4, sq: 3, gq: 4, plain: 1 }), ZC(PZ1, 12, 3, 'bad', 4, { c: FIRE }),
+              B(PD, PZ1, BC[PD], { r: 4, sq: 3, plain: 1 }), ZC(PZ1, 12, 3, 'bad', 5, { c: FIRE }),
               ZC(PZ2, 14, 4, 'warn', 4), ZC(PZ2, 14, 5, 'bad', 5, { c: FIRE }),
-              B(PD, PZ1, BC[PD], { r: 4, sq: 5, plain: 1 }), ZC(PZ1, 18, 5, 'bad', 0, { c: FIRE }),
+              ZC(PZ1, 18, 5, 'bad', 0, { c: FIRE }),
               B(NM(PD, 1), PZ2, BC[PD], { r: 4, sq: 5, plain: 1, nl: 1 }), ZC(PZ2, 12, 5, 'bad', 0, { c: FIRE })],
             start: HOME,
             steps: [
@@ -333,7 +333,7 @@
               { s: '시추공', cast: '시추공', by: CL, mk: [CL], mkc: RED, mv: { D1: ONADD.D1, D2: ONADD.D2 }, tg: { D1: CL, D2: CL } },
               { s: '발톱 전갈 처치', mk: [], tg: { D1: CL, D2: CL } },
               { s: '꼬리 공격', cast: '죽음의 꼬리', by: TL, mk: ['T1', 'H1'], mkc: RED, mv: { D1: [-46, -8], D2: [-30, 28] }, tg: { D1: TL, D2: TL } },
-              { s: '보스로', mk: [], mv: HOME, tg: { T1: LS, D1: LS, D2: LS } }
+              { s: '보스로', mk: [], mv: Object.assign({}, HOME, { D1: [[-24, -2], [-8, 15], HOME.D1] }), tg: { T1: LS, D1: LS, D2: LS } }
             ],
             seqMap: [1, 2, 3, 4, 5],
             sw: { 1: '발톱 전갈은 시추공 시전이 끝나면 위험하므로, 보스보다 먼저 시전이 끝나기 전에 쓰러뜨립니다.' },
