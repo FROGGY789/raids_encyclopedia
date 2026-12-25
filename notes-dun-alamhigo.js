@@ -328,7 +328,7 @@
 
           { h: '지맥 끊기 = 분신 4개 · 제노스 원 → 멀리 · 분신 원 → 제노스 근처로 · 무명섬 = 한 명에게 뛰어들어 선 → 그 방향 부채꼴', cast: '지맥 끊기',
             cap: '제노스 주변에 분신 4개 · 먼저 제노스 주변 큰 원 → 멀리 · 이어서 분신 주변 큰 원(제노스 근처에서는 겹치지 않음) → 제노스 근처로 · 그 뒤 제노스가 한 명에게 뛰어들어 선으로 잇고 몇 초 뒤 그 방향으로 무명섬(부채꼴) → 다른 파티원은 그 방향에서 벗어나기',
-            d: [BOSS(ZN), RING(), ...CPX.map((xy, i) => B(NM(CP, i), xy, BC[CP], { r: 10, plain: 1, sq: 1, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
+            d: [BOSS(ZN), RING(), ...CPX.map((xy, i) => B(NM(CP, i), xy, BC[CP], { r: 10, sq: 1, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
               ZC(BXY, 32, 2, 'warn', 2), ZC(BXY, 32, 3, 'bad', 3, { c: RED }),
               ...CPX.map(xy => ZC(xy, 28, 3, 'warn', 3)), ...CPX.map(xy => ZC(xy, 28, 4, 'bad', 4, { c: RED })),
               CN(Z2, SPKDIR, 90, 50, 5, 'warn', 5), CN(Z2, SPKDIR, 90, 50, 6, 'bad', 6, { c: RED })], // 8299 = 90도
