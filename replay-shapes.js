@@ -227,6 +227,9 @@ window.JAM_RSHAPE = {
     '월면 결빙': {k: "cone", r: 60, deg: 180}, // 7BCD · 7BCE · 7BD1 · 7BD2 · 7BDD · 7BDE · 7BEA · 7BEB CastType 13 · 60m
     '시린 달무리': {k: "donut", ri: 10, ro: 60}, // 7BC7 · 7BDF · 7BEC CastType 10 · 60m · 공개 장판 자료 안쪽 10m
   },
+  'edns3': { // 전투 기록 없음 → 게임 데이터 3CE0 = 대상 둘레 30m 원 (공략 카드 e3s2:4 와 같음)
+    '폭풍의 대해일': { k: 'tgt', r: 30 },
+  },
   'ewmy3': {
     '외곽 물너울': {k: "donut", ri: 6, ro: 70}, // 880D gl_sircle_7006x = 바깥 70m · 안쪽 6m
     '투기 발양': { byId: { '8A1C': {k: "donut", ri: 8, ro: 50}, '8CE7': {k: "donut", ri: 8, ro: 50}, '8CEA': {k: "donut", ri: 8, ro: 50}, '*': {k: "cone", r: 50, deg: 180} } }, // 8A1A · 8A1B · 8CE5~8CE9 CastType 13 · 50m · 안쪽 8m 는 공개 장판 자료
