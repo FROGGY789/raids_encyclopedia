@@ -17,11 +17,11 @@
   const FLASH = { c: '#ff7a80', a: 0.17 }, VEN = { c: '#5ab040', a: 0.2 }, DARK = { c: '#4a2a60', a: 0.2 };
   const ORA = '#e0a030', TBC = '#e0503a', GRN = '#3fae5a', BLU = '#4a90e0';
   const M = 100 / 15; // 1m
-  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq, gq: gq || sq } : {}, o);
+  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, clip: 1, sq, gq: gq || sq, fall: 0 }, o);
   const AR = (a, b, sq, gq, c = '#4a90e0') => ({ z: 'arrow', a, b, w: 7, k: 'warn', c, sq, gq: gq || sq });
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const rad = a => a * Math.PI / 180, r1 = v => +v.toFixed(1);
@@ -35,6 +35,20 @@
   // 시작 자리를 안 적은 카드(start: 0)는 첫 장면 자리로 두고 chain 이 앞 카드 끝 자리에서 이어 줌
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+
+  // 걷는 길이 보스 몸을 뚫으면 옆으로 돌아감: 보스가 그 장면에 움직이면 떠난 자리 · 닿을 자리 둘 다 피함
+  const ptOf = v => !v ? null : Array.isArray(v) ? (Array.isArray(v[0]) ? ptOf(v[v.length - 1]) : v) : v.to !== undefined ? ptOf(v.to) : null;
+  const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
+  const WALK = (a, b, us) => { const out = [b], dist = (p, u) => Math.hypot(p[0] - u.xy[0], p[1] - u.xy[1]); let from = a;
+    us.filter(u => segD(u.xy, a, b) < u.r + 3 && dist(a, u) > u.r && dist(b, u) > u.r).sort((p, q) => dist(a, p) - dist(a, q)).forEach(u => {
+      const A = Math.atan2(from[1] - u.xy[1], from[0] - u.xy[0]), B = Math.atan2(b[1] - u.xy[1], b[0] - u.xy[0]); let d = B - A; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      (Math.abs(d) > 2.1 ? [0.3, 0.7] : [0.5]).forEach(t => { from = [r1(u.xy[0] + Math.cos(A + d * t) * (u.r + 9)), r1(u.xy[1] + Math.sin(A + d * t) * (u.r + 9))]; out.splice(-1, 0, from); }); });
+    return out.length > 1 ? out : b; };
+  const ROUTE = PH => { PH.forEach(ph => ph.cards.forEach(c => { const cur = Object.assign({}, c.start), UN = (c.d || []).filter(o => o && o.b && o.xy && (o.r || 0) >= 6).map(o => ({ b: o.b, xy: o.xy, r: o.r, a: o.sq || 0, g: o.gq == null ? 99 : o.gq }));
+    c.seq.forEach((f, i) => { const us = UN.filter(u => u.a <= i + 1 && i + 1 <= u.g).map(u => ({ xy: u.xy, r: u.r }));
+      Object.entries(f.bm || {}).forEach(([b, v]) => { const p = ptOf(v), u = p && UN.find(x => x.b === b); if (u) { if (Math.hypot(p[0] - u.xy[0], p[1] - u.xy[1]) > 5) us.push({ xy: p, r: u.r }); u.xy = p; } });
+      if (f.mv) f.mv = Object.fromEntries(Object.entries(f.mv).map(([r, v]) => [r, Array.isArray(v) && !Array.isArray(v[0]) && cur[r] ? WALK(cur[r], v, us) : v]));
+      Object.entries(f.mv || {}).forEach(([r, v]) => { const p = ptOf(v); if (p) cur[r] = p; }); }); })); return PH; };
 
   /* ---- 바닥 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false };
@@ -98,7 +112,7 @@
       wipe: '가장자리 가시 · 독에 닿음 · 굶주림의 광란에 맞음(잡아먹힘) · 노란 돌이 있는 칸에 남음',
       text: '한 변 30m 네모 바닥 · 가장자리는 가시(뒷부분은 독). 짓씹기 = 탱버 · 음속 포효 · 루비의 빛 = 전체. 앞부분: 빛줄기 → 대각 벽 + 빛줄기 → 토파즈 스톤 → 십자 벽 + 토파즈 스톤. 산성 군침으로 뒷부분 시작: 독 돌 · 독성 소나기 · 굶주림의 광란 · 토파즈 클러스터가 더해져 반복.',
       flow: [['앞부분', '빛줄기 · 루비의 빛', '토파즈 스톤', PCC], ['뒷부분', '독성 소나기 · 독 돌', '굶주림의 광란', POC], ['반복', '토파즈 클러스터', '벽 + 돌 + 빛줄기 · 소나기', '#e0506a']] },
-    PH: LINK([
+    PH: ROUTE(LINK([
       { id: 'pd5n0', name: '준비 · 추천 징 · 루비의 빛', color: '#7d8aa0',
         wake: '한 변 30m 네모 바닥이라 좁음 · 가장자리 가시에 닿으면 바로 쓰러짐. 붉은 벽은 그냥 지나갈 수 있고, 공격만 벽에 비쳐 칸 전체로 번짐.',
         cards: [
@@ -160,7 +174,7 @@
             kp: ['벽 있음 = 보스 없는 칸', '벽 없음 = 보스 뒤'] },
 
           { h: '토파즈 스톤 = 돌마다 4m 원 → 루비의 빛(십자) + 토파즈 스톤 = 돌이 있는 칸 전체 → 돌 없는 칸으로', en: 'Topaz Stones · Ruby Glow (quadrants)', cast: '토파즈 스톤',
-            d: [...D0(), ...ST(ST4, 1, 2), ...ST4.map(p => ZC(p, 4 * M, 1, 'warn')), ...ST4.map(p => ZC(p, 4 * M, 2)), ...WX(3, 5), ...ST([[-60, -36], [30, -64], [44, 52]], 4, 5, 4), ...['NW', 'NE', 'SE'].map(q => QB(q, 4, 'warn')), ...['NW', 'NE', 'SE'].map(q => QB(q, 5))],
+            d: [...D0([-50, -50]), ...ST(ST4, 1, 2), ...ST4.map(p => ZC(p, 4 * M, 1, 'warn')), ...ST4.map(p => ZC(p, 4 * M, 2)), ...WX(3, 5), ...ST([[-60, -36], [30, -64], [44, 52]], 4, 5, 4), ...['NW', 'NE', 'SE'].map(q => QB(q, 4, 'warn')), ...['NW', 'NE', 'SE'].map(q => QB(q, 5))],
             cap: '노란 돌 = 반지름 4m 원으로 터짐 · 십자 벽이 있으면 돌이 있는 칸(한 변 15m) 전체가 터짐 · 돌 없는 칸은 하나 또는 둘(그림은 남서 하나 · 예시) · 같은 칸에 돌이 몇 개든 그 칸은 한 번에 터짐',
             start: 0,
             steps: [
@@ -281,7 +295,7 @@
         wake: '굶주림의 광란은 한 번만 나옴. 이 뒤로는 토파즈 클러스터부터 아래 세 묶음이 끝날 때까지 되풀이됨.',
         cards: [
           { h: '루비의 빛(십자) → 토파즈 클러스터 = 돌이 떨어진 순서대로 칸이 터짐 → 돌 없던 칸을 차례로', en: 'Ruby Glow · Topaz Cluster', cast: '토파즈 클러스터',
-            d: [...D1(), ...WX(1, 7), ...ST([[-60, -30], [40, 62]], 2, 4), ...ST([[62, -36], [-34, 58]], 3, 5, 2), ...['NW', 'SE'].map(q => QB(q, 2, 'warn')), ...['NE', 'SW'].map(q => QB(q, 3, 'warn')), ...['NW', 'SE'].map(q => QB(q, 4)), ...['NE', 'SW'].map(q => QB(q, 5)), ...ST([[-40, -70], [70, 40], [-66, 34]], 3, 6, 4), ...['NW', 'SE', 'SW'].map(q => QB(q, 6)), ...ST([[30, -60], [-72, 70], [30, 34]], 3, 7, 7), ...['NE', 'SW', 'SE'].map(q => QB(q, 7))],
+            d: [...D1(), ...WX(1, 7), ...ST([[-60, -30], [40, 62]], 2, 4), ...ST([[62, -36], [-34, 58]], 3, 5, 2), ...['NW', 'SE'].map(q => QB(q, 2, 'warn')), ...['NE', 'SW'].map(q => QB(q, 3, 'warn')), ...['NW', 'SE'].map(q => QB(q, 4)), ...['NE', 'SW'].map(q => QB(q, 5)), ...ST([[-40, -70], [70, 40], [-66, 34]], 3, 6, 4), ...['NW', 'SE', 'SW'].map(q => QB(q, 6)), ...ST([[30, -80], [-72, 70], [76, 72]], 3, 7, 7), ...['NE', 'SW', 'SE'].map(q => QB(q, 7))],
             cap: '노란 돌이 몇 번에 나눠 떨어지고, 떨어진 순서 그대로 칸이 터짐 · 묶음마다 돌이 안 떨어진 칸을 기억 → 그 칸을 순서대로 따라감 · 그림의 칸 순서는 예시',
             start: 0,
             steps: [
@@ -331,7 +345,7 @@
             kp: ['독 돌 쪽 절반', '빛줄기 = 보스 없는 절반'] },
 
           { h: '루비의 빛(십자) + 노란 돌 둘 · 독 돌 하나 → 독성 소나기 → 음속 포효 (끝까지 반복)', en: 'Ruby Glow · Topaz Stones · Venom Squall', cast: '독성 소나기',
-            d: [...D1(), ...WX(1, 3), ...ST([[-40, -58], [56, 40]], 2, 3), ...PS([[-60, 46]], 2, 6), ...['NW', 'SE'].map(q => QB(q, 2, 'warn')), ...PZ([[-60, 46]], 5 * M, 2, 'warn'), ...['NW', 'SE'].map(q => QB(q, 3)), ...PZ([[-60, 46]], 8 * M, 3, 'bad'), ...PZ([[-60, 46]], 9 * M, 4, 'bad', 6), ...PZ([[-60, 46]], 9 * M, 6, 'bad'), ...R8.map(r => ON(r, SPB[r], 5 * M, 5, 'bad', 5, { c: POC, ok: [r] })), ON('H1', [48, -44], 6 * M, 6, 'buf', 6, { c: ORA })],
+            d: [...D1([-50, -50]), ...WX(1, 3), ...ST([[-40, -58], [56, 40]], 2, 3), ...PS([[-60, 46]], 2, 6), ...['NW', 'SE'].map(q => QB(q, 2, 'warn')), ...PZ([[-60, 46]], 5 * M, 2, 'warn'), ...['NW', 'SE'].map(q => QB(q, 3)), ...PZ([[-60, 46]], 8 * M, 3, 'bad'), ...PZ([[-60, 46]], 9 * M, 4, 'bad', 6), ...PZ([[-60, 46]], 9 * M, 6, 'bad'), ...R8.map(r => ON(r, SPB[r], 5 * M, 5, 'bad', 5, { c: POC, ok: [r] })), ON('H1', [48, -44], 6 * M, 6, 'buf', 6, { c: ORA })],
             cap: '노란 돌 두 칸 · 독 돌 한 칸 · 돌이 없는 칸 하나(그림은 북동 · 예시) · 돌이 없는 칸에서 폭발을 본 뒤 독성 소나기(발밑 원 → 산개 → 쉐어)를 이어서 처리 · 터진 칸은 다시 써도 됨 · 남은 독만 피함',
             start: 0,
             steps: [
@@ -356,7 +370,7 @@
             sw: { 3: '벽이 사라진 뒤라 터졌던 칸도 안전.' },
             kp: ['돌 없는 칸 → 산개 → 쉐어'] }
         ] }
-    ]),
+    ])),
     // 시각 = 공개 타임라인(초) · 340초부터의 반복은 한 바퀴만 적음 · 카드 번호 null = 그 페이즈 카드에 없는 기술(표에만 나옴)
     EV: [
       ['pd5n0', 28, '루비의 빛', 'aoe', null, 2, 1],
@@ -406,7 +420,7 @@
   const FT = Object.fromEntries(Object.entries(BK).map(([r, v]) => [r, [v[0], -v[1]]]));
   // 굶주림의 광란(영웅)
   const S8 = [[-50, -75], [75, -50], [50, 75], [-75, 50], [75, 50], [50, -75], [-75, -50], [-50, 75]];
-  const GSW = PUT(['T1', 'D1', 'D2', 'T2', 'H1', 'H2', 'D3', 'D4'], [[-32, 24], [-50, 24], [-34, 44], [-68, 30], [-52, 44], [-70, 50], [-40, 64], [-58, 66]]);
+  const GSW = PUT(['T1', 'D1', 'D2', 'T2', 'H1', 'H2', 'D3', 'D4'], [[-32, 24], [-50, 24], [-34, 44], [-68, 22], [-52, 44], [-64, 36], [-40, 64], [-58, 62]]);
   const GNE = Object.fromEntries(Object.entries(GSW).map(([r, v]) => [r, [-v[0], -v[1]]]));
   const LANDN = (list, sq) => list.map((i, j) => BOSS(S8[i], { b: PC + '#' + (i + 2), md: '독', sq, gq: sq, nl: 1, dl: j * 0.4 }));
   const HIT8 = (list, sq) => list.map((i, j) => ZC(S8[i], 12 * M, sq, 'bad', sq, { dl: j * 0.4 }));
@@ -430,7 +444,7 @@
       wipe: '가장자리 독에 닿음 · 굶주림의 광란에 맞음 · 먹이를 못 먹임(산성 군침) · 독성 덩어리 뒤 교대 실패 · 약 9분 58초 격노',
       text: '한 변 30m 네모 바닥 · 가장자리는 독. 음속 포효 · 루비의 빛 1 → 독성 덩어리 · 독성 짓씹기(교대) → 독웅덩이 → 루비의 빛 2 + 이중 돌진 → 루비의 빛 3 + 토파즈 클러스터 → 소나기/파도 → 발톱/꼬리 → 굶주림의 광란 → 독웅덩이 + 먹이 → 루비의 빛 4 → 루비의 빛 5 + 소나기 → 루비의 빛 6 + 이중 돌진 → 음속 박살 → 격노.',
       flow: [['앞부분', '루비의 빛 1 · 2 · 3', '독웅덩이 · 이중 돌진', PCC], ['가운데', '소나기 · 발톱과 꼬리', '굶주림의 광란 · 먹이', POC], ['뒷부분', '루비의 빛 4 · 5 · 6', '음속 박살 → 격노', '#e0506a']] },
-    PH: LINK([
+    PH: ROUTE(LINK([
       { id: 'pd5s0', name: '준비 · 루비의 빛 1 · 독웅덩이', color: '#7d8aa0',
         wake: '한 변 30m 네모 바닥 · 처음부터 가장자리는 독 → 닿으면 바로 쓰러짐. 라이트 파티 둘(예시 1조 = T1 · H1 · D1 · D3 / 2조 = T2 · H2 · D2 · D4)을 정해 둠.',
         cards: [
@@ -531,7 +545,7 @@
             kp: ['첫 돌진 = 보스 뒤', '둘째 = 독 쪽 + 넉백 방지'] },
 
           { h: '루비의 빛 3 + 토파즈 클러스터 = 돌이 2 · 2 · 3 · 3칸 → 안전 칸 순서를 외워 차례로', en: 'Ruby Glow 3 · Topaz Cluster', cast: '토파즈 클러스터',
-            d: [...D1(), ...WX(1, 8), ...ST([[-70, -30], [30, 70]], 2, 5), ...ST([[70, -34], [-34, 66]], 2, 6, 2).map(o => S(o, { dl: 0.8 })), ...ST([[-30, -70], [30, -66], [-72, 32]], 3, 7, 4), ...ST([[72, -72], [-70, 74], [66, 34]], 4, 8, 7), ...['NW', 'SE'].map(q => QB(q, 5)), ...['NE', 'SW'].map(q => QB(q, 6)), ...['NW', 'NE', 'SW'].map(q => QB(q, 7)), ...['NE', 'SW', 'SE'].map(q => QB(q, 8))],
+            d: [...D1([-62, -62]), ...WX(1, 8), ...ST([[-70, -30], [30, 70]], 2, 5), ...ST([[70, -34], [-34, 66]], 2, 6, 2).map(o => S(o, { dl: 0.8 })), ...ST([[-30, -70], [30, -66], [-72, 32]], 3, 7, 4), ...ST([[72, -72], [-70, 74], [66, 34]], 4, 8, 7), ...['NW', 'SE'].map(q => QB(q, 5)), ...['NE', 'SW'].map(q => QB(q, 6)), ...['NW', 'NE', 'SW'].map(q => QB(q, 7)), ...['NE', 'SW', 'SE'].map(q => QB(q, 8))],
             cap: '첫 묶음 = 대각 두 칸 · 둘째 묶음 = 나머지 대각 두 칸 · 셋째 묶음 = 세 칸(빈 칸 하나) · 넷째 묶음의 빈 칸 = 셋째 빈 칸의 대각 맞은편 · 약 2.5초 간격으로 떨어진 순서대로 터짐 → 넷째까지 다 보지 않아도 셋째만 알면 마지막이 정해짐',
             start: 0,
             steps: [
@@ -663,7 +677,7 @@
             kp: ['첫 표식 보고 왼 · 오 · 왼 · 오', '두 번마다 한 번 이동'] },
 
           { h: '독웅덩이 넷 가운데 하나를 일부러 비움 → 팔팔한 먹이 → 보스가 포식 · 만복도 회복', en: 'Caustic Pools · Venom · Devour', cast: '포식',
-            d: [...D1(), ...POOL([PN, PE, PS0, PW], 1, 3), ...POOL([PN, PE, PS0, PW], 3, 3), ON('T2', [0, 23], 5 * M, 4, 'bad', 4, { c: POC, ok: ['T2'] }), { b: BAIT, xy: [0, 62], r: 6, c: BTC, sq: 4, gq: 5, out: 'fade' }],
+            d: [...D1([-50, 75]), ...POOL([PN, PE, PS0, PW], 1, 3), ...POOL([PN, PE, PS0, PW], 3, 3), ON('T2', [0, 23], 5 * M, 4, 'bad', 4, { c: POC, ok: ['T2'] }), { b: BAIT, xy: [0, 62], r: 6, c: BTC, sq: 4, gq: 5, out: 'fade' }],
             cap: '굶주림의 광란이 끝나자마자 안쪽 네 자리에 웅덩이 · 셋은 둘씩 채우고 남쪽 하나는 비움(예시) · 빈 웅덩이 = 가장 가까운 사람에게 독액(반지름 5m · 강한 공격) + 팔팔한 먹이 한 마리 → T2가 무적으로 혼자 받음(탱커 둘이 경감하고 나눠 맞아도 됨) · 보스가 먹이를 삼키면 만복도가 다시 참 · 먹이가 없으면 산성 군침으로 전멸',
             start: 0,
             steps: [
@@ -706,7 +720,7 @@
             ],
             seq: [
               { s: '전체 · 벽', cast: '루비의 빛', by: PC, mv: HOME, face: 'T1', tint: FLASH, mk: [] },
-              { s: '돌 다섯', cast: '토파즈 스톤', by: PC, mv: { T1: [26, -14], T2: [42, 4], D1: [-14, 30] }, face: 'T1', mk: [] },
+              { s: '돌 다섯', cast: '토파즈 스톤', by: PC, mv: { T1: [26, -14], T2: [42, 4], D1: [-14, 30], H1: [-24, 46] }, face: 'T1', mk: [] },
               { s: '돌에 모이기', cast: '독성 물보라', by: PC, mv: RC4, face: 'T1', mk: ['H1', 'H2'], mkc: ORA },
               { s: '색 바뀜', cast: '독성 물보라', by: PC, face: 'T1', mk: ['H1', 'H2'], mkc: ORA },
               { s: '절반 폭발', cast: '루비 반사', by: TP, mv: GAP4, face: 'T1', mk: [] },
@@ -719,7 +733,7 @@
             kp: ['돌 둘인 절반', '빛줄기 = 벽 건너편'] },
 
           { h: '루비의 빛 4 · 다른 경우 = 구석의 보스가 성난 발톱 → 벽을 넘어 보스 뒤로', en: 'Ruby Glow 4 · Raging Claw', cast: '성난 발톱',
-            d: [...D1(), ...WD(1, 3), ...WD(3, 3), ...ST(Y4, 1, 1), ...PS(Z4, 1, 3), HALF(315, 1), ...PZ(Z4, 8 * M, 1, 'bad'), ...PZ(Z4, 10.6 * M, 2, 'bad'), CQ([-50, -50], 135, 180, 300, 2, 'warn'), CQ([-50, -50], 135, 180, 300, 3), ...PZ(Z4, 11 * M, 3, 'bad')],
+            d: [...D1([-50, -50]), ...WD(1, 3), ...WD(3, 3), ...ST(Y4, 1, 1), ...PS(Z4, 1, 3), HALF(315, 1), ...PZ(Z4, 8 * M, 1, 'bad'), ...PZ(Z4, 10.6 * M, 2, 'bad'), CQ([-50, -50], 135, 180, 300, 2, 'warn'), CQ([-50, -50], 135, 180, 300, 3), ...PZ(Z4, 11 * M, 3, 'bad')],
             cap: '성난 발톱은 벽에 비치지 않고 벽 너머까지 그대로 지나감 → 노란 돌 절반이 터진 것을 본 뒤 벽을 넘어 보스 뒤 구석으로 · 앞쪽 180° 일곱 번이 끝날 때까지 머묾',
             start: 0,
             steps: [
@@ -797,7 +811,7 @@
         wake: '루비의 빛 6 뒤: 덩어리 · 짓씹기 → 음속 포효 → 소나기 또는 파도 → 발톱 또는 꼬리 → 덩어리 · 짓씹기 → 아래 마무리. 앞에서 한 처리와 모두 같음.',
         cards: [
           { h: '독성 덩어리 · 독성 짓씹기 → 음속 박살 다섯 번 → 산성 군침 = 격노(약 9분 58초)', en: 'Sonic Shatter · Acidic Slaver (enrage)', cast: '음속 박살',
-            d: [...D1(), ON('T1', TB.T1, 6 * M, 1, 'bad', 1, { c: TBC })],
+            d: [...D1([62, 62]), ON('T1', TB.T1, 6 * M, 1, 'bad', 1, { c: TBC })],
             cap: '마지막 교대 뒤 음속 박살 = 큰 전체를 약 3초 간격으로 다섯 번 → 경감과 광역 치유를 나눠 씀 · 만복도가 다시 0이 되면 산성 군침 시전 = 전멸(전투 시작 약 9분 58초) · 그 전에 처치',
             start: 0,
             steps: [
@@ -817,7 +831,7 @@
             roles: [['경감 나눠 쓰기', ''], ['경감 나눠 쓰기', ''], ['광역 치유 이어 쓰기', ''], ['광역 치유 이어 쓰기', ''], ['경감 나눠 쓰기', ''], ['경감 나눠 쓰기', ''], ['경감 나눠 쓰기', ''], ['경감 나눠 쓰기', '']],
             kp: ['박살 다섯 번 = 경감 나누기', '산성 군침 전에 처치'] }
         ] }
-    ]),
+    ])),
     // 시각 = 공개 타임라인(초) · 215 · 515초 물보라는 소나기가 먼저면 9초 늦음(이른 쪽으로 적음) · 카드 번호 null = 그 페이즈 카드에 없는 기술(표에만 나옴)
     EV: [
       ['pd5s0', 15, '음속 포효', 'aoe', null, 0, 2],
