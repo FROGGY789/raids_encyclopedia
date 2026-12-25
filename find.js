@@ -110,7 +110,7 @@
     ['market', '시세 검색', '장터', { go: 'price' }, 'market.price', '장터 시세'], ['market', '제작 수익', '장터', { go: 'craft' }, 'market.craft', ''], ['market', '장바구니', '장터', { go: 'cart' }, 'market.favcart', ''], ['market', '재료 트래킹', '장터', { go: 'track' }, 'market.track', ''],
     ['mob', '마물 검색', '마물', { tab: 'find' }, 'mob.find', '마물사전'], ['mob', 'A·B급', '마물', { tab: 'ab' }, 'mob.find', 'a급 b급 현상수배'], ['mob', 'S급 소환', '마물', { tab: 's' }, 'mob.hunt', ''], ['mob', '돌발', '마물', { tab: 'fate' }, 'mob.zone', '돌발 임무'],
     ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
-    ['book', '탐험수첩', '수첩', { tab: 'sslog' }, 'book.sslog', ''], ['book', '토벌수첩', '수첩', { tab: 'hunt' }, 'book.hunt', ''], ['book', '제작수첩', '수첩', { tab: 'craft' }, 'book.craft', ''], ['book', '수집 도감', '수첩', { tab: 'coll' }, 'book.coll', '탈것 꼬마 친구 오케스트리온'], ['book', '카드첩', '수첩', { tab: 'card' }, 'book.card', '트리플 트라이어드'], ['book', '매크로', '수첩', { tab: 'macro' }, 'book.macro', ''],
+    ['book', '탐험수첩', '수첩', { tab: 'sslog' }, 'book.sslog', ''], ['book', '토벌수첩', '수첩', { tab: 'hunt' }, 'book.hunt', ''], ['book', '제작수첩', '수첩', { tab: 'craft' }, 'book.craft', ''], ['book', '수집 도감', '수첩', { tab: 'coll' }, 'book.coll', '탈것 꼬마 친구 오케스트리온'], ['book', '카드첩', '수첩', { tab: 'card' }, 'book.card', '트리플 트라이어드'], ['gear', '매크로', '직업', { tab: 'macro' }, 'gear.macro', ''],
     ['field', '딥던전', '특수필드', { tab: 'dd' }, 'field.dd', ''], ['field', '에우레카', '특수필드', { tab: 'eureka' }, 'field.eureka', ''], ['field', '보즈야', '특수필드', { tab: 'bz' }, 'field.bz', '세이브 더 퀸'],
     ['gear', '직업 가이드', '직업', { tab: 'guide' }, 'gear', '스킬 사이클'], ['gear', 'BiS', '직업', { tab: 'bis' }, 'gear', '추천 장비'], ['gear', '장비 계산표', '직업', { tab: 'calc' }, 'gear', '능력치'], ['gear', '장비 강의', '직업', { tab: 'lect' }, 'gear', ''],
     ['sub', '잠수함 해역 정보', '잠수함', { tab: 'sea' }, 'sub.route', ''], ['sub', '잠수함 루트', '잠수함', { tab: 'route' }, 'sub.route', ''], ['sub', '잠수함 제작', '잠수함', { tab: 'make' }, 'sub', ''],
@@ -136,7 +136,7 @@
   function build1() {
     A.Z.forEach((z, i) => ZN.set(z[0], i)); TMI = new Set(A.tm.map(t => t[0]));
     PG().forEach((p, i) => { const e = put('page', 'etc', p[0] + ':' + p[1], p[1], 0, p[2] + ' 화면', 92, p[2] + ' ' + p[5], p, 1); if (e) e.dk = p[0]; });
-    (A.mc || []).forEach(m => { const e = put('page', 'etc', 'book:macro:' + m[0], m[1] + ' 매크로', 0, `수첩 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['book', m[1] + ' 매크로', '수첩', { tab: 'macro', job: m[0] }, 'book.macro', '', m[2]]); if (e) e.dk = 'book'; });
+    (A.mc || []).forEach(m => { const e = put('page', 'etc', 'gear:macro:' + m[0], m[1] + ' 매크로', 0, `직업 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['gear', m[1] + ' 매크로', '직업', { tab: 'macro', job: m[0] }, 'gear.macro', '', m[2]]); if (e) e.dk = 'gear'; });
     items(A.it);
     { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
     A.ra.forEach((r, i) => put('raid', 'raid', r[0], r[1], 0, [r[3], RK[r[2]], r[4]].filter(Boolean).join(' · '), r[2] === 'ult' ? 66 : 58, [r[4], r[5], ...r[9], RK[r[2]]].join(' '), { r, i }, 1));
@@ -500,7 +500,7 @@
     else if (e.k === 'ultw' && d[4]) add('공략', [shown('raid:' + d[4])]);
     return o;
   }
-  const macroE = d => { const m = (A.mc || []).find(x => x[1] === d[0]); return m && shown('page:book:macro:' + m[0]); };
+  const macroE = d => { const m = (A.mc || []).find(x => x[1] === d[0]); return m && shown('page:gear:macro:' + m[0]); };
 
   /* ---------- 펼친 답 (B · 좁은 화면) ---------- */
   const fcs = l => l.length ? `<div class="fcs">${l.map(f => `<div><span>${esc(f[0])}</span>${f[2] ? f[1] : esc(f[1])}</div>`).join('')}</div>` : '';

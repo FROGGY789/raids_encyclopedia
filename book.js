@@ -28,9 +28,9 @@
   }
   const fmtC = v => Number(v).toFixed(1);
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
-  const TABS = [['sslog', '📘', '탐험수첩'], ['hunt', '⚔️', '토벌수첩'], ['craft', '🔨', '제작수첩'], ['coll', '🏆', '수집 도감'], ['card', '🃏', '카드첩'], ['macro', '🧾', '매크로']];
+  const TABS = [['sslog', '📘', '탐험수첩'], ['hunt', '⚔️', '토벌수첩'], ['craft', '🔨', '제작수첩'], ['coll', '🏆', '수집 도감'], ['card', '🃏', '카드첩']];
   // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 book.<키>
-  const XM = { craft: ['book-craft.js', 'JamBookCraft'], coll: ['book-coll.js', 'JamBookColl'], card: ['book-card.js', 'JamBookCard'], macro: ['book-macro.js', 'JamBookMacro'] };
+  const XM = { craft: ['book-craft.js', 'JamBookCraft'], coll: ['book-coll.js', 'JamBookColl'], card: ['book-card.js', 'JamBookCard'] };
   const xLoad = {}; let xCur = '';
   function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; }
   function xMount(k) {
@@ -331,7 +331,7 @@
   function shell() {
     root = document.createElement('div'); root.className = 'jbk';
     host.innerHTML = ''; host.appendChild(root);
-    root.innerHTML = `<header class="hd"><div><h1>📒 수첩</h1><p>탐험수첩 · 토벌수첩 · 제작수첩 · 수집 도감 · 카드첩 · 매크로</p></div>
+    root.innerHTML = `<header class="hd"><div><h1>📒 수첩</h1><p>탐험수첩 · 토벌수첩 · 제작수첩 · 수집 도감 · 카드첩</p></div>
       <div class="seg" role="tablist" aria-label="수첩">${TABS.map(([k, e, t]) => `<button type="button" role="tab" data-bt="${k}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div></header>
       <div class="bd"></div><div class="toast" role="status" aria-live="polite"></div>`;
     body = root.querySelector('.bd');

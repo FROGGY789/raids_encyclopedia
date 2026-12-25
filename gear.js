@@ -171,7 +171,7 @@
   const vis = k => can(k) !== 'h';
   const edit = () => can('gear.calc') === 'w';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('gear.save') === 'w';
-  const TABS = [['guide', '🎓', '직업 가이드'], ['bis', '👑', 'BiS'], ['calc', '📋', '계산표'], ['cmp', '⚖️', '비교'], ['lect', '📚', '강의']];
+  const TABS = [['guide', '🎓', '직업 가이드'], ['bis', '👑', 'BiS'], ['calc', '📋', '계산표'], ['cmp', '⚖️', '비교'], ['lect', '📚', '강의'], ['macro', '🧾', '매크로']];
   const SL = [['wp', '무기'], ['oh', '방패'], ['hd', '머리'], ['bd', '몸통'], ['hn', '손'], ['lg', '다리'], ['ft', '발'], ['ea', '귀걸이'], ['nk', '목걸이'], ['wr', '팔찌'], ['r1', '반지 1'], ['r2', '반지 2']];
   const SLN = Object.fromEntries(SL);
   const ISL = s => (s === 'r1' || s === 'r2') ? 'rg' : s;
@@ -426,7 +426,7 @@
   /* ---------- 큰 틀 ---------- */
   function shell() {
     const tabs = TABS.map(([k, e, t]) => `<button type="button" data-gt="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}"><span>${e}</span>${t}</button>`).join('');
-    return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>직업 가이드 · 절마다 BiS · 내 장비 계산 · 두 세트 비교 · 장비 강의를 한곳에서 보실 수 있습니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
+    return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>직업 가이드 · BiS · 내 장비 계산 · 세트 비교 · 장비 강의 · 매크로</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
       <div class="seg" role="tablist">${tabs}</div><div class="bd"></div><div class="dlgw"></div></div>`;
   }
   function draw() {
@@ -434,10 +434,14 @@
     if (!root.querySelector('.jgr')) root.innerHTML = shell();
     const bd = root.querySelector('.jgr .bd');
     if (S.tab === 'calc' && D && !vis('gear.calc')) S.tab = 'bis';
+    if (S.tab === 'macro' && AU() && window.JamAuth.ready && !vis('gear.macro')) S.tab = 'bis';
+    if (S.tab !== 'macro') mcEnd();
     root.querySelectorAll('.jgr .seg [data-gt]').forEach(b => { const on = b.dataset.gt === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     slide(root.querySelector('.jgr>.seg'));
+    { const on = root.querySelector('.jgr>.seg [data-gt].on'), sg = on && on.parentElement; if (sg && sg.scrollWidth > sg.clientWidth + 1) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; } // 폰: 고른 탭이 보이게
     if (S.tab === 'guide') { guideView(bd); return; }
     if (window.JamJob) try { window.JamJob.unmount(); } catch (e) {}
+    if (S.tab === 'macro') { macroView(bd); return; }
     if (!D) { bd.innerHTML = '<div class="card emp">장비 자료를 불러오는 중입니다…</div>'; return; }
     bd.innerHTML = S.tab === 'lect' ? lectView() : S.tab === 'bis' ? bisView() : !job() ? needJob() : S.tab === 'calc' ? calcView() : cmpView();
     fit(); badge(); slide(bd);
@@ -453,6 +457,17 @@
     bd.innerHTML = '<div class="card emp">직업 가이드를 불러오는 중입니다…</div>';
     jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270122a'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
     jobP.then(() => { if (S.tab === 'guide' && root) guideView(root.querySelector('.jgr .bd')); }).catch(() => { bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
+  }
+
+  /* ---------- 🧾 매크로 (book-macro.js · 처음 누를 때만 받음 · 권한 gear.macro) — 한 번 붙이면 다른 탭으로 갈 때까지 다시 그리지 않음 ---------- */
+  let mcP = null, mcOn = null;
+  function mcEnd() { if (!mcOn) return; const h = mcOn; mcOn = null; if (window.JamBookMacro) try { window.JamBookMacro.unmount(); } catch (e) {} h.remove(); }
+  function macroView(bd) {
+    if (mcOn && mcOn.isConnected) return;
+    if (window.JamBookMacro) { bd.innerHTML = ''; mcOn = document.createElement('div'); mcOn.className = 'mch'; root.appendChild(mcOn); window.JamBookMacro.mount(mcOn); return; } // .jgr 밖에 붙임: 직업 화면 모양이 섞이지 않게
+    bd.innerHTML = '<div class="card emp">매크로를 불러오는 중입니다…</div>';
+    mcP = mcP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'book-macro.js?v=' + VER; s.onload = ok; s.onerror = () => { mcP = null; s.remove(); no(); }; document.head.appendChild(s); });
+    mcP.then(() => { if (S && S.tab === 'macro' && root && root.isConnected) draw(); }).catch(() => { if (S && S.tab === 'macro') bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
   }
 
   /* ---------- 직업 고르기 ---------- */
@@ -1328,6 +1343,7 @@
     my.it[sl] = e; return true;
   }
   function onClick(ev) {
+    if (ev.target.closest('.mch')) return; // 매크로 안쪽은 book-macro.js 가 따로 받음
     const t = ev.target.closest('button,[data-src]'); if (!t || !root.contains(t) || t.disabled) return;
     const d = t.dataset;
     if (d.gt) { S.tab = d.gt; if (d.gt === 'lect') lecOpen = 0; save(); draw(); if (t.closest('.bd') && root.scrollIntoView) root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -1372,6 +1388,7 @@
     if (out) { const o = getSet(out), n = getSet(k); toast(`비교는 3개까지라 「${o ? o.n : ''}」 세트를 빼고 「${n ? n.n : ''}」 세트를 넣었습니다.`, () => { S.cmp[S.job] = (S.cmp[S.job] || []).filter(x => x !== k); S.cmp[S.job].unshift(out); }); }
   }
   function onChange(ev) {
+    if (ev.target.closest && ev.target.closest('.mch')) return;
     const t = ev.target, d = t.dataset;
     if (d.vsa != null) { S.va[S.job] = t.value; save(); draw(); return; }
     if (d.vsb != null) { S.vb[S.job] = t.value; save(); draw(); return; }
@@ -1769,10 +1786,11 @@ ${TCARD('.jgr')}
   // 직업 가이드(guide) 안쪽은 job.js 가 이어서 엶
   function openAt() {
     const o = window.JamOpenAt; if (!o || o.k !== 'gear' || !root || !root.isConnected || !K) return; const t = o.tab || 'guide';
+    if (t === 'macro') { if (o.job && K.J[o.job]) S.job = o.job; if (S.tab !== 'macro') { S.tab = t; save(); draw(); } return; } // 어느 직업 줄인지는 book-macro.js 가 이어서 엶
     if (t !== 'guide') window.JamOpenAt = null; else if (S.tab === 'guide' && root.querySelector('.jjb-host')) return; // 이미 가이드면 job.js 가 받음
     S.tab = t; if (o.job && K.J[o.job]) S.job = o.job; if (t === 'lect') lecOpen = 0; save(); draw();
   }
   addEventListener('jam:openat', openAt);
-  function unmount() { window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; lecClose(1); host = null; root = null; }
+  function unmount() { mcEnd(); window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; lecClose(1); host = null; root = null; }
   window.JamGear = { mount, unmount, open: mount, hide: unmount, calc: () => K };
 })();
