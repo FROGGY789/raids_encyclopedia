@@ -14,7 +14,7 @@
   const REPO = (() => {
     const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
     if (/\.github\.io$/i.test(h) && seg) return h.split('.')[0] + '/' + seg;
-    return 'FROGGY789/raids_encyclopedia';
+    return 'FROGGY789/serendipedia';
   })();
   const BRANCH = 'gh-pages';
   const STATE = '.image-slots.state.json';

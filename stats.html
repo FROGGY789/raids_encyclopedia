@@ -100,7 +100,7 @@ table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px
 (function () {
   'use strict';
   const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const REPO = (() => { const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0]; return /\.github\.io$/i.test(h) && seg ? h.split('.')[0] + '/' + seg : 'FROGGY789/raids_encyclopedia'; })();
+  const REPO = (() => { const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0]; return /\.github\.io$/i.test(h) && seg ? h.split('.')[0] + '/' + seg : 'FROGGY789/serendipedia'; })();
   const LS = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const token = LS.get('jamkeon.adminToken');
   let days = 30, gcCode = '';
