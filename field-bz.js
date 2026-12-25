@@ -208,7 +208,7 @@
       ${G.map(g => { const L = D.notes.filter(n => n.i >= g[1] && n.i <= g[2] && !(b.nl && b.nt[n.i])); return L.length ? `<h4 class="bt4">${g[0]} <span class="pl">${g[1]}~${g[2]}</span></h4><div class="bznt">${L.map(n => `<div class="bzn${b.nt[n.i] ? ' dn' : ''}"><button type="button" class="ck${b.nt[n.i] ? ' on' : ''}" data-bn="${n.i}" aria-pressed="${!!b.nt[n.i]}" aria-label="${E(n.n)} 모음">${b.nt[n.i] ? '✓' : ''}</button><img src="${ICO(n.ic)}" alt="" loading="lazy" width="40" height="40"><div><b class="nw">${n.i}. ${E(n.n)}</b>${noteHow(n)}</div></div>`).join('')}</div>` : ''; }).join('') || '<div class="none">50개를 모두 모았어요!</div>'}`;
   }
   function raidHtml() {
-    return `<h3 class="nw">🏰 큰 전투</h3><div class="bzrd">${D.raids.map(r => `<div class="ddi"><h4>${E(r.n)}</h4><div class="ddw">${r.rk ? pill('ac', '랭크 ' + r.rk) : ''}${pill('', '최대 ' + r.max + '명')}${pill('', r.w)}</div>${r.b.length ? `<p><b>보스</b> ${r.b.map(E).join(' · ')}</p>` : ''}<ul class="ddt">${r.l.map(t => { const i = t.indexOf(': '); return `<li><b>${E(t.slice(0, i))}</b>: ${E(t.slice(i + 2))}</li>`; }).join('')}</ul></div>`).join('')}</div>`;
+    return `<h3 class="nw h3l">🏰 큰 전투${lz(39, '들어가는 법')}</h3><div class="bzrd">${D.raids.map(r => `<div class="ddi"><h4>${E(r.n)}</h4><div class="ddw">${r.rk ? pill('ac', '랭크 ' + r.rk) : ''}${pill('', '최대 ' + r.max + '명')}${pill('', r.w)}</div>${r.b.length ? `<p><b>보스</b> ${r.b.map(E).join(' · ')}</p>` : ''}<ul class="ddt">${r.l.map(t => { const i = t.indexOf(': '); return `<li><b>${E(t.slice(0, i))}</b>: ${E(t.slice(i + 2))}</li>`; }).join('')}</ul></div>`).join('')}</div>`;
   }
 
   /* ---------- 전체 ---------- */
@@ -218,14 +218,30 @@
     return `${LEC()}<div class="zbar bzz" role="tablist" aria-label="보즈야 구역">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${i === b.z}" class="zt${i === b.z ? ' on' : ''}" data-bz="${i}"><span class="nw">${E(x.name)}</span><i>랭크 ${x.rk}~</i></button>`).join('')}</div>
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
-      <div class="row2"><div class="card"><div data-r="rank"><h3 class="nw">📈 레지스탕스 랭크</h3>${rankHtml()}</div></div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
+      <div class="row2"><div class="card"><div data-r="rank">${RKH}${rankHtml()}</div></div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
       <div class="card ba"><h3 class="nw">📜 퀘스트 순서</h3><div class="bzqg" data-r="quest">${questHtml()}</div></div>
       <div class="card ba" data-r="lost">${lostHtml()}</div>
       <div class="card ba" data-r="note">${noteHtml()}</div>
       <div class="card ba">${raidHtml()}</div>
       <div class="card ba bzrel"><div><h3 class="nw">🗡️ 레지스탕스 웨폰</h3><p>보즈야를 돌면 함께 만들 수 있는 유물 무기예요. 단계마다 모을 재료와 모으는 곳은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-bgq>유물 무기 보러 가기</button></div>`;
   }
-  const LEC = () => '';
+  /* 📖 입문 강의 PPT (47장) — field-bzdeck.js 를 누를 때만 받아 옴 · data-bzlec: 처음 열 장 */
+  const LEC = () => `<div class="lecbar"><div><b class="nw">⚔️ 보즈야가 처음이라면</b><span class="sub">10부 47장 · 그림을 넘기면서 하나씩 따라가는 첫 전장</span></div><button type="button" class="lecgo" data-bzlec>📖 강의 시작</button></div>`;
+  const lz = (n, t) => `<button type="button" class="lecz" data-bzlec="${n}">📖 ${t}</button>`;
+  const RKH = `<h3 class="nw h3l">📈 레지스탕스 랭크${lz(16, '랭크 배우기')}</h3>`;
+  let dkP = null;
+  function deckJs() {
+    if (window.JamBzDeck) return Promise.resolve();
+    return dkP || (dkP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = C.BASE + 'field-bzdeck.js?v=' + C.VER; s.onload = () => (window.JamBzDeck ? ok() : no(new Error('강의를 못 열었어요'))); s.onerror = () => { s.remove(); no(new Error('강의를 못 받았어요')); }; document.head.appendChild(s); }).catch(e => { dkP = null; throw e; }));
+  }
+  const relic = () => { try { sessionStorage.setItem('jamkeon.quest.go', 'bozja'); } catch (e) {} if (window.JamHub) window.JamHub.go('quest'); };
+  function lecture(btn) {
+    if (document.querySelector('.jlec') || !C.can('field.bz')) return;
+    const start = +btn.dataset.bzlec || 1, t0 = btn.dataset.t0 || (btn.dataset.t0 = btn.textContent);
+    if (!window.JamBzDeck) btn.textContent = '강의 여는 중…';
+    deckJs().then(() => { btn.textContent = t0; if (!document.querySelector('.jlec')) window.JamBzDeck.open({ base: C.BASE, start, go: relic }); })
+      .catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); });
+  }
   const part = (r, h) => { const e = C.root() && C.root().querySelector(`[data-r="${r}"]`); if (!e) return; const op = [...e.querySelectorAll('details.acc')].map(d => [d.dataset.acc, d.open]); e.innerHTML = h; op.forEach(([k, o]) => { const d = e.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = o; }); };
   function tick(now) {
     const r = C.root(); if (!r || !D) return; const z = zone();
@@ -262,7 +278,7 @@
     if (d.bk) { s.k = d.bk; s.s = ''; if (d.bk === 'm') s.L.m = 1; else s.L[d.bk] = 1; C.save(); redo(); return true; }
     if (d.bl) { s.L[d.bl] = s.L[d.bl] ? 0 : 1; C.save(); redo(); return true; }
     if (d.ba2 != null) { s.a = +d.ba2; const e = find(zone(), s.s); if (e && s.a && e.a && e.a !== s.a) s.s = ''; C.save(); redo(); return true; }
-    if (d.brk) { s.rk = Math.max(1, Math.min(25, s.rk + +d.brk)); C.save(); part('rank', '<h3 class="nw">📈 레지스탕스 랭크</h3>' + rankHtml()); return true; }
+    if (d.brk) { s.rk = Math.max(1, Math.min(25, s.rk + +d.brk)); C.save(); part('rank', RKH + rankHtml()); return true; }
     if (d.bqs) { if (s.qs[d.bqs]) delete s.qs[d.bqs]; else s.qs[d.bqs] = 1; C.save(); part('quest', questHtml()); return true; }
     if (d.bn) { if (s.nt[d.bn]) delete s.nt[d.bn]; else s.nt[d.bn] = 1; C.save(); part('note', noteHtml()); return true; }
     if (d.bnl != null) { s.nl = +d.bnl; C.save(); part('note', noteHtml()); return true; }
@@ -270,7 +286,8 @@
     if (d.bac != null) { s.ac = +d.bac; AQ = ''; C.save(); part('lost', lostHtml()); C.slide(); return true; }
     if (d.bar != null) { s.ar = +d.bar; C.save(); part('lost', lostHtml()); C.slide(); return true; }
     if (d.bf) { s.lv = 'f'; AQ = D.frag[d.bf].n; C.save(); part('lost', lostHtml()); const e = C.root().querySelector('[data-r="lost"]'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
-    if (d.bgq != null) { try { sessionStorage.setItem('jamkeon.quest.go', 'bozja'); } catch (e) {} if (window.JamHub) window.JamHub.go('quest'); return true; }
+    if (d.bgq != null) { relic(); return true; }
+    if (d.bzlec != null) { lecture(b); return true; }
     return false;
   }
   function input(t) {

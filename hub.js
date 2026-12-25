@@ -285,7 +285,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'sub', no: '09', t: '잠수함', d: '부대 잠수함 4척을 넣으면 해역 정보 · 돈벌이 · 레벨업 · 아이템 루트와 시세. 부대 장사도 여기서.', to: '#f6f5f8' },
     { k: 'quest', no: '10', t: '퀘스트', d: '고대무기 단계 · 재료 얻는 곳 · 교환처. 직업별 진행 체크.', to: '#f6f5f8' },
     { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 12강.', to: '#f6f5f8' },
-    { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
+    { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 · 보즈야 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
     { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' },
     { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' }
   ];
@@ -450,7 +450,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (k === 'sub') return '해역 · 루트 · 시세';
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';
-    if (k === 'field') return '에우레카 지도 · 마물 · 날씨';
+    if (k === 'field') return '에우레카 · 보즈야 지도 · 마물 · 날씨';
     if (k === 'hw') { const n = window.JamHw && window.JamHw.left && window.JamHw.left(); return n ? `남은 숙제 ${n}개` : '일일 · 주간 숙제'; }
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
