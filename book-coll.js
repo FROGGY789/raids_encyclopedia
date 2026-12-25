@@ -174,11 +174,21 @@
       if (!DE[k]) load(k).then(draw, draw);
       return;
     }
+    if (openAt()) return;
     body.innerHTML = head() + filters() + '<div class="cls" data-clist></div><div class="csn" data-csent></div>';
     for (const gc of body.querySelectorAll('.cfg .cfp.con')) // 좁은 화면에서 옆으로 밀리는 줄: 고른 칸이 보이게
     if (gc.parentElement.scrollWidth > gc.parentElement.clientWidth) { const p = gc.parentElement; p.scrollLeft += gc.getBoundingClientRect().left - p.getBoundingClientRect().left - 60; }
     drawList();
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'coll' || !body) return false; window.JamOpenAt = null;
+    if (TABS.some(t => t[0] === o.t)) S.t = o.t; if (!o.id) { draw(); return true; }
+    const k = S.t, id = +o.id; Object.assign(S, { src: '', own: '', g: -1, q: '', open: 0, pl: 0 });
+    load(k).then(() => { if (!body || S.t !== k) return; draw(); let e; while (!(e = body.querySelector(`[data-cop="${id}"]`)) && shown < cur.length) more(); if (e) { e.click(); const r = body.querySelector(`.cr[data-cid="${id}"]`); if (r) window.JamHub.flash(r); } }, () => draw());
+    return true;
+  }
+  addEventListener('jam:openat', openAt);
   function drawList() {
     const el = body && body.querySelector('[data-clist]'); if (!el) return;
     cur = filtered(); shown = 0; el.innerHTML = cur.length ? '' : '<div class="cem">조건에 맞는 것이 없어요</div>';

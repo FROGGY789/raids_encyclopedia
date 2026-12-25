@@ -1,8 +1,8 @@
 /* 🌀 특수필드 — 입구 「특수필드」 아이콘 페이지 (S3)
  *   window.JamField.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
  *   탭: 🏰 딥던전 · 🌀 에우레카 · ⚔️ 보즈야 · 🌙 초승달 (준비 중)
- *   딥던전 = 위 알약(🔰 처음이라면 · 던전 4곳) → 처음이라면: 시작 조건 · 진행 · 마토기 · 함정 · 상자 · 요령 카드
- *              → 던전: 들어가는 곳 · 층 구간 띠(누르면 그 구간 보스 기술 · 위험한 마물 · 보상) · 기본 정보 (data/field/dd/*.json · 고를 때 받음)
+ *   딥던전 = field-dd.js (탭 · 에우레카 오르토스를 처음 열 때만 받음 · 데이터 data/field/dd/*.json · 저장은 S.dk · S.df = 이 브라우저에만)
+ *   받는 쪽: window.JamOpenAt = { k:'field', tab, dd:'potd'|'hoh'|'eo'|'pt', floor } + 'jam:openat' 이벤트
  *   에우레카 = 지도 우선: 위 띠(에오르제아 시간 · 낮/밤 · 날씨 8칸) → 왼쪽 마물 목록(지금 가능 순) ↔ 큰 지도 · 고른 마물 카드
  *              → 「이 구간에서 할 일」 · 「알아 두기」 · 발데시온 무기고
  *   보즈야 = field-bz.js (탭을 처음 열 때만 받음 · 데이터 data/field/bozja.json · 저장은 S.bz = 이 브라우저에만)
@@ -51,11 +51,11 @@
   // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 1 }, ba(무기고 펼침), lz(로고스 지역) }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, ba: null, lz: '', dk: 'start', db: {} }, j && j.v === 1 ? j : {});
+    const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, ba: null, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
     if (!o.L || typeof o.L !== 'object') o.L = { ae: 1, nm: 1, tr: 1, ar: 1 };
     if (!o.done || typeof o.done !== 'object') o.done = {};
-    if (typeof o.dk !== 'string') o.dk = 'start';
-    if (!o.db || typeof o.db !== 'object') o.db = {};
+    if (typeof o.dk !== 'string' || o.dk === 'start') o.dk = 'potd';
+    if (!o.df || typeof o.df !== 'object') o.df = {}; delete o.db;
     return o;
   }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { q: '' }))); } catch (e) {} }
@@ -351,7 +351,7 @@
     // 에우레카 오르토스 = 딥던전이지만 에우레카 쪽에 둠 (S.eo)
     const top = `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">10부 54장 · 그림을 넘기면서 하나씩 따라가는 첫 여행</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
       <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && i === (S.z | 0)}" class="zt${!S.eo && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button></div>`;
-    if (S.eo) { const c = ddGet('common'), j = ddGet('eo'); return top + (c && j ? ddOne(j, ddList(c).find(d => d.key === 'eo')) : ddLoad(c ? 'eo' : 'common', '에우레카 오르토스')); }
+    if (S.eo) return top + DDX;
     return top + `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
@@ -372,6 +372,15 @@
     deckJs().then(() => { btn.textContent = t0; window.JamEuDeck.open({ base: BASE, start, wx: { at: ms => wAt(z, ms), etH, etM, isNight }, go: () => { try { sessionStorage.setItem('jamkeon.quest.go', 'eureka'); } catch (e) {} if (window.JamHub) window.JamHub.go('quest'); } }); })
       .catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); });
   }
+  // 📖 딥던전 소개 PPT — field-ddeck.js (틀) + field-dd-<키>.js 를 누를 때만 받아 옴
+  let ddkP = null;
+  function ddLecture(btn) {
+    const k = btn.dataset.ddlec, t0 = btn.t0 || (btn.t0 = btn.innerHTML);
+    if (ddkP || document.querySelector('.jlec') || !can(k === 'eo' ? 'field.eureka' : 'field.dd')) return;
+    btn.textContent = '소개 여는 중…';
+    ddkP = (window.JamDDeck ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-ddeck.js?v=' + VER; s.onload = () => (window.JamDDeck ? ok() : no(new Error('소개를 못 열었어요'))); s.onerror = () => { s.remove(); no(new Error('소개를 못 받았어요')); }; document.head.appendChild(s); }))
+      .then(() => window.JamDDeck.open(k, { base: BASE, ver: VER })).then(() => { btn.innerHTML = t0; }).catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); }).then(() => { ddkP = null; });
+  }
   /* ---------- 보즈야 (field-bz.js) — 탭을 처음 열 때만 받아 옴 ---------- */
   let BZ = null, bzP = null, bzE = '';
   function bz(now) {
@@ -384,164 +393,44 @@
     }
     return `<div class="card"><div class="none">${bzE ? bzE + ' <button type="button" class="bt gh" data-ft="bz">다시 받기</button>' : '보즈야 화면 받는 중…'}</div></div>`;
   }
-  /* ---------- 딥던전 ---------- */
-  // 데이터: data/field/dd/<키>.json (common = 처음이라면 · potd/hoh/eo/pt = 던전별) · 고를 때 받음
-  // S.dk = 'start' | 던전 키 · S.db = { 던전 키: 층 구간 순번 } (이 브라우저에만 · 고른 칸 기억용)
-  const DDID = { 1: 'potd', 2: 'hoh', 3: 'eo', 4: 'pt' };
-  const DDC = {}, DDP = {};
-  function ddGet(k) {
-    if (DDC[k]) return DDC[k];
-    if (!DDP[k]) DDP[k] = fetch(BASE + 'data/field/dd/' + k + '.json?v=' + VER).then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(j => { DDC[k] = j; }).catch(() => { DDP[k] = 'err'; }).then(() => { if (root && (S.tab === 'dd' || S.eo)) draw(); });
-    return null;
+  /* ---------- 딥던전 · 에우레카 오르토스 (field-dd.js) — 처음 열 때만 받아 옴 ---------- */
+  const DDX = '<div data-ddx><div class="card"><div class="none">딥던전 화면 받는 중…</div></div></div>';
+  let ddP = null;
+  function ddx(fresh) {
+    const el = root && root.querySelector('[data-ddx]'); if (!el) return;
+    if (window.JamFieldDd) { window.JamFieldDd.mount(el, { eo: S.tab === 'eureka', fresh, S: () => S, save: () => save(), BASE, VER, MAPURL }); return; }
+    if (!ddP) ddP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-dd.js?v=' + VER; s.onload = () => (window.JamFieldDd ? ok() : no()); s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
+      .then(() => ddx(fresh)).catch(() => { ddP = null; const e = root && root.querySelector('[data-ddx] .none'); if (e) e.innerHTML = '딥던전 화면을 못 받았어요 <button type="button" class="bt gh" data-ddre>다시 받기</button>'; });
   }
-  const ddErr = k => DDP[k] === 'err';
-  const ddList = c => ((c && c.unlock && c.unlock.list) || []).map(d => Object.assign({ key: DDID[(d.id || {}).deepDungeon] }, d)).filter(d => d.key && d.inKR !== false);
-  const ddFl = (k, n) => k === 'pt' ? `제${n}순례길` : `${n}층`;
-  const ddBand = f => Math.ceil(f / 10) - 1;
-  // "6~9" · "4~5층" · "99층" · "1~199 (보물상자)" · "전 구간" · "51~" · 21 → [처음, 끝]
-  function ddRng(s, max) {
-    s = String(s == null ? '' : s);
-    if (/전\s*구간/.test(s)) return [1, max];
-    const m = s.match(/(\d+)\s*~\s*(\d+)?/); if (m) return [+m[1], m[2] ? +m[2] : max];
-    const n = s.match(/\d+/); return n ? [+n[0], +n[0]] : null;
+  // 다른 화면에서 바로 오기
+  let aimF = false; // 통합검색에서 고른 돌발: 그려진 뒤 그 줄로
+  const aim = () => { if (!aimF || !D || !root) return; aimF = false; const e = root.querySelector('.it.sel') || root.querySelector('.mapc'); if (e && window.JamHub) window.JamHub.flash(e); };
+  function openAt() {
+    const o = window.JamOpenAt; if (!root || !o || o.k !== 'field') return false;
+    if (o.tab === 'bz') { S.tab = 'bz'; save(); return true; } // 어느 마물 · 기술인지는 field-bz.js 가 읽고 비움
+    window.JamOpenAt = null;
+    if (o.tab === 'dd' || o.dd) { const k = ['potd', 'hoh', 'eo', 'pt'].includes(o.dd) ? o.dd : S.dk; if (k === 'eo') { S.tab = 'eureka'; S.eo = 1; } else { S.tab = 'dd'; S.dk = k; } if (o.floor != null) S.df[k] = Math.max(0, o.floor | 0); }
+    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
+    save(); return true;
   }
-  // 보상 설명 글에서 「몇 층을 깨면」을 찾아 층 구간 순번으로 (못 찾으면 빈 묶음 → 「그 밖의 보상」)
-  function ddRwBands(how, max, boss) {
-    let t = String(how || ''); const out = new Set();
-    if (!/층|B\d|순례길/.test(t)) return out;
-    t = t.replace(/(B|제)?\s*(\d+)\s*~\s*(?:B|제)?\s*(\d+)\s*(층|순례길)?/g, (all, p, a, b, u) => {
-      if (!p && !u) return all; a = +a; b = +b; if (b > max || a > b) return ' ';
-      if (a <= 1) out.add(ddBand(b)); else for (let i = ddBand(a); i <= ddBand(b); i++) out.add(i);
-      return ' ';
-    });
-    const re = /([+(]?)(\d+)(?![\d,])/g; let m;
-    while ((m = re.exec(t))) {
-      if (m[1]) continue;
-      if (/^\s*(개|회|레벨|단계|%|\)|분|초|명|등급|씩|층마다)/.test(t.slice(m.index + m[0].length, m.index + m[0].length + 4))) continue;
-      let n = +m[2]; if (n > 1 && n % 10 === 1) n -= 1;
-      if (n >= 10 && n <= max && (n % 10 === 0 || boss.has(n))) out.add(ddBand(n));
-    }
-    return out;
-  }
-  const ddTips = (tips, cls) => { const t = (tips || []).filter(Boolean); return t.length ? `<ul class="${cls || 'ddt'}">${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
-  const ddWarn = w => w ? `<p class="ddwarn"><b class="nw">⚠️ 주의</b><span>${esc(w)}</span></p>` : '';
-  function ddItem(it) {
-    let where = [];
-    const rest = (it.tips || []).filter(t => { const m = String(t).match(/^쓸 수 있는 곳:\s*(.+)$/); if (m) { where = m[1].split(/\s*·\s*/); return false; } return true; });
-    return `<div class="ddi"><h4>${esc(it.name)}</h4>${where.length ? `<div class="ddw">${where.map(w => `<span class="pl ac">${esc(w)}</span>`).join('')}</div>` : ''}${it.desc ? `<p>${esc(it.desc)}</p>` : ''}${ddTips(rest)}${ddWarn(it.warn)}</div>`;
-  }
-  const DDE = { concept: '🏰', progress: '💾', aetherpool: '🗡️', pomanders: '🏺', special: '✨', traps: '💥', coffers: '🎁', heal: '💚', exit: '🌀', beginner: '🔰', achievements: '🏆' };
-  const ddSec = (s, sm) => s ? `<section class="card dds" data-dds="${esc(s.id)}"><h3>${DDE[s.id] || '📘'} ${esc(s.title)}</h3><div class="ddg${sm ? ' sm' : ''}">${(s.items || []).map(ddItem).join('')}</div></section>` : '';
-  const ddLoad = (k, nm) => ddErr(k)
-    ? `<div class="card"><div class="none">${esc(nm || '딥던전')} 자료를 못 받았어요. <button type="button" class="bt gh" data-ddre="${esc(k)}">다시 받기</button></div></div>`
-    : `<div class="card"><div class="none">${esc(nm || '딥던전')} 자료를 받는 중이에요…</div></div>`;
-  function dd() {
-    const c = ddGet('common');
-    if (!c) return ddLoad('common');
-    const L = ddList(c).filter(d => d.key !== 'eo'); if (S.dk !== 'start' && !L.some(d => d.key === S.dk)) S.dk = 'start';
-    const bar = `<div class="zbar ddz" role="tablist" aria-label="딥던전 고르기"><button type="button" class="zt${S.dk === 'start' ? ' on' : ''}" data-dk="start">🔰 처음이라면</button>${L.map(d => `<button type="button" class="zt${S.dk === d.key ? ' on' : ''}" data-dk="${d.key}">${esc(d.name)} <i>${esc(d.lv)}</i></button>`).join('')}</div>`;
-    if (S.dk === 'start') return bar + ddStart(c, L);
-    const cur = L.find(d => d.key === S.dk), j = ddGet(S.dk);
-    return bar + (j ? ddOne(j, cur) : ddLoad(S.dk, cur.name));
-  }
-  // 🔰 처음이라면 (공통)
-  function ddStart(c, L) {
-    const sec = id => (c.sections || []).find(s => s.id === id);
-    const po = sec('pomanders'), pItems = po ? po.items.filter(it => typeof it.id === 'number') : [], pNote = po ? po.items.filter(it => typeof it.id !== 'number') : [];
-    const pGroup = (t, list) => list.length ? `<h5 class="ddh5">${esc(t)} <span class="pl">${list.length}종</span></h5><div class="ddg sm">${list.map(ddItem).join('')}</div>` : '';
-    const intro = sec('concept');
-    return `<div class="ddv">
-      <section class="card ddhero"><div class="ddh"><h2>🏰 딥 던전이란</h2><span class="pl ac">${esc(L.length)}곳</span></div>
-        <p class="dd-lead">${esc((c.unlock && c.unlock.desc) || '')}</p>
-        ${intro ? `<div class="ddg">${intro.items.map(ddItem).join('')}</div>` : ''}</section>
-      <section class="card dds"><h3>🗝️ 시작 조건 (해금 퀘스트)</h3><div class="ddq">${L.map(d => { const q = d.quest || {}; return `<div class="ddqc">
-          <div class="ddqh"><b class="nw">${esc(d.name)}</b><span class="pl">레벨 ${esc(d.lv)}</span><span class="pl">${esc(d.key === 'pt' ? d.floors + '순례길' : d.floors + '층')}</span></div>
-          <div class="ddk"><span class="kl nw">해금 퀘스트</span><span><b>「${esc(q.name)}」</b>${q.lv ? ` <span class="sub nw">(레벨 ${esc(q.lv)})</span>` : ''}</span></div>
-          <div class="ddk"><span class="kl nw">받는 곳</span><span><b class="nw">${esc(q.place)}</b> · <span class="nw">${esc(q.npc)}</span> ${xy(q.x, q.y)}</span></div>
-          ${q.prev ? `<div class="ddk"><span class="kl nw">먼저 깰 퀘스트</span><span>「${esc(q.prev.name)}」</span></div>` : ''}
-          <button type="button" class="bt" data-dk="${d.key}">공략 보기 →</button></div>`; }).join('')}</div>
-        ${c.unlock && c.unlock.note ? `<p class="note">${esc(c.unlock.note)}</p>` : ''}</section>
-      ${ddSec(sec('progress'))}${ddSec(sec('aetherpool'))}
-      ${po ? `<section class="card dds" data-dds="pomanders"><h3>🏺 ${esc(po.title)}</h3><p class="dd-lead">보물상자(금)에서 나오는 한 번 쓰는 도구예요. 던전마다 쓸 수 있는 것이 달라서, 알약에 쓸 수 있는 곳을 적어 두었어요.</p>
-        ${pNote.length ? `<div class="ddg">${pNote.map(ddItem).join('')}</div>` : ''}
-        ${pGroup('마토기', pItems.filter(it => /^마토기/.test(it.name)))}${pGroup('마과학기', pItems.filter(it => /^마과학기/.test(it.name)))}</section>` : ''}
-      ${ddSec(sec('special'))}${ddSec(sec('traps'))}${ddSec(sec('coffers'))}${ddSec(sec('heal'))}${ddSec(sec('exit'))}${ddSec(sec('beginner'))}
-      ${ddSec(sec('achievements'), 1)}
-      ${(c.rewards || []).length ? `<section class="card dds"><h3>🎁 어느 던전에서나 받는 것</h3><div class="ddg">${c.rewards.map(r => `<div class="ddi"><h4>${esc(r.name)}</h4><div class="ddw"><span class="pl">${esc(r.kind)}</span></div><p>${esc(r.how)}</p></div>`).join('')}</div></section>` : ''}
-    </div>`;
-  }
-  // 마물 사진 (assets/ddmob/<번호>.webp · 자료의 ph)
-  const ddPh = (x, c) => (x.ph || []).length ? `<div class="ddph ${c}${x.ph.length > 1 ? ' n' + x.ph.length : ''}">${x.ph.map(f => `<img src="${BASE}assets/ddmob/${esc(f)}.webp?v=${VER}" alt="${esc(x.name)}" loading="lazy" decoding="async">`).join('')}</div>` : '';
-  // 던전 하나
-  function ddOne(j, cur) {
-    const k = j.key, max = +j.floors || 100, nb = Math.ceil(max / 10), u = j.unlock || {}, q = (cur && cur.quest) || {};
-    const boss = new Set((j.bosses || []).map(b => +b.floor));
-    let bi = S.db && S.db[k] != null ? +S.db[k] : 0; if (!(bi >= 0 && bi < nb)) bi = 0;
-    const a = bi * 10 + 1, b = Math.min(max, bi * 10 + 10), ov = r => r && r[0] <= b && r[1] >= a;
-    // 들어가는 곳 · 조건
-    const en = u.entry || u.entrance || {}, nm = x => x && typeof x === 'object' ? x.name : x;
-    const enZone = nm(en.zone), enPlace = nm(en.place), enNpc = nm(en.npc);
-    const need = [].concat(u.need || u.rules || []);
-    if (u.quest && u.quest.pre && !need.some(t => String(t).includes(u.quest.pre.name))) need.unshift(`퀘스트 「${u.quest.pre.name}」 완료`);
-    const more = (u.more || []).map(m => `<li><b>「${esc(nm(m.quest))}」</b>${m.lv ? ` <span class="sub nw">(레벨 ${esc(m.lv)})</span>` : ''} — ${esc(m.what)}</li>`);
-    if (u.midway) more.push(`<li><b>「${esc(nm(u.midway.quest))}」</b> — ${esc(u.midway.note)}</li>`);
-    const head = `<section class="card ddhero"><div class="ddh"><h2>${esc(j.name)}</h2><span class="pl">레벨 ${esc(Array.isArray(j.lv) ? j.lv.join('~') : j.lv)}</span><span class="pl">${esc(k === 'pt' ? max + '순례길' : max + '층')}</span><span class="pl">10${k === 'pt' ? '순례길' : '층'}씩 한 묶음</span></div>
-      ${u.note ? `<p class="dd-lead">${esc(u.note)}</p>` : ''}
-      <div class="ddq">
-        <div class="ddqc"><div class="ddqh"><b>🚪 들어가는 곳</b></div>
-          ${enPlace || enZone ? `<div class="ddk"><span class="kl nw">장소</span><span><b class="nw">${esc([enZone, enPlace].filter(Boolean).join(' '))}</b> ${xy(en.x, en.y)}</span></div>` : ''}
-          ${enNpc ? `<div class="ddk"><span class="kl nw">말 걸 NPC</span><span class="nw">${esc(enNpc)}</span></div>` : ''}</div>
-        <div class="ddqc"><div class="ddqh"><b>🗝️ 해금 퀘스트</b></div>
-          <div class="ddk"><span class="kl nw">퀘스트</span><span><b>「${esc(q.name || (u.quest || {}).name)}」</b>${q.lv ? ` <span class="sub nw">(레벨 ${esc(q.lv)})</span>` : ''}</span></div>
-          ${q.place ? `<div class="ddk"><span class="kl nw">받는 곳</span><span><b class="nw">${esc(q.place)}</b> · <span class="nw">${esc(q.npc)}</span> ${xy(q.x, q.y)}</span></div>` : ''}</div>
-        ${need.length ? `<div class="ddqc"><div class="ddqh"><b>✅ 들어가려면</b></div>${ddTips(need, 'ddt big')}</div>` : ''}
-      </div>
-      ${more.length ? `<h5 class="ddh5">이어지는 퀘스트</h5><ul class="ddt big">${more.join('')}</ul>` : ''}</section>`;
-    // 층 구간 띠
-    const bands = `<div class="bands ddbs" aria-label="층 구간">${Array.from({ length: nb }, (_, i) => `<button type="button" class="lvb ddb${i === bi ? ' on' : ''}" data-ddb="${i}"${boss.has(i * 10 + 10) || boss.has(i * 10 + 9) ? '' : ' data-nb="1"'}>${k === 'pt' ? '제' : ''}${i * 10 + 1}~${Math.min(max, i * 10 + 10)}</button>`).join('')}</div>`;
-    // 구간 안 내용
-    const bs = (j.bosses || []).filter(x => ddBand(+x.floor) === bi);
-    const bossHtml = bs.length ? bs.map(x => `<div class="ddboss"><div class="ddbh"><span class="pl warn">${esc(ddFl(k, x.floor))} 보스</span>${x.same ? `<span class="pl">${esc(ddFl(k, x.same))} 보스와 같은 기술</span>` : ''}<h3>${esc(x.name)}</h3></div>${ddPh(x, 'bs')}
-        <ol class="ddm">${(x.mech || []).map((m, i) => `<li><div class="ddmh"><span class="ddn">${i + 1}</span>${m.name ? `<b>${esc(m.name)}</b>` : `<span class="ddnn">${esc(m.what || '')}</span>`}</div>${m.desc ? `<p>${esc(m.desc)}</p>` : ''}${m.how ? `<div class="how"><b class="nw">피하는 법</b><span>${esc(m.how)}</span></div>` : ''}</li>`).join('')}</ol>
-        ${(x.adds || []).length ? `<h5 class="ddh5">같이 나오는 쫄</h5><div class="ddw">${x.adds.map(d => `<span class="pl">${esc(d.name)}</span>`).join('')}</div>${x.adds.filter(d => d.note).map(d => `<p class="note sub">${esc(d.note)}</p>`).join('')}` : ''}
-        ${(x.tips || []).length ? `<div class="tip"><b>💡 요령</b>${ddTips(x.tips, 'ddt tp2')}</div>` : ''}</div>`).join('')
-      : `<div class="ddboss none2"><h3>이 구간에는 보스가 없어요</h3><p>마지막 층의 출구까지 가면 이 묶음이 끝납니다. 아래 위험한 마물만 조심하세요.</p></div>`;
-    const dz = (j.dangers || []).map(d => ({ d, r: ddRng(d.floors, max) })).filter(o => ov(o.r)).sort((x, y) => (x.r[1] - x.r[0]) - (y.r[1] - y.r[0]) || x.r[0] - y.r[0]);
-    const dzHtml = dz.length ? dz.map(({ d }) => `<div class="ddi dz${(d.ph || []).length === 1 ? ' wp' : ''}">${ddPh(d, 'dg')}<div class="dzt"><div class="ddbh"><h4>${esc(d.name)}</h4><span class="pl">${esc(/층|순례길|구간|\(/.test(String(d.floors)) ? d.floors : d.floors + (k === 'pt' ? '순례길' : '층'))}</span></div>
-        ${d.why ? `<p><b>왜 위험한가요</b> ${esc(d.why)}</p>` : ''}${d.how ? `<div class="how"><b class="nw">대처법</b><span>${esc(d.how)}</span></div>` : ''}
-        ${(d.skills || []).length ? `<div class="ddw">${d.skills.map(s => `<span class="pl warn">${esc(s.name)}</span>`).join('')}</div>` : ''}</div></div>`).join('')
-      : `<div class="none">이 구간에 따로 적어 둔 위험한 마물은 없어요.</div>`;
-    const span = (max - 1) - 5, notes = [];
-    for (const s of j.sections || []) for (const it of s.items || []) { if (it.floor == null) continue; const r = ddRng(it.floor, max); if (r && r[1] - r[0] < span && ov(r)) notes.push(it); }
-    const rw = (j.rewards || []).map(r => ({ r, s: ddRwBands(r.how, max, boss) }));
-    const rwHere = rw.filter(o => o.s.has(bi)), rwElse = rw.filter(o => !o.s.size);
-    const rwCard = r => `<div class="ddi"><div class="ddbh"><h4>${esc(r.name)}</h4><span class="pl ok">${esc(r.kind)}</span></div><p>${esc(r.how)}</p></div>`;
-    const band = `<section class="card dds"><div class="ddh"><h3>🧭 층 구간 고르기</h3><span class="sub">구간을 누르면 그 구간의 보스 · 위험한 마물 · 보상을 보여 드려요.</span></div>${bands}
-      <div class="ddcur"><b class="nw">${esc(k === 'pt' ? `제${a}~${b}순례길` : `${a}~${b}층`)}</b></div>
-      <div class="ddband"><div class="ddl">${bossHtml}</div>
-        <div class="ddr">${notes.length ? `<div class="ddbox"><h4 class="ddbt">📌 이 구간에서 알아 둘 것</h4><div class="ddg one">${notes.map(ddItem).join('')}</div></div>` : ''}
-          <div class="ddbox"><h4 class="ddbt">☠️ 조심할 마물 <span class="pl">${dz.length}</span></h4><div class="ddg one">${dzHtml}</div></div>
-          ${rwHere.length ? `<div class="ddbox"><h4 class="ddbt">🎁 이 구간을 깨면</h4><div class="ddg one">${rwHere.map(o => rwCard(o.r)).join('')}</div></div>` : ''}</div></div></section>`;
-    const secs = (j.sections || []).map((s, i) => `<details class="acc" data-acc="dd-${esc(k)}-${esc(s.id)}"${i === 0 ? ' open' : ''}><summary>${esc(s.title)} <span class="pl">${(s.items || []).length}</span></summary><div class="bd"><div class="ddg">${(s.items || []).map(ddItem).join('')}</div></div></details>`).join('');
-    return `<div class="ddv">${head}${band}
-      ${rwElse.length ? `<section class="card dds"><h3>🎁 그 밖의 보상</h3><div class="ddg">${rwElse.map(o => rwCard(o.r)).join('')}</div></section>` : ''}
-      ${secs ? `<section class="card dds"><h3>📘 이 던전 기본 정보</h3>${secs}</section>` : ''}</div>`;
-  }
+  function onOpenAt() { if (openAt()) { draw(true); if (host) host.scrollTop = 0; aim(); } }
   function tabs() { return TABS.filter(t => t[0] === 'cr' || can('field.' + t[0])); }
-  function draw() {
+  const TB = (T, no) => `<div class="tabs">${T.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-ft="${t[0]}">${no ? '' : t[1] + ' '}${esc(t[2])}${t[3] ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>`;
+  function draw(fresh) {
     if (!root) return;
     const T = tabs(); if (!T.some(t => t[0] === S.tab)) S.tab = (T.find(t => !t[3]) || T[0])[0];
     const now = Date.now();
-    const body = S.tab === 'eureka' ? eureka(now) : S.tab === 'dd' ? dd() : S.tab === 'bz' ? bz(now) : `<div class="card soon"><b>🌙 초승달</b><p>정리는 준비 중이에요. 먼저 딥던전 · 에우레카 · 보즈야부터 채워 두었어요.</p></div>`;
+    const body = S.tab === 'eureka' ? eureka(now) : S.tab === 'dd' ? DDX : S.tab === 'bz' ? bz(now) : `<div class="card soon"><b>🌙 초승달</b><p>정리는 준비 중이에요. 먼저 딥던전 · 에우레카 · 보즈야부터 채워 두었어요.</p></div>`;
     const y = host ? host.scrollTop : 0, wy = window.scrollY;
     const open = [...root.querySelectorAll('details.acc')].reduce((o, d) => (o[d.dataset.acc] = d.open, o), {});
-    root.innerHTML = `<div class="jfd"><div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카 · 보즈야를 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
-      <div class="tabs">${T.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-ft="${t[0]}">${t[1]} ${esc(t[2])}${t[3] ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
+    root.innerHTML = `<div class="jfd">${S.tab === 'dd' ? `<div class="top2"><h1 class="nw">특수필드</h1>${TB(T, 1)}<button type="button" class="intro" data-ddlec="${esc(S.dk)}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.6v10.8c0 .5.6.8 1 .5l8-5.4a.6.6 0 0 0 0-1L5 2.1c-.4-.3-1 0-1 .5z" fill="currentColor"/></svg>처음이라면 · 소개 보기</button></div>` : `<div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카 · 보즈야를 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
+      ${TB(T)}`}${body}</div>`;
+    ddx(fresh === true);
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
     slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
+    if (S.tab === 'bz' && window.JamOpenAt && BZ && BZ.openAt) BZ.openAt();
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
@@ -584,13 +473,12 @@
   /* ---------- 동작 ---------- */
   function onClick(e) {
     const lb = e.target.closest('[data-lec]'); if (lb) { lecture(lb); return; }
+    const dl = e.target.closest('[data-ddlec]'); if (dl) { ddLecture(dl); return; }
     const b = e.target.closest('button,[data-sel]'); if (!b || !root.contains(b)) return;
     const d = b.dataset;
     if (d.ft) { S.tab = d.ft; save(); draw(); return; }
     if (S.tab === 'bz' && BZ && BZ.click(b, e)) return;
-    if (d.dk) { S.dk = d.dk; save(); draw(); if (!b.closest('.zbar')) { const z = root.querySelector('.jfd .ddz'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
-    if (d.ddb != null) { S.db[S.tab === 'eureka' ? 'eo' : S.dk] = +d.ddb; save(); draw(); return; }
-    if (d.ddre) { delete DDP[d.ddre]; draw(); return; }
+    if (d.ddre != null) { draw(); return; }
     if (d.zeo != null) { S.eo = 1; S.sel = 0; save(); draw(); return; }
     if (d.z != null) { S.eo = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
     if (d.done) { const k = +d.done; if (S.done[k]) delete S.done[k]; else S.done[k] = 1; save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
@@ -772,45 +660,16 @@
 .jfd .bag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
 .jfd .bt4{margin:16px 0 6px;font-size:14px}
 .jfd .ba .ul,.jfd .ba .mech{font-size:13px;color:var(--sub)}
-/* 딥던전 */
-.jfd .ddz{margin-bottom:14px}.jfd .ddz>.zt{gap:7px}
-.jfd .ddv{display:flex;flex-direction:column;gap:16px}
-.jfd .ddh{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:0 0 10px}.jfd .ddh h2{margin:0 4px 0 0;font-size:24px;line-height:32px;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all}.jfd .ddh h3{margin:0 4px 0 0}.jfd .ddh .sub{font-size:12.5px;word-break:keep-all}
-.jfd .card p.dd-lead{margin:0 0 14px;font-size:14px;line-height:23px;max-width:860px;color:var(--sub)}
-.jfd .ddhero{background:linear-gradient(135deg,rgba(109,79,224,.10),rgba(47,159,208,.06)),var(--card)}
-.jfd .ddg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.jfd .ddg.sm{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.jfd .ddg.one{grid-template-columns:1fr;gap:8px}
+/* 칸 (보즈야 큰 전투) */
 .jfd .ddi{background:var(--in);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;min-width:0}
 .jfd .ddi h4{margin:0;font-size:15px;line-height:22px;word-break:keep-all;color:var(--tx)}
-.jfd .card .ddi p,.jfd .card .ddboss p{margin:6px 0 0;font-size:13.5px;line-height:21px;color:var(--tx);word-break:keep-all}.jfd .card .ddi p b{color:var(--sub);font-size:12.5px;margin-right:4px;white-space:nowrap}
-.jfd .ddt{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:20px;color:var(--sub)}.jfd .ddt li{margin:3px 0;word-break:keep-all}.jfd .ddt.big{font-size:13.5px;line-height:21px;color:var(--tx)}
-.jfd .card p.ddwarn,.jfd .ddwarn{display:flex;gap:8px;align-items:flex-start;background:var(--warnb);color:var(--warn);border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:19px;margin:8px 0 0}.jfd .ddwarn b{flex:none}
+.jfd .card .ddi p{margin:6px 0 0;font-size:13.5px;line-height:21px;color:var(--tx);word-break:keep-all}.jfd .card .ddi p b{color:var(--sub);font-size:12.5px;margin-right:4px;white-space:nowrap}
+.jfd .ddt{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:20px;color:var(--sub)}.jfd .ddt li{margin:3px 0;word-break:keep-all}
 .jfd .ddw{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
-.jfd .ddh5{margin:16px 0 8px;font-size:14px;display:flex;align-items:center;gap:6px}
-.jfd .ddq{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.jfd .ddqc{background:var(--in);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}.jfd .ddqc>.bt{align-self:flex-start;margin-top:10px}
-.jfd .ddqh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}.jfd .ddqh b{font-size:16px;margin-right:2px}
-.jfd .ddk{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--ln);font-size:13.5px;line-height:22px}.jfd .ddk .kl{flex:none;width:92px;color:var(--sub);font-size:12.5px;font-weight:700}.jfd .ddk>span:last-child{min-width:0;word-break:keep-all}.jfd .ddk .xy{vertical-align:1px;margin-left:2px}
-.jfd .bands.ddbs{gap:6px}.jfd .lvb.ddb.ddb{padding:0 10px;font-variant-numeric:tabular-nums;padding-top:.5px}.jfd .ddv .pl.pl.pl{padding-top:0}@media(min-resolution:1.5dppx){.jfd .ddv .pl.pl.pl{padding-top:.5px}}.jfd .lvb.ddb[data-nb]{opacity:.8}
-.jfd .ddcur{margin:16px 0 0;font-size:18px;font-weight:800;letter-spacing:-.01em}
-.jfd .ddband{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-top:10px;align-items:start}
-.jfd .ddl,.jfd .ddr{display:flex;flex-direction:column;gap:12px;min-width:0}
-.jfd .ddph{display:flex;gap:4px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .ddph img{display:block;flex:1;min-width:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}.jfd .ddph.bs{width:max-content;max-width:100%;height:290px;margin:10px 0 4px;border-radius:14px}.jfd .ddph.bs img{flex:0 1 auto;width:auto;max-width:100%;object-position:50% 30%}
-.jfd .ddph.dg{height:150px;margin:0 0 10px}.jfd .ddi.dz.wp{display:grid;grid-template-columns:172px minmax(0,1fr);gap:4px 16px;align-items:start}.jfd .ddi.dz.wp .ddph{height:132px;margin:0}
-.jfd .ddboss{background:var(--in);border:1px solid var(--ln);border-radius:18px;padding:16px 18px}
-.jfd .ddbh{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}.jfd .ddbh h3{margin:0;font-size:20px;line-height:28px;flex-basis:100%;white-space:nowrap;word-break:keep-all}.jfd .ddbh h4{margin-right:auto}
-.jfd .ddi.dz .ddbh h4{margin-right:auto}
-.jfd .ddm{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.jfd .ddm li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
-.jfd .ddmh{display:flex;align-items:center;gap:8px}.jfd .ddmh b{font-size:15px;line-height:22px;word-break:keep-all}.jfd .ddmh .ddnn{font-size:14px;line-height:22px;font-weight:600;color:var(--sub);word-break:keep-all}
-.jfd .ddn{flex:none;width:22px;height:22px;line-height:22px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--ac);color:#fff;font:800 11.5px/22px ${F};font-variant-numeric:tabular-nums;padding-top:1.5px}
-.jfd .how{display:flex;gap:8px;align-items:flex-start;margin-top:8px;background:var(--okb);color:var(--okt);border-radius:10px;padding:7px 10px;font-size:13px;line-height:20px;font-weight:600;word-break:keep-all}.jfd .how b{flex:none;font-weight:800}
-.jfd .ddboss .tip{margin-top:12px}.jfd .ddboss .tip>b{display:block}.jfd .ddt.tp2{color:var(--wt);margin-top:4px}
-.jfd .ddboss.none2 h3{margin:0;font-size:17px}
-.jfd .ddbox{display:flex;flex-direction:column;gap:8px}.jfd .ddbt{margin:0;font-size:14.5px;display:flex;align-items:center;gap:6px}
-.jfd .dds .acc summary .pl{margin-left:2px}
-@media(max-width:1100px){.jfd .ddband{grid-template-columns:1fr}}
-@media(max-width:520px){.jfd .zbar:not(.ddz){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.jfd .zbar:not(.ddz) .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
-@media(max-width:520px){.jfd .ddi.dz.wp{grid-template-columns:1fr}.jfd .ddi.dz.wp .ddph{height:170px;margin:0 0 6px}.jfd .ddph.bs{height:230px}.jfd .zbar.ddz{display:flex;width:100%;overflow-x:auto}.jfd .ddz>.zt{flex-direction:row;height:36px;padding:1.5px 12px 0;gap:6px}.jfd .ddh h2{font-size:21px}.jfd .ddq,.jfd .ddg,.jfd .ddg.sm{grid-template-columns:1fr}.jfd .ddk .kl{width:78px}.jfd .ddboss{padding:14px}.jfd .ddbh h3{font-size:18px}}
+/* 딥던전 머리 (나머지는 field-dd.js) */
+.jfd .top2{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-bottom:20px}.jfd .top2 h1{margin:0;font:700 40px/50px "Gowun Batang",${F};letter-spacing:-.02em}.jfd .top2 .tabs{margin:0}.jfd .top2 .tab{line-height:34px;padding-top:.5px}@media(max-resolution:.85dppx){.jfd .top2 .tab{padding-top:0}.jfd .top2 .tab{padding-bottom:1px}}
+@media(max-width:760px){.jfd .top2 .tab{padding-top:2px}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
+@media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(5,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
 @media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}}
 @media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .bag{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
 @media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}}
@@ -824,14 +683,14 @@
   function mount(el) {
     host = el; S = load();
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
-    el.innerHTML = '<div class="jb-in jfd-root"></div>'; root = el.firstChild;
+    el.innerHTML = '<div class="jb-in jfd-root"></div>'; root = el.firstChild; const at = openAt();
     root.addEventListener('click', onClick); root.addEventListener('input', onInput);
     root.addEventListener('jampz', onResize); // 지도 확대 · 이동 뒤 이름표 · 창 자리 다시
-    addEventListener('resize', onResize);
-    draw();
-    data().then(() => { draw(); pull(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
+    addEventListener('resize', onResize); addEventListener('jam:openat', onOpenAt);
+    draw(at);
+    data().then(() => { draw(); pull(); aim(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
     clearInterval(tickT); tickT = setInterval(tick, 30000);
   }
-  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); removeEventListener('resize', onResize); host = null; root = null; }
+  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); removeEventListener('resize', onResize); removeEventListener('jam:openat', onOpenAt); host = null; root = null; }
   window.JamField = { mount, unmount };
 })();

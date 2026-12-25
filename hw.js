@@ -1104,6 +1104,14 @@
     pipDraw(); pull();
   }
 
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'hw' || !root || !root.isConnected || !D) return; window.JamOpenAt = null;
+    const t = o.id != null && D.T.find(x => x.id === o.id); pick = null; addP = null; open = null; tab = o.tab || 'mine';
+    if (t) { const m = S.p != null && S.p.includes(t.id); tab = m ? 'mine' : 'pick'; if (m) open = t.id; else pk = KD(t); }
+    draw(); if (t) setTimeout(() => { const b = root && root.querySelector(`.it[data-id="${window.CSS.escape(t.id)}"],[data-pk="${window.CSS.escape(t.id)}"]`); if (b) window.JamHub.flash(b.closest('.it') || b.parentNode); }, 80);
+  }
+  addEventListener('jam:openat', openAt);
   function mount(el) {
     host = el; S = load(); last = maps(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null; addP = null;
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jhw-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
@@ -1120,7 +1128,7 @@
     root.addEventListener('focusin', fcInput);
     root.addEventListener('toggle', ev => { if (ev.target.matches && ev.target.matches('.fhs')) F.hOpen = ev.target.open; if (ev.target.matches && ev.target.matches('.o1f')) finOpen = ev.target.open; }, true);
     draw();
-    data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    data().then(() => { draw(); pull(); openAt(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
     clearInterval(tick); tick = setInterval(tickCd, 1000);
   }
   function unmount() { clearInterval(tick); tick = 0; }

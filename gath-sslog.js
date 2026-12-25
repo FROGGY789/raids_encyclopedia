@@ -245,8 +245,15 @@
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick); root.addEventListener('input', onInput);
     draw(false); clearInterval(tick); tick = setInterval(upd, 1000);
-    if (!D) load().then(() => draw(true), () => draw(false));
+    if (!D) load().then(() => { draw(true); openAt(); }, () => draw(false)); else openAt();
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'sslog' || !D || !root || !root.isConnected) return; window.JamOpenAt = null;
+    const e = o.id && D.E.find(x => x[0] === o.id); if (!e) return; S.exp = e[2]; S.und = false; S.q = ''; S.open = e[0]; draw(false);
+    setTimeout(() => { const el = body && body.querySelector(`.sc[data-sid="${e[0]}"]`); if (el) window.JamHub.flash(el); }, 80);
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { clearInterval(tick); tick = 0; }
   addEventListener('jam:gath-sync', () => { if (root && root.isConnected) draw(false); });
   window.JamGathSS = { mount, unmount, load, _nextWin: (e, t) => nextWin(e, t), _wx: (r, t) => wxAt(r, t), _data: () => D };

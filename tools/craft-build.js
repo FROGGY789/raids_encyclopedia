@@ -56,7 +56,8 @@ const offline = argv.includes('--offline');
  * 결과: { v, Z:{지역: [이름, 지도 id, 배율, [[에테라이트, x, y]…]]},
  *         W:{아이템: [종류(n 일반 · h 숨은 품목 · u 미지 · l 전설 · e 환상), [[지역, x, y, 레벨, 채집터 id]…]]},   ← 최대 4곳, 레벨 낮은 순(log.json 순서)
  *         T:{채집터 id: [[출현 ET 시…], 유지 ET 분]},   ← 시간제(u·l·e) 채집터만 (nodes.json 그대로)
- *         F:{아이템: [[지역, x, y, 레벨, 낚시터 이름, 미끼 이름, ET 시작, ET 끝, 날씨 조건 1]…]} }   ← 최대 3곳
+ *         F:{아이템: [[지역, x, y, 레벨, 낚시터 이름, 미끼 이름, ET 시작, ET 끝, 날씨 조건 1]…]},   ← 최대 3곳
+ *         M:{지역 이름: [지도 id, 배율, 에테라이트]} }   ← 상점만 있는 지역(도시)의 지도
  */
 function buildWhere() {
   const G = path.join(__dirname, '..', 'data', 'gather');
@@ -90,7 +91,10 @@ function buildWhere() {
   });
   Object.values(W).forEach(w => { if (w[1].length) nW++; }); nT = Object.keys(T).length; nF = Object.keys(F).length;
   for (const k of Object.keys(W)) if (!W[k][1].length) delete W[k];
-  fs.writeFileSync(path.join(OUT, 'where.json'), JSON.stringify({ v: 1, Z, W, T, F }));
+  // M: 상점만 있는 지역(도시 등 · Z 에 없는 곳)의 지도 {지역 이름: [지도 id, 배율, 에테라이트]} — 길안내 상점 카드의 작은 지도. 층이 여럿이라 어느 지도인지 모르는 곳은 뺌
+  const M = {}, SV = rj(path.join(OUT, 'items.json')).V, zn = new Set(Object.values(Z).map(z => z[0])), AE = rj(path.join(__dirname, '..', 'data', 'mob', 'ae.json')), WZ = Object.values(rj(path.join(G, 'weather.json')).Z).flat();
+  if (SV) SV.Z.forEach(n => { if (zn.has(n) || n === '율모어') return; const m = WZ.filter(z => z && z.ko === n && z.map); if (m.length === 1) M[n] = [m[0].map, m[0].sf || 100, AE[m[0].map] || []]; });
+  fs.writeFileSync(path.join(OUT, 'where.json'), JSON.stringify({ v: 1, Z, W, T, F, M }));
   console.log('where.json 채집', nW, '· 시간제 채집터', nT, '· 낚시', nF, '· 지역', Object.keys(Z).length, '· 크기', fs.statSync(path.join(OUT, 'where.json')).size);
 }
 if (argv.includes('--where')) { buildWhere(); process.exit(0); }

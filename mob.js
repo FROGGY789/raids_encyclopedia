@@ -750,7 +750,7 @@
   const sPh = (s, zn) => `<figure class="sa-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg><img src="./assets/mob/s/${s.i}.jpg" width="400" height="520" loading="lazy" decoding="async" alt="${esc(s.n)}" onerror="this.remove()">${zn ? `<span class="sa-zp">${esc(zn)}</span>` : ''}</figure>`;
   function sCard(s, sc) {
     const r = s.r, zz = ZM[s.z];
-    return `<article class="glass sa-card">${sPh(s, zz && zz.ko)}<div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${s.w ? `<button type="button" class="wxgo" data-wxgo="s:${s.i}">다음 날씨 보기</button>` : ''}${sHow(s)}</div>
+    return `<article class="glass sa-card" data-smob="${s.i}">${sPh(s, zz && zz.ko)}<div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${s.w ? `<button type="button" class="wxgo" data-wxgo="s:${s.i}">다음 날씨 보기</button>` : ''}${sHow(s)}</div>
       <div class="sa-r"><h4>다시 나오기까지</h4>${r ? sBar('처치한 뒤', r[0], r[1], sc) + sBar('점검 뒤', r[2], r[3], sc) + sLeg : '<p class="sa-hint">대기 시간 자료가 아직 없어요.</p>'}</div></article>`;
   }
   function ssCard(s) {
@@ -885,10 +885,16 @@
     }
   }
 
+  // 바로 온 항목이 그려지면 가운데로 굴려 반짝 (돌발 목록은 자료를 받은 뒤 그려짐)
+  function seek(sel) { let n = 0; const f = () => { const e = body && body.querySelector(sel); if (e) window.JamHub.flash(e); else if (++n < 25) setTimeout(f, 160); }; setTimeout(f, 60); }
   function mount(el, o) {
     css();
     if (host !== el || !root || !root.isConnected) { host = el; host.classList.add('jmb-host'); shell(); }
     if (o && o.tab) tab = OLD[o.tab] || o.tab;
+    if (window.JamOpenAt && window.JamOpenAt.k === 'mob') window.JamOpenAt = null; // 옵션은 mount 로 바로 받음
+    if (o && o.zone && tab === 'fate') { Promise.all([loadZones(), loadFN()]).then(() => { const z = ZM[o.zone]; if (z) { st.fex = z.ex; st.fz = o.zone; st.fsel = +o.fate || 0; st.ftags.clear(); st.fnoev = false; } draw(true); if (o.fate) seek(`[data-fsel="${+o.fate}"]`); }, () => draw(true)); return; }
+    if (o && o.mob && tab === 's') { Promise.all([loadZones(), loadSR()]).then(() => { const s = SR.find(x => x.i === +o.mob); if (s) st.sex = s.x; draw(true); if (s) seek(`[data-smob="${s.i}"]`); }, () => draw(true)); return; }
+    if (o && o.mob && tab === 'find') { st.q = o.q || ''; st.kind = 'all'; st.sel = +o.mob; st.selZ = 0; bodyTab = ''; draw(true); return; }
     if (o && o.zone && ZM[o.zone]) { openZone(o.zone, o.mob || 0); return; }
     if (o && o.zone) { loadZones().then(() => { if (ZM[o.zone]) openZone(o.zone, o.mob || 0); else draw(true); }, () => draw(true)); return; }
     draw(true);

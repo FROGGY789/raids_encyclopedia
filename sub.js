@@ -1149,10 +1149,17 @@
     data().then(() => {
       if (!(root && host === el)) return;
       if (!F) F = cleanF(loadFleet());
-      render(true); if (!pulled) pull();
+      render(true); if (!pulled) pull(); openAt();
       drops().then(() => { IDX = null; if (root && host === el) render(); });
     }).catch(e => { if (root) root.innerHTML = `<div class="emp" style="margin-top:20px"><b>잠수함 자료를 못 받았어요</b>${esc(e.message)} — 새로고침 해 주세요.</div>`; });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'sub' || !root || !D || !F) return; window.JamOpenAt = null;
+    if (o.tab) U.tab = o.tab; const p = o.pt && D.pts.find(x => x.id === +o.pt); if (p) { U.tab = 'sea'; U.sea = p.m; U.open = p.id; }
+    lastHtml = ''; render(true); if (p) setTimeout(() => { const e = root && root.querySelector(`[data-row="p${p.id}"]`); if (e) window.JamHub.flash(e); }, 80);
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() {
     if (window.JamSubMake) window.JamSubMake.unmount();
     clearTimeout(inT);
