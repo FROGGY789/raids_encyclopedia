@@ -1,15 +1,16 @@
 /* 🌀 특수필드 — 입구 「특수필드」 아이콘 페이지 (S3)
  *   window.JamField.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
- *   탭: 🏰 딥던전 · 🌀 에우레카 · 보즈야 · 초승달 (준비 중)
+ *   탭: 🏰 딥던전 · 🌀 에우레카 · ⚔️ 보즈야 · 🌙 초승달 (준비 중)
  *   딥던전 = 위 알약(🔰 처음이라면 · 던전 4곳) → 처음이라면: 시작 조건 · 진행 · 마토기 · 함정 · 상자 · 요령 카드
  *              → 던전: 들어가는 곳 · 층 구간 띠(누르면 그 구간 보스 기술 · 위험한 마물 · 보상) · 기본 정보 (data/field/dd/*.json · 고를 때 받음)
  *   에우레카 = 지도 우선: 위 띠(에오르제아 시간 · 낮/밤 · 날씨 8칸) → 왼쪽 마물 목록(지금 가능 순) ↔ 큰 지도 · 고른 마물 카드
  *              → 「이 구간에서 할 일」 · 「알아 두기」 · 발데시온 무기고
+ *   보즈야 = field-bz.js (탭을 처음 열 때만 받음 · 데이터 data/field/bozja.json · 저장은 S.bz = 이 브라우저에만)
  *   데이터: data/field/eureka.json (한섭 게임 데이터 번호로 이름 맞춤)
  *   지도 좌표 → 그림 위 위치: (좌표 − 1) × (sf / 100) / 41 — gath.js 와 같음 (게임 좌표는 이미 오프셋이 반영된 값)
  *   날씨: 표준 에오르제아 날씨 계산식 (한 칸 = 8 에오르제아 시 = 실제 23분 20초)
  *   저장: 로그인 + field.sync 면 계정(/api/field · 본인 것만), 아니면 이 브라우저(localStorage)
- *   권한: field(입구) · field.eureka(에우레카 탭) · field.dd(딥던전 탭) · field.sync(계정 저장)
+ *   권한: field(입구) · field.eureka(에우레카 탭) · field.bz(보즈야 탭) · field.dd(딥던전 탭) · field.sync(계정 저장)
  */
 (() => {
   'use strict';
@@ -41,7 +42,7 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('field.sync') === 'w' && window.JamAuth.fieldGet;
-  const TABS = [['dd', '🏰', '딥던전', 0], ['eureka', '🌀', '에우레카', 0], ['bz', '⚔️', '보즈야 · 초승달', 1]];
+  const TABS = [['dd', '🏰', '딥던전', 0], ['eureka', '🌀', '에우레카', 0], ['bz', '⚔️', '보즈야', 0], ['cr', '🌙', '초승달', 1]];
   const EL = { 불: 'var(--e-fire)', 얼음: 'var(--e-ice)', 바람: 'var(--e-wind)', 땅: 'var(--e-earth)', 번개: 'var(--e-bolt)', 물: 'var(--e-water)' };
   const WX = { 맑음: '☀️', 쾌청: '☀️', 폭풍: '🌪️', 폭우: '🌧️', 비: '🌧️', 눈: '❄️', 눈보라: '🌨️', 안개: '🌫️', '요마의 안개': '🌫️', 번개: '⚡', 뇌우: '⛈️', 작열파: '🔥', 그림자바람: '🌬️' };
   let D = null, dP = null, host = null, root = null, S = null, saveT = 0, tickT = 0, popT = 0;
@@ -80,6 +81,7 @@
   function badge(err) {
     const b = root && root.querySelector('.jfd .sv'); if (!b) return;
     if (err) { b.className = 'pl sv bad'; b.textContent = err; return; }
+    if (S.tab === 'bz') { b.className = 'pl sv'; b.textContent = '💾 이 브라우저에만 저장'; return; } // 보즈야 체크는 이 브라우저에만
     if (sync()) { b.className = 'pl sv on'; b.textContent = '☁️ 계정에 저장'; }
     else { b.className = 'pl sv'; b.textContent = AU() && window.JamAuth.user ? '💾 이 브라우저에만 저장 (권한 없음)' : '💾 이 브라우저에만 저장'; }
   }
@@ -156,9 +158,10 @@
   function fixLabels() {
     if (!root) return;
     root.querySelectorAll('.jfd .map').forEach(m => {
+      if (S.tab === 'bz' && BZ) BZ.spread(m);
       const R = m.getBoundingClientRect(); if (!R.width) return;
       const box = e => { const r = e.getBoundingClientRect(); return [r.left - R.left, r.top - R.top, r.width, r.height]; };
-      const obs = [...m.querySelectorAll('.mk.ae,.mk.nm,.mk.tr,.mk.tl')].map(e => { const b = box(e); return [b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4]; });
+      const obs = [...m.querySelectorAll('.mk.ae,.mk.nm,.mk.tr,.mk.tl,.mk.bzbig')].map(e => { const b = box(e); return [b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4]; });
       const placed = [], ov = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       m.querySelectorAll('.mk.ar').forEach(e => {
         e.style.display = ''; e.style.transform = 'translate(-50%,-50%)'; const b = box(e), w = b[2], h = b[3];
@@ -233,10 +236,12 @@
   function placePop() {
     const p = root && root.querySelector('.jfd .pop'), mb = root && root.querySelector('.jfd .mbox'); if (!p || !mb) return;
     if (getComputedStyle(p).position !== 'absolute') { p.style.left = p.style.top = ''; return; }
-    const z = zone(), n = z.nms.find(x => x.fate === S.sel); if (!n || !n.x) { p.style.left = '14px'; p.style.top = '14px'; return; }
+    let px = p.dataset.px, py = p.dataset.py; // 보즈야: 말풍선에 자리(%)가 적혀 있음
+    if (S.tab !== 'bz') { const z = zone(), n = z.nms.find(x => x.fate === S.sel); if (n && n.x) { px = pct(n.x, z); py = pct(n.y, z); } }
+    if (px == null) { p.style.left = '14px'; p.style.top = '14px'; return; }
     const W = mb.clientWidth, Hh = mb.clientHeight, pw = p.offsetWidth, ph = p.offsetHeight;
     const mp = mb.querySelector('.map'), q = mp && window.JamPZ ? window.JamPZ.get(mp) : { k: 1, ox: 0, oy: 0 }; // 지도 확대 · 이동 (mapzoom.js)
-    const mx = (pct(n.x, z) / 100 * q.k - q.ox) * W, my = (pct(n.y, z) / 100 * q.k - q.oy) * W;
+    const mx = (px / 100 * q.k - q.ox) * W, my = (py / 100 * q.k - q.oy) * W;
     let L = mx + 26; if (L + pw > W - 10) L = mx - 26 - pw; L = Math.max(10, Math.min(W - pw - 10, L));
     const T = Math.max(10, Math.min(Hh - ph - 10, my - 40));
     p.style.left = (L + mb.offsetLeft) + 'px'; p.style.top = (T + mb.offsetTop) + 'px';
@@ -366,6 +371,18 @@
     if (!window.JamEuDeck) btn.textContent = '강의 여는 중…';
     deckJs().then(() => { btn.textContent = t0; window.JamEuDeck.open({ base: BASE, start, wx: { at: ms => wAt(z, ms), etH, etM, isNight }, go: () => { try { sessionStorage.setItem('jamkeon.quest.go', 'eureka'); } catch (e) {} if (window.JamHub) window.JamHub.go('quest'); } }); })
       .catch(e => { btn.textContent = '못 받았어요 · 다시 누르기'; console.warn(e); });
+  }
+  /* ---------- 보즈야 (field-bz.js) — 탭을 처음 열 때만 받아 옴 ---------- */
+  let BZ = null, bzP = null, bzE = '';
+  function bz(now) {
+    if (BZ) return BZ.html(now);
+    if (!bzP) {
+      bzE = '';
+      bzP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-bz.js?v=' + VER; s.onload = () => (window.JamFieldBz ? ok() : no()); s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
+        .then(() => { BZ = window.JamFieldBz; BZ.init({ S: () => S, root: () => root, save: () => save(), draw, wire: () => { wireMap(); placePop(); }, slide: () => { slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on'); }, patch, esc, pill, xy, pct, at, acc, stat, stPill, wAt, etH, etM, isNight, hm, can, P, BASE, VER, MAPURL }); draw(); })
+        .catch(() => { bzP = null; bzE = '보즈야 화면을 못 받았어요'; if (root && S.tab === 'bz') draw(); });
+    }
+    return `<div class="card"><div class="none">${bzE ? bzE + ' <button type="button" class="bt gh" data-ft="bz">다시 받기</button>' : '보즈야 화면 받는 중…'}</div></div>`;
   }
   /* ---------- 딥던전 ---------- */
   // 데이터: data/field/dd/<키>.json (common = 처음이라면 · potd/hoh/eo/pt = 던전별) · 고를 때 받음
@@ -511,15 +528,15 @@
       ${rwElse.length ? `<section class="card dds"><h3>🎁 그 밖의 보상</h3><div class="ddg">${rwElse.map(o => rwCard(o.r)).join('')}</div></section>` : ''}
       ${secs ? `<section class="card dds"><h3>📘 이 던전 기본 정보</h3>${secs}</section>` : ''}</div>`;
   }
-  function tabs() { return TABS.filter(t => t[0] === 'bz' || can('field.' + t[0])); }
+  function tabs() { return TABS.filter(t => t[0] === 'cr' || can('field.' + t[0])); }
   function draw() {
     if (!root) return;
     const T = tabs(); if (!T.some(t => t[0] === S.tab)) S.tab = (T.find(t => !t[3]) || T[0])[0];
     const now = Date.now();
-    const body = S.tab === 'eureka' ? eureka(now) : S.tab === 'dd' ? dd() : `<div class="card soon"><b>⚔️ 보즈야 · 초승달</b><p>정리는 준비 중이에요. 먼저 딥던전 · 에우레카부터 채워 두었어요.</p></div>`;
+    const body = S.tab === 'eureka' ? eureka(now) : S.tab === 'dd' ? dd() : S.tab === 'bz' ? bz(now) : `<div class="card soon"><b>🌙 초승달</b><p>정리는 준비 중이에요. 먼저 딥던전 · 에우레카 · 보즈야부터 채워 두었어요.</p></div>`;
     const y = host ? host.scrollTop : 0, wy = window.scrollY;
     const open = [...root.querySelectorAll('details.acc')].reduce((o, d) => (o[d.dataset.acc] = d.open, o), {});
-    root.innerHTML = `<div class="jfd"><div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카를 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
+    root.innerHTML = `<div class="jfd"><div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카 · 보즈야를 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
       <div class="tabs">${T.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-ft="${t[0]}">${t[1]} ${esc(t[2])}${t[3] ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
@@ -552,6 +569,7 @@
   }
   function patch(el, html) { const t = document.createElement(el.tagName); t.innerHTML = html; morph(el, t, true); }
   function tick() {
+    if (root && S.tab === 'bz' && BZ) { BZ.tick(Date.now()); return; }
     if (!root || !D || S.tab !== 'eureka') return;
     const z = zone(), now = Date.now();
     const st = root.querySelector('[data-r="strip"]'); if (st) patch(st, strip(z, now));
@@ -569,6 +587,7 @@
     const b = e.target.closest('button,[data-sel]'); if (!b || !root.contains(b)) return;
     const d = b.dataset;
     if (d.ft) { S.tab = d.ft; save(); draw(); return; }
+    if (S.tab === 'bz' && BZ && BZ.click(b, e)) return;
     if (d.dk) { S.dk = d.dk; save(); draw(); if (!b.closest('.zbar')) { const z = root.querySelector('.jfd .ddz'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     if (d.ddb != null) { S.db[S.tab === 'eureka' ? 'eo' : S.dk] = +d.ddb; save(); draw(); return; }
     if (d.ddre) { delete DDP[d.ddre]; draw(); return; }
@@ -587,6 +606,7 @@
   }
   function onInput(e) {
     const t = e.target; if (!t.classList || !t.classList.contains('srch')) return;
+    if (S.tab === 'bz' && BZ && BZ.input(t)) return;
     S.q = t.value; redrawPart();
   }
   function onResize() { clearTimeout(popT); popT = setTimeout(() => { fixLabels(); placePop(); }, 120); }
