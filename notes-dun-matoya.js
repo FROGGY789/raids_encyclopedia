@@ -14,6 +14,7 @@
   const B = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 12, c }, o);
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const CC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1: 0.5, r2: r, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o); // 바닥에 맞춰 자른 원
+  const RC = (xy, dir, w, r1, len, sq, k, gq) => CN(xy, dir, w, len, sq, k, gq, { r1 }); // 안쪽 r1 이 빈 부채꼴(고리 한 조각)
   const CN = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const BD = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o);
@@ -155,8 +156,8 @@
           { h: '암반 붕괴 = 보스 앞 270° 범위가 세 번 넓어짐 → 보스 뒤로 · 땅울음 = 전체 · 두 번째 진흙공 굴리기 = 진흙인간 분신이 막은 배수구는 피하기 · 낙석 = 쉐어', cast: '암반 붕괴',
             cap: '암반 붕괴 = 보스 앞 270°(뒤 90°만 빔) 범위가 안쪽부터 세 번에 걸쳐 바깥으로 넓어짐 → 보스 뒤로, 또는 이미 터진 안쪽으로 들어가기 · 땅울음 = 파티 전체 피해 · 뒤의 진흙공 굴리기에서는 진흙인간 분신이 배수구 몇 곳을 막음 → 막힌 배수구로 보내면 진흙공이 크게 되돌아와 아주 아픔 → 열린 배수구로 · 낙석 = 한 사람에게 쉐어 표식 → 모이기',
             d: [FIELD(), MMB(), ...DRZ(0, 0),
-              CN(C0, 270, 270, 33, 1, 'warn', 1), CN(C0, 270, 270, 33, 2, 'bad', 2), CN(C0, 270, 270, 64, 2, 'warn', 2), CN(C0, 270, 270, 64, 3, 'bad', 3),
-              CN(C0, 270, 270, 95, 3, 'warn', 3), CN(C0, 270, 270, 95, 4, 'bad', 4),
+              CN(C0, 270, 270, 33, 1, 'warn', 1), CN(C0, 270, 270, 33, 2, 'bad', 2), RC(C0, 270, 270, 33, 64, 2, 'warn', 2), RC(C0, 270, 270, 33, 64, 3, 'bad', 3),
+              RC(C0, 270, 270, 64, 95, 3, 'warn', 3), RC(C0, 270, 270, 64, 95, 4, 'bad', 4),
               ...MDX.map((xy, i) => B(NM(MD, i), xy, BC[MD], Object.assign({ r: 8, plain: 1, sq: 5, gq: 7, out: 'fade' }, i !== 1 ? { nl: 1 } : {}))),
               ...RN.map((r, i) => B(NM(MB, i), QX2[r], BC[MB], Object.assign({ r: 7, plain: 1, sq: 5, gq: 7, out: 'fade' }, i !== 2 ? { nl: 1 } : {}))),
               ZC(STK.D2, 16, 8, 'warn', 8, { on: 'D2', c: STACK }), ZC(STK.D2, 16, 9, 'bad', 9, { c: STACK })],

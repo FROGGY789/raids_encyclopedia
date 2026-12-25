@@ -20,11 +20,12 @@
   const DARK = { c: '#2a1a4a', a: 0.3 }, DEEP = { c: '#140828', a: 0.45 };
   const REDM = '#d24545', BLUE = '#3d8fe0', GREEN = '#40b060', GOLD = '#e0c040';
   const ARENA = { arena: 'rect', w: 100, h: 100, rail: false };
-  const XB = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 10, c }, o);
+  const XB = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 10, c }, b.startsWith(CP) ? { plain: 1 } : {}, o); // 분신: 다른 전투의 불 분신 모형이 붙지 않게
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const ON = (r, xy, rad, sq, k, gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq, fall: 0 }, o);
+  const SHR = (r, xy, rad, sq) => ON(r, xy, rad, sq, 'buf', sq, { c: '#ff9b2e' }); // 쉐어 = 주황
   const MK = (m, xy, o = {}) => Object.assign({ m, xy }, o);
   const TE = (a, b, pa, pb, c, sq, gq, o = {}) => Object.assign({ te: [a, b], teP: [pa, pb], c, sq, gq }, o);
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
@@ -36,19 +37,36 @@
   const RING = (d, ang) => Object.fromEntries(Object.entries(ang).map(([k, a]) => [k, PP(a, d)]));
   const ROT = (pos, deg) => Object.fromEntries(Object.entries(pos).map(([k, [x, y]]) => { const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return [k, [r1(x * c - y * s), r1(x * s + y * c)]]; }));
 
-  // 경기장 밖으로 넘치는 장판 자르기(공명편과 같은 방법)
-  const CUT = (PH, rect = [100, 100]) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 · 유닛 */
@@ -60,7 +78,7 @@
   // 보스 반쪽(가운데에서 dir 방향으로 180° · 70m)
   const HALF = (dir, sq, k, gq) => CQ([0, 0], dir, 180, 350, sq, k, gq);
   // 구석 웅덩이(그림자 잠행) · 그림자 외투 원(20m)
-  const POOL = (xy, i, sq, gq) => XB(NM(PO, i), xy, POC, Object.assign({ r: 6 }, sq ? { sq } : {}, gq ? { gq } : {}, i ? { nl: 1 } : {}));
+  const POOL = (xy, i, sq, gq) => Object.assign({ z: 'c', xy, r: 22, k: 'shade', c: POC, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {});
   const CLOAK = (xy, sq, k, gq) => ZC(xy, 100, sq, k, gq);
   const NE = [92, -92], SE = [92, 92], SW = [-92, 92], NW = [-92, -92];
 
@@ -80,9 +98,9 @@
   const BEHW = Object.fromEntries(Object.entries(BEHE).map(([k, [x, y]]) => [k, [-x, y]]));
 
   /* =========================== 일반 =========================== */
-  // 보이드의 문: 떨어지는 자리 셋(자리 · 크기는 예시)
-  const VGZ = [[-50, -50], [50, -50], [0, 60]];
-  const VG = { T1: [-50, -60], D1: [-60, -44], H1: [-40, -42], T2: [50, -60], D2: [60, -44], H2: [40, -42], D3: [-8, 60], D4: [8, 60] };
+  // 보이드의 문: 가운데에서 10m 고리 위 여덟 방향 가운데 셋(원 3m · 어느 방향인지는 예시)
+  const VGZ = [[-35, -35], [35, -35], [0, 50]];
+  const VG = { T1: [-34, -44], D1: [-44, -33], H1: [-30, -29], T2: [34, -44], D2: [44, -33], H2: [30, -29], D3: [-7, 50], D4: [7, 50] };
   const SEH = { T1: [24, 20], T2: [40, 10], D1: [30, 40], D2: [56, 30], H1: [40, 64], H2: [70, 56], D3: [16, 76], D4: [60, 80] };
   const CLK = { T1: 0, D1: 45, H1: 90, D2: 135, T2: 180, D3: 225, H2: 270, D4: 315 };
   const NEC = { T1: [11, -30], D3: [21, -25], T2: [28, -16], D4: [31, -7], H1: [13, -61], D1: [36, -51], D2: [52, -34], H2: [61, -11] };
@@ -261,9 +279,9 @@
             kp: ['오른쪽 = 보스 기준', '그림자 = 돌아선 뒤의 등'] },
 
           { h: '보이드의 문(떨어지는 자리 셋) · 보이드의 고동 · 그림자 기가 슬래시 둘', en: 'Voidgate · Void Pulse · Shadow Slash ×2', cast: '보이드의 문',
-            d: [ARENA, ...MARKS(), BOSS(), ...VGZ.map(p => ZC(p, 20, 1, 'safe', 2)),
+            d: [ARENA, ...MARKS(), BOSS(), ...VGZ.map(p => ZC(p, 15, 1, 'safe', 2)),
               SHD(90, 3, 3), HALF(0, 3, 'bad', 3), SHD(180, 4, 4, 1), HALF(270, 4, 'bad', 4)],
-            cap: '보이드의 문 = 바닥에 떨어지는 자리 셋 · 자리마다 두 명 이상(모자라면 약화 효과) → 보이드의 고동 = 전체 피해 · 이어서 그림자 기가 슬래시 둘이 바로 이어짐(예: 동쪽 그림자 → 오른쪽 = 북쪽 반 · 남쪽 그림자 → 왼쪽 = 서쪽 반) · 자리 수 · 크기는 예시',
+            cap: '보이드의 문 = 바닥에 떨어지는 자리 셋 · 자리마다 두 명 이상(모자라면 약화 효과) → 보이드의 고동 = 전체 피해 · 이어서 그림자 기가 슬래시 둘이 바로 이어짐(예: 동쪽 그림자 → 오른쪽 = 북쪽 반 · 남쪽 그림자 → 왼쪽 = 서쪽 반) · 자리 방향은 예시',
             start: NORTHH,
             steps: [
               '[보이드의 문] 바닥에 떨어지는 자리 셋 표시: 자리마다 두 명 이상씩 들어감(예: 북서 셋 · 북동 셋 · 남쪽 둘).',
@@ -283,7 +301,7 @@
 
           { h: '그림자의 울부짖음(넉백 · 짐승 모습으로)', en: 'Distant Scream', cast: '그림자의 울부짖음',
             d: [ARENA, ...MARKS(), BOSS(), ZC([0, 0], 80, 1, 'warn', 1)],
-            cap: '그림자의 울부짖음 = 보스가 네 발 모습으로 돌아가며 전체 피해 + 둘레에서 바깥으로 넉백 · 가장자리 가까이 있으면 떨어짐 → 보스 바로 곁에 모여 받음 · 넉백 거리는 예시',
+            cap: '그림자의 울부짖음 = 보스가 네 발 모습으로 돌아가며 전체 피해 + 둘레에서 바깥으로 넉백 12m · 가장자리 가까이 있으면 떨어짐 → 보스 바로 곁에 모여 받음',
             start: SEH,
             steps: [
               '[그림자의 울부짖음] 보스 둘레에 큰 원과 바깥으로 미는 표시: 모두 보스 바로 곁으로 모임.',
@@ -291,7 +309,7 @@
             ],
             seq: [
               { s: '보스 곁으로', cast: '그림자의 울부짖음', by: SK, mv: RING(30, CLK), tg: TGT(SK), face: 'T1' },
-              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 50, who: R8, arrow: true } }
+              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 60, who: R8, arrow: true } }
             ],
             seqMap: [1, 2],
             roles: [['', ''], ['', ''], ['광역 회복', ''], ['광역 회복', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -309,7 +327,7 @@
               ...R8.map(r => ZC(CL[r], 30, 3, 'warn', 3)), ...R8.map(r => ZC(CL[r], 30, 4, 'bad', 4)),
               CQ([-70, 0], 90, 180, 300, 4, 'warn', 4), CQ([-70, 0], 90, 180, 300, 5, 'bad', 5)],
             cap: '둘째 그림자 생성에는 그림자 분출(모두의 발밑 원 6m)이 겹침 · 발밑 원을 두고 나오며 줄 달렸던 분신(이번에는 서쪽)의 등 뒤로 · 분신 · 원 자리는 예시',
-            start: RING(72, CLK),
+            start: RING(90, CLK),
             steps: [
               '[그림자 생성] 분신 셋 · 하나(예: 남쪽)에만 줄: 줄 달린 분신을 기억하고 보스 동쪽 곁으로 모임.',
               '[그림자 무사] 분신들이 시계 방향으로 뛰어 자리를 옮김: 줄 달렸던 분신(이번에는 서쪽)을 따라감.',
@@ -398,7 +416,7 @@
       ['공개 타임라인 · 트리거(cactbot) · e10n', CB('e10n.txt'), '기술 번호 · 시간 순서 · 되풀이 순서']
     ],
     VID: [],
-    audit: '재생편 2층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편 2」(ContentFinderCondition 747) · 그림자의 왕(BNpcName 9769) · 전방 내파(56B4) · 전방 그림자 내파(56B5 · 56B6) · 후방 내파(56B7) · 후방 그림자 내파(56B8) · 부채꼴 70m · 암영 신성(56E5 · 56E7) · 그림자 생성(56D6) · 그림자 무사(56E2) · 고뇌의 가시(5743 · 56D9 부채꼴 70m · 5B26 부채꼴 60m) · 그림자 잠행(56DA) · 그림자 외투(5B11 원 20m · 56DB · 56DC) · 그림자의 왕권(56C7 원 16m) · 그림자 타격(5BAB · 56D4) · 그림자 참격(5B0B · 56D5 직선 50m × 8m) · 우측 기가 슬래시(56AE) · 좌측 기가 슬래시(56B1) · 우측 그림자 기가 슬래시(56AF · 56B0) · 좌측 그림자 기가 슬래시(56B2 · 56B3) · 부채꼴 70m · 보이드의 문(56DD) · 보이드의 고동(56DE 원 100m) · 그림자의 울부짖음(56C6 원 80m) · 그림자 분출(56DF · 56E0 · 56E1 원 6m) · 상태 베기속성 저항 감소. 순서 · 시간은 cactbot e10n 타임라인, 대처(그림자에 등을 돌림 · 분신 셋 중 줄 달린 것 · 시계 방향으로 뜀 · 웅덩이 둘이 각자 4분의 1 · 떨어지는 자리 셋에 두 명 이상)는 영문 위키. 경기장 40m × 40m는 영웅 위키(같은 경기장으로 봄). 그림자 내파 · 기가 슬래시 반쪽 180°도 영웅 위키 설명. 모르는 것: 분신이 뛰는 횟수 · 거리(그림은 한 번 90°) · 분신 자리(그림은 가운데에서 14m), 고뇌의 가시 부채꼴 각도(위키 영웅의 180°를 씀) · 5B26(60m)을 누가 쓰는지(그림에 넣지 않음), 웅덩이 자리(그림은 구석) · 외투 원 크기(게임 데이터 20m · 위키 영웅 15y), 그림자의 왕권 크기(게임 데이터 16m · 위키 영웅 15y), 보이드의 문 자리 · 크기 · 모자랄 때 붙는 약화 효과 이름, 울부짖음 넉백 거리(그림 10m), 그림자 꼬리가 생기는 거리, 분출 원 자리. 「분신」「그림자」「그림자 웅덩이」는 공식 이름을 찾지 못해 설명으로 붙인 이름(분신의 몹 이름 · 그림자 꼬리 유닛 이름은 게임 데이터에서 못 찾음). 영상 · 한섭 공략 글은 못 봄.'
+    audit: '재생편 2층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편 2」(ContentFinderCondition 747) · 그림자의 왕(BNpcName 9769) · 전방 내파(56B4) · 전방 그림자 내파(56B5 · 56B6) · 후방 내파(56B7) · 후방 그림자 내파(56B8) · 부채꼴 70m · 암영 신성(56E5 · 56E7) · 그림자 생성(56D6) · 그림자 무사(56E2) · 고뇌의 가시(5743 · 56D9 부채꼴 70m · 5B26 부채꼴 60m) · 그림자 잠행(56DA) · 그림자 외투(5B11 원 20m · 56DB · 56DC) · 그림자의 왕권(56C7 원 16m) · 그림자 타격(5BAB · 56D4) · 그림자 참격(5B0B · 56D5 직선 50m × 8m) · 우측 기가 슬래시(56AE) · 좌측 기가 슬래시(56B1) · 우측 그림자 기가 슬래시(56AF · 56B0) · 좌측 그림자 기가 슬래시(56B2 · 56B3) · 부채꼴 70m · 보이드의 문(56DD) · 보이드의 고동(56DE 원 100m) · 그림자의 울부짖음(56C6 원 80m) · 그림자 분출(56DF · 56E0 · 56E1 원 6m) · 상태 베기속성 저항 감소. 순서 · 시간은 cactbot e10n 타임라인, 대처(그림자에 등을 돌림 · 분신 셋 중 줄 달린 것 · 시계 방향으로 뜀 · 웅덩이 둘이 각자 4분의 1 · 떨어지는 자리 셋에 두 명 이상)는 영문 위키. 경기장 40m × 40m는 영웅 위키(같은 경기장으로 봄). 그림자 내파 · 기가 슬래시 반쪽 180°도 영웅 위키 설명. 모르는 것: 분신이 뛰는 횟수 · 거리(그림은 한 번 90°) · 분신 자리(그림은 가운데에서 14m), 고뇌의 가시 부채꼴 각도(위키 영웅의 180°를 씀) · 5B26(60m)을 누가 쓰는지(그림에 넣지 않음), 웅덩이 자리(그림은 구석) · 외투 원 크기(게임 데이터 20m · 위키 영웅 15y), 그림자의 왕권 크기(게임 데이터 16m · 위키 영웅 15y), 보이드의 문 방향(그림은 가운데에서 10m 고리 · 원 3m) · 모자랄 때 붙는 약화 효과 이름, 그림자 꼬리가 생기는 거리, 분출 원 자리. 「분신」「그림자」「그림자 웅덩이」는 공식 이름을 찾지 못해 설명으로 붙인 이름(분신의 몹 이름 · 그림자 꼬리 유닛 이름은 게임 데이터에서 못 찾음). 영상 · 한섭 공략 글은 못 봄.'
   });
   /* =========================== 영웅 =========================== */
   // 시계 자리(지원 = 네 방향 · 딜러 = 사이 방향) · 3인 무리 = H1 · D1 · D3 / H2 · D2 · D4 · 탱커 둘은 따로(보라 구슬)
@@ -423,6 +441,7 @@
   const ORBP = { [FS]: PP(45, 50), [NM(FS, 1)]: PP(225, 50), [FL]: PP(315, 50), [NM(FL, 1)]: PP(135, 50) };
   const LANE = { T1: [45, 26], T2: [225, 26], H1: [315, 26], D1: [309, 22], D3: [321, 30], H2: [135, 26], D2: [129, 22], D4: [141, 30] };
   const LANE0 = Object.fromEntries(Object.entries(LANE).map(([k, [a, d]]) => [k, PP(a, d)]));
+  const LANE1 = Object.fromEntries(Object.entries(LANE).map(([k, [a, d]]) => [k, PP(a, d + 80)])); // 넉백 16m 뒤
   const ORBS = (sq, gq) => Object.entries(ORBP).map(([n, p], i) => XB(n, p, n.startsWith(FS) ? FSC : FLC, Object.assign({ r: 6, sq, gq, out: 'fade' }, i % 2 ? {} : { nl: 1 }))); // 이름표는 남쪽 구슬 둘에만(북쪽은 보스 이름표와 겹침)
   // 그림자 생성(영웅): 네 방향 분신 넷 · 진짜 = 북쪽 → 다섯째에 동쪽 · 구슬은 동쪽 반에 한 줄(예시)
   const ORBE = { [FS]: [44, -80], [FL]: [44, -30], [NM(FL, 1)]: [44, 30], [NM(FS, 1)]: [44, 80] };
@@ -581,7 +600,7 @@
 
           { h: '이중 시전 · 황폐화 맹공(3연속 쉐어) · 황폐화 폭발(숫자 1 · 2 · 3)', en: 'Dualspell · Blighting Blitz · Blighting Burst', cast: '이중 시전',
             d: [ARENA, ...MARKS(), BOSS(), ...HEROES(CLOCK(88), 1),
-              ON('H1', STK.H1, 30, 2, 'bad', 2), ON('H1', STK.H1, 30, 3, 'bad', 3), ON('H1', STK.H1, 30, 4, 'bad', 4),
+              SHR('H1', STK.H1, 30, 2), SHR('H1', STK.H1, 30, 3), SHR('H1', STK.H1, 30, 4),
               ZC(CLOCK(88).D1, 30, 2, 'bad', 2), ZC(CLOCK(88).D2, 30, 2, 'bad', 2), ZC(CLOCK(88).T2, 30, 3, 'bad', 3), ZC(CLOCK(88).H2, 30, 3, 'bad', 3), ZC(CLOCK(88).D3, 30, 4, 'bad', 4), ZC(CLOCK(88).D4, 30, 4, 'bad', 4)],
             cap: '이중 시전 = 힐러 하나(예: H1)에게 3연속 쉐어(황폐화 맹공) + 영웅의 그림자 여섯에 숫자 1 · 2 · 3(둘씩 · 황폐화 폭발 6m) · 두 기술이 3초마다 함께 터지고 매번 받는 마법 피해량 증가(2초) → 자기 그림자 숫자 차례에만 쉐어 밖으로 · 숫자가 없으면 세 번 다 함께 · 숫자 배정은 예시(D1 · D2 = 1 · T2 · H2 = 2 · D3 · D4 = 3)',
             start: CLOCK(40),
@@ -657,8 +676,8 @@
         cards: [
           { h: '그림자의 울부짖음(넉백) · 그림자 구슬 · 그림자 불씨(보라) · 그림자 불꽃(주황)', en: 'Distant Scream · Umbral Orbs · Shadefire · Flameshadow', cast: '그림자의 울부짖음',
             d: [ARENA, ...MARKS(), BOSS(), ZC([0, 0], 80, 1, 'warn', 1), ...ORBS(3, 4),
-              ON('T1', PP(45, 88), 30, 4, 'bad', 4), ON('T2', PP(225, 88), 30, 4, 'bad', 4), ON('H1', PP(315, 88), 30, 4, 'bad', 4), ON('H2', PP(135, 88), 30, 4, 'bad', 4)],
-            cap: '그림자의 울부짖음 = 네 발 모습으로 돌아가며 둘레에서 바깥으로 넉백(약 15m) → 보스 곁으로 달려가 받음(넉백 방지도 됨) · 그림자 구슬 = 보라 둘(그림자 불씨 · 원 탱버) + 주황 무리 둘(그림자 불꽃 · 3인 쉐어 · 둘 이하면 주는 피해량 감소) · 가장 가까운 사람에게 날아감 · 구슬 자리는 예시',
+              ON('T1', LANE1.T1, 30, 4, 'bad', 4), ON('T2', LANE1.T2, 30, 4, 'bad', 4), SHR('H1', LANE1.H1, 30, 4), SHR('H2', LANE1.H2, 30, 4)],
+            cap: '그림자의 울부짖음 = 네 발 모습으로 돌아가며 둘레에서 바깥으로 넉백 16m → 보스 곁으로 달려가 받음(넉백 방지도 됨) · 그림자 구슬 = 보라 둘(그림자 불씨 · 원 탱버) + 주황 무리 둘(그림자 불꽃 · 3인 쉐어 · 둘 이하면 주는 피해량 감소) · 가장 가까운 사람에게 날아감 · 구슬 자리는 예시',
             start: Object.assign({}, MID, DSERV),
             steps: [
               '[그림자의 울부짖음] 보스가 칼을 거두고 둘레에 큰 원과 바깥으로 미는 표시: 자기 구슬이 나올 쪽(탱커 북동 · 남서 · 1무리 북서 · 2무리 남동)으로 보스 곁에 섬.',
@@ -668,7 +687,7 @@
             ],
             seq: [
               { s: '보스 곁 · 자기 쪽', cast: '그림자의 울부짖음', by: SK, mv: LANE0, tg: TGT(SK), face: 'T2' },
-              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 62, who: R8, arrow: true } },
+              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 80, who: R8, arrow: true } },
               { s: '구슬 넷', cast: '그림자 구슬', by: SK },
               { s: '날아와 터짐', cast: '그림자 불씨', by: FS }
             ],
@@ -683,9 +702,9 @@
               XB(SH, [0, -86], SHC, { r: 6, sq: 1, gq: 1, out: 'fade' }),
               ...Object.entries(ORBE).map(([n, p], i) => XB(n, p, n.startsWith(FS) ? FSC : FLC, Object.assign({ r: 6, sq: 3, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))),
               CQ([70, 0], 270, 180, 300, 4, 'warn', 4), CQ([70, 0], 270, 180, 300, 5, 'bad', 5),
-              ON('T1', BEH4.T1, 30, 5, 'bad', 5), ON('T2', BEH4.T2, 30, 5, 'bad', 5), ON('H1', BEH4.H1, 30, 5, 'bad', 5), ON('H2', BEH4.H2, 30, 5, 'bad', 5)],
+              ON('T1', BEH4.T1, 30, 5, 'bad', 5), ON('T2', BEH4.T2, 30, 5, 'bad', 5), SHR('H1', BEH4.H1, 30, 5), SHR('H2', BEH4.H2, 30, 5)],
             cap: '그림자 생성 = 네 방향에 분신 넷 · 하나(예: 북쪽)에만 그림자 꼬리 → 같은 방향으로 네 번 뛰어 제자리 → 다섯째는 시계 · 반시계 한 칸 → 진짜 분신이 가운데 쪽으로 앞 반(고뇌의 가시) · 동시에 그림자 구슬 → 진짜 분신 등 뒤에서 자기 구슬과 일직선으로 흩어짐 · 방향 · 구슬 자리는 예시',
-            start: Object.fromEntries(Object.entries(LANE).map(([k, [a]]) => [k, PP(a, 88)])),
+            start: LANE1,
             steps: [
               '[그림자 생성] 네 방향에 분신 넷 · 북쪽 분신에만 그림자 꼬리(예시): 진짜 분신을 기억하고 보스 곁으로.',
               '[그림자 무사] 같은 방향으로 네 번 뛰어 제자리 → 다섯째에 시계 방향 한 칸: 진짜 분신은 동쪽.',
@@ -759,7 +778,7 @@
         wake: '앞에서 나온 기술에 탑 · 늪 · 사슬이 더해짐. 탑은 두 명씩(모자라면 모두에게 파멸의 각인 3), 늪은 가장자리에 두고 밟지 않음.',
         cards: [
           { h: '그림자의 왕권 · 그림자 타격 · 교대 · 그림자 촉발(쉐어)', en: 'Throne of Shadow · Umbra Smash · Darkness Unleashed', cast: '그림자의 왕권',
-            d: [ARENA, ...MARKS(), BOSS(), ZC([0, 0], 80, 2, 'bad', 2), ON('T1', STK8.T2, 40, 5, 'bad', 5)],
+            d: [ARENA, ...MARKS(), BOSS(), ZC([0, 0], 80, 2, 'bad', 2), SHR('T1', STK8.T2, 40, 5)],
             cap: '3페이즈 시작 = 그림자의 왕권(바로 멀리) → 그림자 타격(4연속 · 교대) → 이번에는 그림자 촉발(예시) = 새 탱커에게 쉐어(8m) → 모두 함께 맞음 · 적개심은 앞 교대를 이어 T2 → T1 예시',
             start: HALFP(180),
             steps: [
@@ -809,7 +828,7 @@
 
           { h: '그림자 늪(가장자리에 두기) · 그림자 구슬 + 그림자의 울부짖음', en: 'Pitch Bog · Umbral Orbs · Distant Scream', cast: '그림자 늪',
             d: [ARENA, ...MARKS(), BOSS(), ...R8.map(r => ON(r, BOGP[r], 30, 1, 'warn', 1)), ...BOGS(2), ...ORBS(3, 5), ZC([0, 0], 80, 3, 'warn', 3),
-              ON('T1', PP(45, 88), 30, 5, 'bad', 5), ON('T2', PP(225, 88), 30, 5, 'bad', 5), ON('H1', PP(315, 88), 30, 5, 'bad', 5), ON('H2', PP(135, 88), 30, 5, 'bad', 5)],
+              ON('T1', LANE1.T1, 30, 5, 'bad', 5), ON('T2', LANE1.T2, 30, 5, 'bad', 5), SHR('H1', LANE1.H1, 30, 5), SHR('H2', LANE1.H2, 30, 5)],
             cap: '그림자 늪 = 모두에게 원(6m) → 터진 자리에 늪이 남음 · 늪에 들어가면 가운데로 빨려 들어가 그림자 대역(영웅의 그림자)이 생김 → 가장자리에 놓음 · 이어서 그림자 구슬 + 그림자의 울부짖음 → 늪 사이 방향으로 넉백을 받아 자기 구슬 쪽으로 · 늪 자리는 예시',
             start: CLOCK(30),
             steps: [
@@ -823,7 +842,7 @@
               { s: '원 표식', cast: '그림자 늪', by: SK, mv: BOGP, tg: TGT(SK), face: 'T1' },
               { s: '늪', cast: '그림자 늪', by: SK, mv: CLOCK(30) },
               { s: '구슬 · 자기 쪽', cast: '그림자 구슬', by: SK, mv: LANE0 },
-              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 62, who: R8, arrow: true } },
+              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 80, who: R8, arrow: true } },
               { s: '구슬 터짐', cast: '그림자 불씨', by: FS }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -837,9 +856,9 @@
               CLOAK(NE, 2, 'warn', 2), CLOAK(SW, 2, 'warn', 2), CLOAK(NE, 3, 'bad', 3), CLOAK(SW, 3, 'bad', 3),
               CLOAK(NW, 4, 'warn', 4), CLOAK(SE, 4, 'warn', 4), CLOAK(NW, 5, 'bad', 5), CLOAK(SE, 5, 'bad', 5),
               XB(FS, [0, -94], FSC, { r: 6, sq: 4, gq: 5, out: 'fade' }), XB(NM(FS, 1), [0, 94], FSC, { r: 6, sq: 4, gq: 5, out: 'fade', nl: 1 }), XB(FL, [94, -40], FLC, { r: 6, sq: 4, gq: 5, out: 'fade' }), XB(NM(FL, 1), [-94, 40], FLC, { r: 6, sq: 4, gq: 5, out: 'fade', nl: 1 }),
-              ON('T1', AP2.T1, 30, 5, 'bad', 5), ON('T2', AP2.T2, 30, 5, 'bad', 5), ON('H1', AP2.H1, 30, 5, 'bad', 5), ON('H2', AP2.H2, 30, 5, 'bad', 5)],
+              ON('T1', AP2.T1, 30, 5, 'bad', 5), ON('T2', AP2.T2, 30, 5, 'bad', 5), SHR('H1', AP2.H1, 30, 5), SHR('H2', AP2.H2, 30, 5)],
             cap: '이별의 사슬 = 지원마다 딜러 하나와 파란 줄 · 둘이 가까우면 줄이 터져 큰 피해 + 주는 피해량 감소 → 탱커 하나 · 힐러 하나는 북쪽, 둘은 남쪽 · 딜러는 줄 상대 반대쪽 · 그림자 잠행(첫째에 사슬이 끝남) → 둘째를 90° 돌아 피함 · 바로 그림자 구슬: 이번에는 무리를 따지지 않고 가장 가까운 구슬 · 줄 상대 · 방향은 예시',
-            start: LANE0,
+            start: LANE1,
             steps: [
               '[이별의 사슬] 지원 ↔ 딜러 파란 줄(예: T1 ↔ D3 · H1 ↔ D4 · T2 ↔ D1 · H2 ↔ D2): T1 · H1 · D1 · D2는 북쪽, T2 · H2 · D3 · D4는 남쪽으로.',
               '[그림자 잠행] 네 구석에 웅덩이 · 곧은 덩굴 북동 · 남서(예시): 북쪽 무리는 북서, 남쪽 무리는 남동에서 기다림.',
@@ -927,7 +946,7 @@
 
           { h: '그림자 타격 · 그림자 구슬 + 울부짖음 · 암영 신성 셋 · 멸망의 궤도(전멸)', en: 'Umbra Smash · Umbral Orbs · Distant Scream · Deepshadow Nova ×3 · Doom Arc', cast: '그림자 타격',
             d: [ARENA, ...MARKS(), BOSS(), BQ([0, -14], [0, -300], 40, 3, 'bad', 3), ...ORBS(4, 6), ZC([0, 0], 80, 4, 'warn', 4),
-              ON('T1', PP(45, 88), 30, 6, 'bad', 6), ON('T2', PP(225, 88), 30, 6, 'bad', 6), ON('H1', PP(315, 88), 30, 6, 'bad', 6), ON('H2', PP(135, 88), 30, 6, 'bad', 6)],
+              ON('T1', LANE1.T1, 30, 6, 'bad', 6), ON('T2', LANE1.T2, 30, 6, 'bad', 6), SHR('H1', LANE1.H1, 30, 6), SHR('H2', LANE1.H2, 30, 6)],
             cap: '마지막 = 그림자 타격(교대 · 참격 또는 촉발) → 그림자 구슬 + 그림자의 울부짖음(늪 없이 앞과 같음) → 암영 신성 셋 → 멸망의 궤도(10초 시전 · 전멸) · 적개심 · 참격 여부는 예시',
             start: PAIRT,
             steps: [
@@ -944,7 +963,7 @@
               { s: 'T2 도발', aggro: 'T2', mv: SWAP, mk: [], face: 'T2' },
               { s: '직선 탱버', cast: '그림자 참격', by: SK, face: 'T2' },
               { s: '구슬 · 자기 쪽', cast: '그림자 구슬', by: SK, mv: LANE0 },
-              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 62, who: R8, arrow: true } },
+              { s: '넉백', cast: '그림자의 울부짖음', by: SK, tint: DARK, kb: { from: [0, 0], d: 80, who: R8, arrow: true } },
               { s: '구슬 터짐', cast: '그림자 불씨', by: FS },
               { s: '신성 셋 · 전멸기', cast: '멸망의 궤도', by: SK, tint: DEEP }
             ],
@@ -976,6 +995,6 @@
       ['공개 타임라인 · 트리거(cactbot) · e10s', CB('e10s.txt'), '기술 번호 · 시간 순서']
     ],
     VID: [],
-    audit: '재생편(영웅) 2층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편(영웅) 2」(ContentFinderCondition 748) · 그림자의 왕(9769) · 그림자 불꽃(9770) · 그림자 불씨(9771) · 영웅의 그림자(9772) · 암영 신성(573E · 573F · 5740) · 내파(56EE~56F3 · 56FC~5703 · 5B2E · 5B2F 부채꼴 70m) · 기가 슬래시(56E8~56ED · 56F4~56FB · 5B2C · 5B2D 부채꼴 70m) · 그림자의 왕권(5717 원 16m) · 그림자 타격(5BAA · 5724) · 그림자 참격(5B0C · 5725 직선 50m × 8m) · 그림자 촉발(5B0E · 5726 원 8m) · 그림자 가르기(5718 · 5719 부채꼴 100m) · 이중 시전(573A) · 황폐화 맹공(573B) · 황폐화 폭발(573C · 573D 원 6m) · 그림자의 왕명(5720) · 침묵의 낫(5BBF · 571A 부채꼴 8m) · 그림자 하인(5704 · 5705) · 그림자의 울부짖음(5716 원 80m) · 그림자 구슬(5730 · 5731) · 그림자 불씨(5732 원 6m) · 그림자 불꽃(5733 원 6m) · 그림자 생성(5727) · 그림자 무사(5739) · 고뇌의 가시(572A 부채꼴 70m · 5B27 부채꼴 60m) · 그림자 잠행(572B) · 그림자 외투(5B13 · 5B14 원 20m · 572C · 572D) · 보이드의 문(5734) · 보이드의 고동(5735) · 그림자 늪(5721 · 5722 원 6m) · 훔친 그림자(5723) · 이별의 사슬(5BAC) · 속박의 사슬(572E) · 그림자 사슬 폭발(572F) · 확대된 보이드의 문(5BCF) · 그림자 분출(5736 · 5737 · 5738 원 6m) · 멸망의 궤도(5741 · 5742) · 상태 그림자 하인(2419~2422) · 그림자 대역(2423) · 이별의 사슬(2424) · 속박의 사슬(2425) · 파멸의 각인 3(2530) · 고통 · 주는 피해량 감소 · 베기속성 저항 감소 · 받는 마법 피해량 증가. 순서 · 시간은 cactbot e10s 타임라인, 경기장 40m × 40m · 대처 · 30° · 180° · 넉백 약 15y · 다섯 번 뜀 · 덩굴 넷 · 탑 4 / 8 + 4 · 늪 밟기 · 3인 무리는 영문 위키. 위키와 게임 데이터가 다른 값은 게임 데이터를 따름: 그림자의 왕권 16m(위키 15y) · 그림자 외투 20m(위키 15y) · 그림자 분출 6m(위키 약 5y). 모르는 것: 그림자 꼬리 방향 · 손 · 머리 / 꼬리(무작위 · 그림은 예시), 분신 자리(그림은 가운데에서 14m), 구슬 자리(그림은 예시), 늪 자리(파티가 정함 · 그림은 네 변 양쪽), 탑 자리 · 크기(그림 3.2m), 그림자의 왕명에서 그림자가 옮겨 오는 거리 · 침묵의 낫 각도(그림 90°), 그림자 하인 그림자 방향 · 대상(무작위), 숫자 배정(무작위), 이별 · 속박의 사슬 짝(무작위), 덩굴 모양(그림은 꺾인 띠로 대신), 넉백 거리(그림 13m). 「분신」「그림자 꼬리」「그림자 웅덩이」는 공식 이름을 찾지 못해 설명으로 붙인 이름. 시계 자리 · 3인 무리 배정은 예시. 영상 · 한섭 공략 글은 못 봄.'
+    audit: '재생편(영웅) 2층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편(영웅) 2」(ContentFinderCondition 748) · 그림자의 왕(9769) · 그림자 불꽃(9770) · 그림자 불씨(9771) · 영웅의 그림자(9772) · 암영 신성(573E · 573F · 5740) · 내파(56EE~56F3 · 56FC~5703 · 5B2E · 5B2F 부채꼴 70m) · 기가 슬래시(56E8~56ED · 56F4~56FB · 5B2C · 5B2D 부채꼴 70m) · 그림자의 왕권(5717 원 16m) · 그림자 타격(5BAA · 5724) · 그림자 참격(5B0C · 5725 직선 50m × 8m) · 그림자 촉발(5B0E · 5726 원 8m) · 그림자 가르기(5718 · 5719 부채꼴 100m) · 이중 시전(573A) · 황폐화 맹공(573B) · 황폐화 폭발(573C · 573D 원 6m) · 그림자의 왕명(5720) · 침묵의 낫(5BBF · 571A 부채꼴 8m) · 그림자 하인(5704 · 5705) · 그림자의 울부짖음(5716 원 80m) · 그림자 구슬(5730 · 5731) · 그림자 불씨(5732 원 6m) · 그림자 불꽃(5733 원 6m) · 그림자 생성(5727) · 그림자 무사(5739) · 고뇌의 가시(572A 부채꼴 70m · 5B27 부채꼴 60m) · 그림자 잠행(572B) · 그림자 외투(5B13 · 5B14 원 20m · 572C · 572D) · 보이드의 문(5734) · 보이드의 고동(5735) · 그림자 늪(5721 · 5722 원 6m) · 훔친 그림자(5723) · 이별의 사슬(5BAC) · 속박의 사슬(572E) · 그림자 사슬 폭발(572F) · 확대된 보이드의 문(5BCF) · 그림자 분출(5736 · 5737 · 5738 원 6m) · 멸망의 궤도(5741 · 5742) · 상태 그림자 하인(2419~2422) · 그림자 대역(2423) · 이별의 사슬(2424) · 속박의 사슬(2425) · 파멸의 각인 3(2530) · 고통 · 주는 피해량 감소 · 베기속성 저항 감소 · 받는 마법 피해량 증가. 순서 · 시간은 cactbot e10s 타임라인, 경기장 40m × 40m · 대처 · 30° · 180° · 넉백 약 15y · 다섯 번 뜀 · 덩굴 넷 · 탑 4 / 8 + 4 · 늪 밟기 · 3인 무리는 영문 위키. 위키와 게임 데이터가 다른 값은 게임 데이터를 따름: 그림자의 왕권 16m(위키 15y) · 그림자 외투 20m(위키 15y) · 그림자 분출 6m(위키 약 5y). 모르는 것: 그림자 꼬리 방향 · 손 · 머리 / 꼬리(무작위 · 그림은 예시), 분신 자리(그림은 가운데에서 14m), 구슬 자리(그림은 예시), 늪 자리(파티가 정함 · 그림은 네 변 양쪽), 탑 자리 · 크기(그림 3.2m), 그림자의 왕명에서 그림자가 옮겨 오는 거리 · 침묵의 낫 각도(그림 90°), 그림자 하인 그림자 방향 · 대상(무작위), 숫자 배정(무작위), 이별 · 속박의 사슬 짝(무작위), 덩굴 모양(그림은 꺾인 띠로 대신). 「분신」「그림자 꼬리」「그림자 웅덩이」는 공식 이름을 찾지 못해 설명으로 붙인 이름. 시계 자리 · 3인 무리 배정은 예시. 영상 · 한섭 공략 글은 못 봄.'
   });
 })();
