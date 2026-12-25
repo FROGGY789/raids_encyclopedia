@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """수첩 → 매크로 자료 만들기 (한섭 게임 데이터 CSV → data/macro/*.json · assets/macro/*.webp)
   python3 -I tools/macro/build.py <CSV 폴더> [아이콘 받아 둘 폴더]
+  직업별 매크로 글은 손으로 고치는 jobs.json (검사 · 그림은 check.py)
   CSV: Action CraftAction ClassJob Emote TextCommand Recipe RecipeLevelTable Item (첫 줄 key · 둘째 줄 이름 · 셋째 줄 형식)
   base.json  직업별로 쓰는 기술 번호 · 기술 이름/그림 · 감정 표현 명령어 · 제작 기술 이름/그림/배우는 레벨
   r-N.json   제작 종류 N(0 목수 … 7 요리사)의 레시피 { L: 난이도 칸 번호 → [레벨, 별, 작업량, 품질, 작업 나눗수, 품질 나눗수, 작업 보정, 품질 보정, 내구도], R: [[번호, 이름, 그림, 난이도 칸, 작업량%, 품질%, 내구도%, 표시, 필요 작업 숙련도, 필요 가공 숙련도]] }

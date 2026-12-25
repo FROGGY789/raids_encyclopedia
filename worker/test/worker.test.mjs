@@ -340,6 +340,7 @@ let MT = li.j.token;
   const x = await call('PUT', '/api/macro', { b: [{}, {}], s: 0 }, OT), g = (await call('GET', '/api/macro', null, OT)).j; ok(x.j.x === 1 && x.j.b[0][0].t === '레이즈' && g.b[0][99].c.sq[1] === 'gw', '매크로 책: 다른 기기가 먼저 저장했으면 안 덮고 돌려줌');
   const bad = [{ 100: C }, { a: C }, { 0: { ...C, z: 1 } }, { 0: { ...C, k: 'A<b' } }, { 0: { ...C, v: { tx: 'a'.repeat(200) } } }, { 0: { ...K, c: { ...K.c, sq: ['<x>'] } } }, { 0: { ...C, v: undefined } }, { 0: { ...K, v: {} } }]; let n4 = 0; for (const b of bad) if ((await call('PUT', '/api/macro', { b: [b, {}], s: g.t }, OT)).s === 400) n4++; ok(n4 === bad.length, '매크로 책: 이상한 모양은 거절');
   ok(!('mb' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/macro')).s === 401, '매크로 책: 내 정보에 안 실림 · 로그인해야 받음');
+  { const O = { t: '중재', i: 2512, k: 'own', j: 'PLD', n: 0, m: 1, v: { id: 'PLD/interv', w: '지면조준끄기' } }, A = { t: '장비세트', i: 2, k: 'own', j: 'ALL', n: 0, m: 1, v: { id: 'all/gear', e0: '7' } }, w = await call('PUT', '/api/macro', { b: [{ 0: C, 1: O }, { 5: A }], s: g.t }, OT); ok(w.s === 200, '매크로 책: 직업별 매크로 칸(own)도 저장'); g.t = w.j.t; }
   await call('PUT', '/api/macro', { b: [{}, {}], s: g.t }, OT); }
 
 // 수첩 체크 (제작수첩 · 수집 도감 · 카드첩): 바뀐 번호만 보냄 · 합쳐서 돌려줌
