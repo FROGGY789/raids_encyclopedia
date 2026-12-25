@@ -45,10 +45,37 @@
   const NUM = (N, only) => { const e = Object.entries(N).filter(([, n]) => !only || only.includes(n)); return { mk: Object.fromEntries(e), mkc: Object.fromEntries(e.map(([r, n]) => [r, n % 2 ? RED : BLU])) }; };
   const KBT = (from, to, who) => ({ who: [who], dir: ANG(from, to), d: r1(Math.hypot(to[0] - from[0], to[1] - from[1])), wall: false, arrow: true });
   const LM = o => ({ mk: Object.fromEntries(Object.entries(o).map(([r, v]) => [r, v[0]])), mkc: Object.fromEntries(Object.entries(o).map(([r, v]) => [r, v[1]])) });   // 머리 위 글자 + 색
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
-      if (Math.hypot(o.xy[0], o.xy[1]) + o.r - 100 <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const C0 = [0, 0];
   const MARKS = [{ m: 'A', xy: [0, -92] }, { m: 'B', xy: [92, 0] }, { m: 'C', xy: [0, 92] }, { m: 'D', xy: [-92, 0] }, { m: '1', xy: [0, 33] }, { m: '2', xy: [73, 0] }];
   const DOTS = [[0, 0], P(45, 94), P(135, 94), P(225, 94), P(315, 94)].map(p => ZC(p, 4.6, 0, 'shade', 0, { c: '#e8642a' }));
@@ -79,7 +106,7 @@
   const RING = { T1: [0, -24], T2: [0, 24], H1: [-36, 0], H2: [36, 0], D1: [-22, 24], D2: [22, -24], D3: [-22, -24], D4: [22, 24] };
   const B0 = [-13, 0], C1 = [13, 0], BN = [0, -44], CS = [0, 56];
   const W1 = [-57, 0], W2 = [71, 0];                                         // 첫째 · 둘째 물기둥
-  const PIL = (n, xy, sq, gq, o = {}) => { const u = U(n, xy, Object.assign({ r: 9 }, o)), z = ZC(xy, 20, 0, 'bad', 0, { c: WATER }); [u, z].forEach(x => { if (sq) x.sq = sq; if (gq) x.gq = gq; }); return [u, z]; };
+  const PIL = (n, xy, sq, gq, o = {}) => { const u = U(n, xy, Object.assign({ r: 9 }, o)), z = ZC(xy, 20, 0, 'bad', 0, { c: WATER }); [u, z].forEach(x => { if (sq) x.sq = sq; if (gq) x.gq = gq; }); if (gq && !sq) z.sq = 1; return [u, z]; };
   const CUR = { T2: 'α', T1: 'β', H1: 'γ', H2: 'δ' }, CUR2 = { D1: 'α', D2: 'β', D4: 'γ', D3: 'δ' };
   const NEED = { T1: 'γ', T2: 'α', H1: 'β', H2: 'δ', D1: 'β', D2: 'γ', D3: 'α', D4: 'δ' };
 
@@ -281,7 +308,7 @@
             kp: ['곁 → 회오리', '바깥 → 본체'] },
 
           { h: '수압 충전 → 작별의 손길이면 가운데로 붙임 → 물장구 · 고통의 손길 → 폭포수(전멸기) 전에 본체와 손을 함께 처치', en: 'Pressurize · Hand of Parting · Splash · Cascade (enrage)', cast: '폭포수',
-            d: [...MARKS, U(LL, [-40, -50], { gq: 5 }), U(LH, [48, -50], { gq: 5 }), ...US(TW, TP, { gq: 5, out: 'fade' }), ...PUD(0, 5),
+            d: [...MARKS, U(LL, [-40, -50], { gq: 5 }), U(LH, [48, -50], { gq: 5 }), ...US(TW, TP, { gq: 5, out: 'fade' }), ...PUD(1, 5),
               U(EM, [-52, 8], { sq: 1, gq: 1, out: 'fade' }), U(EM + '#2', [52, 8], { sq: 1, gq: 1, out: 'fade' })],
             cap: '회오리 둘에서 나온 물구슬이 본체가 있던 가운데로 모여 사라질 때까지 기다림 · 이어서 손 모양: 손바닥이면 본체와 손을 가운데에서 붙이고, 주먹이면 벌려 둔 채로 · 세 번째 고통의 손길까지 손을 12%쯤으로 맞춰 두었다가 본체를 몰아치면 두 번째 물장구가 끝나기 전에 넘길 수 있음 · 두 번째로 시전하는 폭포수는 전멸기 → 시전이 끝나기 전에 본체와 손을 같이 처치',
             start: { T1: [-60, -58], T2: [66, -60], D1: [-28, -30], D2: [36, -30], D3: [-20, 38], D4: [22, 38], H1: [-6, 54], H2: [8, 54] },
@@ -464,7 +491,7 @@
 
           { h: '판결 넘기기 1회 → 심판자 북쪽 · 순항추격기 남쪽 → 회전 분쇄 → 충격의 번개 1(T1 + D4) · 충격의 파도 1(9시 · H2 + D1 D2 D3)', en: 'Nisi pass 1 · Spin Crusher · Compressed Water · Lightning 1', cast: '충격의 파도',
             d: [...FL2, U(BJ, B0), U(CC, C1), ...[['D1', 'T2', 'α'], ['D2', 'T1', 'β'], ['D3', 'H1', 'γ'], ['D4', 'H2', 'δ']].map(([a, b, c]) => TE(a, b, RING[a], RING[b], 1, 1, COL[c])),
-              CQ(CS, 270, 120, 34, 3), HIT(W1, 36, 4, { on: 'H2', c: WATER }), HIT([20, -62], 36, 4, { on: 'D4', c: YEL }), ...PIL(TW, W1, 5)],
+              CQ(CS, 270, 90, 45, 3), HIT(W1, 36, 4, { on: 'H2', c: WATER }), HIT([20, -62], 36, 4, { on: 'D4', c: YEL }), ...PIL(TW, W1, 5)],
             cap: '판결 1회 = D1 → T2, T1이 D2에게, D3 → H1, D4 → H2(그림은 딜러가 가진 예시 · 탱커 · 힐러가 가졌어도 움직이는 사람은 같음) · T1은 심판자를 12시, T2는 순항추격기를 6시로 · 회전 분쇄 = 순항추격기 앞 부채꼴 → T2가 옆으로 피함 · 번개 = 대상(D4)과 T1 두 명만 12시에서 · 물 = 9시에서 대상(H2)과 D1 · D2 · D3 · 물이 터진 자리에는 물기둥이 남아 가까이 있으면 넉백과 큰 피해 → 바로 빠짐 · 끝난 뒤 번개는 T1에게, 물은 함께 맞은 딜러 한 명에게 옮겨 감',
             start: RING,
             steps: [
@@ -950,7 +977,7 @@
           { h: '미래 관측 α: 바깥 알렉산더 넷 + 내 분신 → 외울 것 셋 = 내 분신의 표시 · 십자 성례를 쏘지 않은 알렉산더 · 두 명령의 순서', en: 'Fate Projection α', cast: '미래 관측 α',
             d: [...FL2, U(PA, C0), ...AXO.map((p, i) => U(PA + '#' + (i + 2), p, { sq: 1, r: 12 })), ...R8.map((r, i) => U(NM(PB, i), P(i * 45 + 22.5, 62), { sq: 1, r: 5 })),
               ...R8.map((r, i) => TE(r, NM(PB, i), P(i * 45 + 22.5, 34), P(i * 45 + 22.5, 62), 1, 3, '#c8d4ff')),
-              ZC(ALP.H1, 136, 3, 'shade', 3, { c: ORA }), ZC(ALP.T2, 18, 3, 'shade', 3, { c: GRN }), ...[0, 1, 3].flatMap(i => CROSS(AXO[i], [-67.5, -22.5, 22.5, 67.5][i], 4, 'shade', 4, { c: '#c080e0' }))],
+              ZC(ALP.H1, 136, 3, 'shade', 3, { c: ORA, clip: 1 }), ZC(ALP.T2, 18, 3, 'shade', 3, { c: GRN, clip: 1 }), ...[0, 1, 3].flatMap(i => CROSS(AXO[i], [-67.5, -22.5, 22.5, 67.5][i], 4, 'shade', 4, { c: '#c080e0' }))],
             cap: '바깥 북쪽 반원에 완전체 알렉산더 넷, 여덟 명에게는 저마다 줄로 이어진 분신 · 분신은 앞으로 내가 할 일을 그대로 보여 줌: 첫 명령(행동 또는 정지) → 머리 위 표시(명예형 = 오명의 심판 · 단체형 = 연대의 심판 · 가중형 = 중벌의 심판 · 표시 없음) → 둘째 명령 · 바깥 넷 가운데 셋이 십자 성례를 쏨 → 11시 · 1시 가운데 쏘지 않은 하나가 안전한 방향(그림은 1시 예시) · 이때 보이는 것은 피해가 없는 미리 보기',
             start: SPR7,
             steps: [
@@ -1021,7 +1048,7 @@
           { h: '미래 관측 β: 분신이 고정 = 대장, 움직임 = 따르는 사람 → 색 · 표시 · 무리/개체 · 원형 성례를 쏜 알렉산더를 외움', en: 'Fate Projection β', cast: '미래 관측 β',
             d: [...FL2, U(PA, C0), ...AXO.map((p, i) => U(PA + '#' + (i + 2), p, { sq: 1, r: 12 })), ...R8.map((r, i) => U(NM(PB, i), P(i * 45 + 22.5, 62), { sq: 1, gq: 3, r: 5, out: 'fade' })),
               ...R8.map((r, i) => TE(r, NM(PB, i), P(i * 45 + 22.5, 34), P(i * 45 + 22.5, 62), 1, 2, '#c8d4ff')),
-              ...[[-90, 0], [0, 88], [78, 0]].map(p => ZC(p, 45, 3, 'shade', 3, { c: '#c080e0' })), U(PS, [16, -80], { sq: 4, gq: 4, out: 'fade' }), U(PS + '#2', [52, -72], { sq: 4, gq: 4, out: 'fade' }), DN([-100, 0], 36, M(60), 5, 'shade', 5, { c: '#c080e0' })],
+              ...[[-90, 0], [0, 88], [78, 0]].map(p => ZC(p, 45, 3, 'shade', 3, { c: '#c080e0', clip: 1 })), U(PS, [16, -80], { sq: 4, gq: 4, out: 'fade' }), U(PS + '#2', [52, -72], { sq: 4, gq: 4, out: 'fade' }), DN([-100, 0], 36, M(60), 5, 'shade', 5, { c: '#c080e0' })],
             cap: '분신이 제자리면 대장, 움직이면 따르는 사람 · 머리 위 큰 문양 = 빛 또는 어둠 · 함께 붙는 표시 = 단체형(빛 한 명) · 접근금지 둘 · 강제접근 둘 · 표시 없음 · 이어서 바깥 알렉산더 셋이 안으로 정의의 점프, 남은 하나가 구슬을 만듦: 구슬 둘 = 무리 단죄(나눠 맞기) / 여러 개 = 개체 단죄(산개) · 마지막으로 뛰어든 셋 가운데 하나가 원형 성례 → 확정 때 그 알렉산더 곁만 안전 → 방위 징으로 외움(그림은 9시 D 징 예시) · 미리 보기라 피해는 없음',
             start: Object.assign({}, HOMEA, { T2: [13, -26], T1: [-20, -14] }),
             steps: [
@@ -1203,7 +1230,7 @@
     VID: [],
     audit: '절 알렉산더 새로 씀(칠흑 절). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 694 · 살아있는 액체(BNpcName 9211) · 액체 손(9212) · 분노한 액체(9213) · 인형 수렵병(9214) · 응고체(9215) · 포악한 심판자(9216) · 증기 차크람(9217) · 순항추격기(9218) · 얼음 감옥(9219) · 알렉산더 프라임(9220) · 플라스마 구체(9221) · 샤노아(9222) · 진심(9223) · 심판의 결정체(9224) · 알렉산더(9225) · 완전체 알렉산더(9042) · 기술 481E~4897 · 4978~497D · 49AA~49C3 · 4A51~4A88 · 4B0D~4B4F · 디버프 45F~467 · 85D~86B · 8AD~8B1.'
       + ' 자리 · 역할 · 동선은 한국 공대 시트의 그림을 눈으로 읽어 좌표로 옮김(1단계 회오리 · 인형 · 물결 자리, 리미터 컷 한 칸 · 두 칸 · 한 칸 · 한 칸, 판결 짝과 네 번째 줄 순서, 시간 정지, 시공 잠행 대형, 차원 단절 대형 1~8번, 미래 관측 α · β, 성스러운 대심판 원 자리, 시간의 감옥 순서). 번호 · 디버프 대상 · 무작위 방향은 모두 예시.'
-      + ' 확인 못 함: 영상은 못 봄(봇 확인) → 시트가 가리키는 차원 단절 대형 영상과 시점 영상 대조 안 됨 · 발판 반지름(22m 로 봄) · 부채꼴 각도(유체 타격 · 유체 강타 · 알파검 · 대화염방사 · 파멸 계시 · 신성한 불꽃 90°, 변화의 물결 30°, 회전 분쇄 120°는 그림과 일반 지식) · 원형 성례 안쪽 안전 크기(8m 로 봄) · 물웅덩이와 물기둥 접촉 크기 · 판결 방패 정면 폭 · 인형 HP 25% 와 고통의 손길 4% 는 시트 글 그대로.'
+      + ' 확인 못 함: 영상은 못 봄(봇 확인) → 시트가 가리키는 차원 단절 대형 영상과 시점 영상 대조 안 됨 · 발판 반지름(22m 로 봄) · 부채꼴 각도(유체 타격 · 유체 강타 · 알파검 · 대화염방사 · 파멸 계시 · 신성한 불꽃 · 회전 분쇄 90°, 변화의 물결 30°는 그림과 일반 지식) · 원형 성례 안쪽 안전 크기(8m 로 봄) · 물웅덩이와 물기둥 접촉 크기 · 판결 방패 정면 폭 · 인형 HP 25% 와 고통의 손길 4% 는 시트 글 그대로.'
       + ' 확인 못 함(진행): 리미터 컷을 끝낸 1~4번이 다음 폭발을 피하는 길은 타임라인 시각으로 계산한 예시 · 2단계 호크 블래스터가 남는 자리 · 사형 판결(483D · 4856)이 무엇을 하는지 몰라 글에 안 적음 · 응징의 파도 · 응징의 번개(실패 때로 보임)도 안 적음 · 플라스마 구체가 터진 자리에 남는 장판의 효과 · 참회의 방 위치는 조금씩 다름(그림 예시) · 정화의 열선 뒤 알렉산더 프라임이 다시 서는 자리(가운데로 둠) · 시공 잠행의 접근금지 짝이 누구인지(예시 T1) · 미래 확정 α의 첫 명령과 판결 사이 시간 · 정의의 충격파 정확한 횟수와 한계.'
       + ' 카드 나눔: 살아있는 액체 7 · 리미터 컷 5 · 심판자와 순항추격기 9 · 알렉산더 프라임 6 · 차원 단절 대형 7 · 완전체(확정 판결 · α) 5 · 완전체(β · 대심판 · 감옥) 6 = 45장. 드랍 표시는 따로 만듦(이 파일에는 없음).'
       + ' 외생기 시각표: 공개 타임라인은 단계마다 시계가 새로 시작하므로 앞 단계를 전멸기 직전에 넘긴다고 보고 이은 어림값(리미터 컷 · 심판자 단계 -51초 · 프라임 · 차원 단절 -111초 = 처치 뒤 시간 정지까지 약 20초 · 완전체 -164초 = 시트의 보스 등장 뒤 시각과 맞춤). 살아있는 액체를 잡고 리미터 컷까지의 틈은 자료가 없어 약 5초로 둠. 종류는 공대 시트의 설명(강력한 · 강한 광역, 메가 홀리 10만 이상 = 아주 센 전체)과 카드 글. 뺀 것: 광자(HP를 1로 만듦) · 고통의 손길(HP 차이 확인) · 신성한 심판(탱커 리미트로 막음) · 첫 신성한 불꽃(앞의 무적으로 이어 받음) · 피해 크기 근거가 없는 번개 · 파도.'

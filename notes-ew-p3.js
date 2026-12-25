@@ -34,10 +34,37 @@
   const D0 = (xy = C0, o) => [...FLOOR, BOSS(xy, o), ...MARKS];
   const DX = () => [...FLOOR, ...MARKS];
   const TE = (a, b, pa, pb, sq, gq, c = '#ffb040') => ({ te: [a, b], teP: [pa, pb], c, sq, gq });
-  const CUT = (PH) => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
-      if (Math.hypot(o.xy[0], o.xy[1]) + o.r - 100 <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const ARC = (roles, a0, step, d, o = C0) => Object.fromEntries(roles.map((r, i) => [r, P(a0 + i * step, d, o)]));
   const ROUND = (c, rr, roles, off = 0) => Object.fromEntries(roles.map((r, i) => [r, P(off + i * 360 / roles.length, rr, c)]));
   const CLK = (d, off = 0) => ({ T1: P(0 + off, d), D2: P(45 + off, d), T2: P(90 + off, d), D4: P(135 + off, d), H2: P(180 + off, d), D3: P(225 + off, d), H1: P(270 + off, d), D1: P(315 + off, d) });
@@ -205,7 +232,7 @@
         wake: '양염조는 둘씩 두 번 나옴. 화면의 불꽃 게이지가 다 차기 전에 넷을 처치하되, 죽은 자리의 원이 겹치지 않게 서로 멀리 둠.',
         cards: [
           { h: '양염조 둘씩 두 번 → 서로 멀리 떨어뜨려 처치 · 전방 난류 / 후방 난류 · 불비 = 계속 전체', en: 'Sunbird · Blazing Rain · Fore Carve · Rear Carve', cast: '전방 난류',
-            d: [...DX(), ...MANY(SB, NBIRD, 7, SBC, 1, 4), CQ(NBIRD[0], 270, 180, 75, 3), CQ(NBIRD[1], 270, 180, 75, 3), ...NBIRD.map(p => ZC(p, 26, 4, 'safe', 6)), ...MANY(SB, NBIRD2, 7, SBC, 5, 6, {}, 2), ...NBIRD2.map(p => ZC(p, 26, 6, 'safe', 6))],
+            d: [...DX(), ...MANY(SB, NBIRD, 7, SBC, 1, 4), CQ(NBIRD[0], 270, 180, 75, 3), CQ(NBIRD[1], 270, 180, 75, 3), ...NBIRD.map(p => ZC(p, 26, 4, 'safe', 7)), ...MANY(SB, NBIRD2, 7, SBC, 5, 6, {}, 2), ...NBIRD2.map(p => ZC(p, 26, 6, 'safe', 6))],
             cap: '양염조가 둘 나오고, 처치하면 둘이 더 나옴 · 둘레의 초록 원이 다른 양염조의 원과 겹친 채 죽으면 나중에 서로 이어져 검은 불사조가 강해짐 → 탱커가 하나씩 맡아 멀리 떨어뜨림(그림: 처음 서 · 동 → 다음 북 · 남) · 전방 난류 = 양염조 앞쪽 절반 · 후방 난류 = 뒤쪽 절반(반지름 15m) · 불비 = 양염조가 있는 동안 약 8초마다 약한 전체',
             start: LR,
             steps: [
@@ -589,7 +616,7 @@
         wake: '작은 양염조 넷 → 큰 양염조 넷. 넷을 서로 멀리(북 · 동 · 남 · 서) 떨어뜨려 죽여야 되살아날 때 서로 강해지지 않음. 시간이 지나면 대선풍으로 전멸.',
         cards: [
           { h: '작은 양염조 넷 = 탱커가 둘씩 북 · 남으로 → 하나씩 처치 → 시계 방향으로 옮겨 나머지 처치', en: 'Sunbird · Blazing Rain · Great Whirlwind', cast: '불비',
-            d: [...DX(), ...MANY(SB, [P(338, 78), P(62, 78), P(158, 78), P(242, 78)], 6, SBC, 1, 4, i => ({ gq: i % 2 ? 4 : 3 })), ...[BN, BS].map(p => ZC(p, 32, 3, 'safe', 5)), ...[BE, BW].map(p => ZC(p, 32, 4, 'safe', 5))],
+            d: [...DX(), ...MANY(SB, [P(338, 78), P(62, 78), P(158, 78), P(242, 78)], 6, SBC, 1, 4, i => ({ gq: i % 2 ? 4 : 3 })), ...[BN, BS].map(p => ZC(p, 32, 3, 'safe', 6)), ...[BE, BW].map(p => ZC(p, 32, 4, 'safe', 6))],
             cap: 'T1이 북쪽 둘 · T2가 남쪽 둘을 맡음 → 북 · 남에서 하나씩 처치 → 남은 하나를 시계 방향(T1 동 · T2 서)으로 옮겨 처치 → 죽은 자리 넷이 북 · 동 · 남 · 서로 떨어짐(그림의 초록 원) · 가까이 죽으면 되살아날 때 동반 연소로 서로 주는 피해량이 늘어 버틸 수 없음 · 불비 = 약 8초마다 전체 · 25초쯤 지나면 대선풍 = 전멸',
             start: PRP,
             steps: [
@@ -612,7 +639,7 @@
 
           { h: '반혼의 불꽃 → 큰 양염조 넷 · 연속 강습 활공 = 줄 두 겹을 30m쯤 늘임 → 다시 북 · 남 → 동 · 서로 처치', en: 'Flames of Undeath · Joint Pyre · Fireglide Sweep · Great Whirlwind', cast: '연속 강습 활공',
             d: [...DX(), ...MANY(SB, BPOS, 8, SBC, 1, 6, i => ({ gq: i % 2 ? 6 : 5 })), ...AR.map((r, i) => TE(BPOS[i], BA[i], N_(i), r, 2, 2, '#b06aff')), ...AR.map((r, i) => TE(BA[i], BB[i], r, BR[i], 2, 3, '#b06aff')),
-              ...AR.map((r, i) => BQ(BPOS[i], BA[i], 30, 3, 'bad', 3, { ok: [r] })), ...AR.map((r, i) => BQ(BA[i], BB[i], 30, 4, 'bad', 4, { ok: [BR[i]] })), ...[BN, BS].map(p => ZC(p, 32, 5, 'safe', 6)), ...[BE, BW].map(p => ZC(p, 32, 6, 'safe', 6))],
+              ...AR.map((r, i) => BQ(BPOS[i], BA[i], 30, 3, 'bad', 3, { ok: [r] })), ...AR.map((r, i) => BQ(BA[i], BB[i], 30, 4, 'bad', 4, { ok: [BR[i]] })), ...[BN, BS].map(p => ZC(p, 32, 5, 'safe', 7)), ...[BE, BW].map(p => ZC(p, 32, 6, 'safe', 6))],
             cap: '반혼의 불꽃 = 전체 + 큰 양염조 넷으로 되살아남(가까이 죽었으면 동반 연소로 강해짐) · 연속 강습 활공(11초) = 양염조마다 한 사람에게 줄, 그 사람에게서 또 한 사람에게 줄 → 양염조가 첫째 → 둘째 순서로 돌진(폭 6m) · 줄이 30m쯤 되어 색이 바뀌면 피해가 줄어듦 → 양염조와 이어진 사람은 그 새의 맞은편 끝(살짝 시계 방향) · 사람과 이어진 사람은 그 사람의 맞은편(새 옆) · 첫 돌진을 맞은 사람은 시계 방향으로 비켜 둘째 돌진 길에서 나옴 · 이어서 작은 양염조와 똑같이 처치 · 55초쯤 지나면 대선풍 = 전멸 · 줄 대상은 예시',
             start: CLK(22),
             steps: [
@@ -637,7 +664,7 @@
             kp: ['첫째 = 맞은편 끝', '맞고 시계 방향', '둘째 = 새 옆'] },
 
           { h: '반혼의 불꽃 → 검은 불사조 = 큰 전체 → 지옥불 염격(줄) · 화령조는 T2를 공격', en: 'Flames of Undeath · Dead Rebirth · Heat of Condemnation', cast: '검은 불사조',
-            d: [...DX(), BOSS(C0, { sq: 1 }), ...MANY(SF, BPOS, 5, SFC, 1, 2), TE(C0, TB.T1, PX, 'T1', 3, 4, TBC), TE(C0, TB.T2, PX, 'T2', 3, 4, TBC), ON('T1', TB.T1, 30, 4, 'bad', 4, { c: TBC }), ON('T2', TB.T2, 30, 4, 'bad', 4, { c: TBC })],
+            d: [...DX(), BOSS(C0, { sq: 1 }), ...MANY(SF, BPOS, 5, SFC, 1), TE(C0, TB.T1, PX, 'T1', 3, 4, TBC), TE(C0, TB.T2, PX, 'T2', 3, 4, TBC), ON('T1', TB.T1, 30, 4, 'bad', 4, { c: TBC }), ON('T2', TB.T2, 30, 4, 'bad', 4, { c: TBC })],
             cap: '반혼의 불꽃 = 전체 + 보스가 돌아옴 · 되살아난 화령조 넷은 공격할 수 없음 · 검은 불사조(10초) = 큰 전체 → 파티 경감 · 그 뒤 화령조가 보스에 붙어 두 번째 어그로를 계속 공격 → T2가 두 번째 어그로를 지킴 · 이어서 염격 줄은 앞과 같음',
             start: BPT2,
             steps: [
@@ -649,8 +676,8 @@
             seq: [
               { s: '전체', cast: '반혼의 불꽃', by: PX, mv: CLK(28), face: 'T1', tint: FLASH, tg: TGT(PX), mk: [] },
               { s: '큰 전체', cast: '검은 불사조', by: PX, face: 'T1', tint: { c: '#ff6a20', a: 0.25 }, mk: [] },
-              { s: '줄', mv: TB, face: 'T1', mk: ['T1', 'T2'], mkc: TBC },
-              { s: '탱버', cast: '지옥불 염격', by: PX, face: 'T1', mk: ['T1', 'T2'], mkc: TBC }
+              { s: '줄', mv: TB, bm: Object.fromEntries([35, 65, 95, 125].map((a, i) => [NM(SF, i), { to: P(a, 31) }])), face: { [PX]: 'T1', [SF]: 'T2', [SF + '#2']: 'T2', [SF + '#3']: 'T2', [SF + '#4']: 'T2' }, mk: ['T1', 'T2'], mkc: TBC },
+              { s: '탱버', cast: '지옥불 염격', by: PX, face: { [PX]: 'T1', [SF]: 'T2', [SF + '#2']: 'T2', [SF + '#3']: 'T2', [SF + '#4']: 'T2' }, mk: ['T1', 'T2'], mkc: TBC }
             ],
             roles: [['줄 하나 · 북서', ''], ['줄 하나 · 북동', '두 번째 어그로 유지'], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['경감', ''], ['경감', ''], ['', '']],
             sw: { 1: '여기서 회복이 늦으면 이어지는 염격까지 위험.', 2: '딜러가 두 번째 어그로가 되면 화령조 공격에 쓰러짐.' },
@@ -713,9 +740,9 @@
               '[영검의 불꽃] 북 · 남에 웅덩이 둘(예시): H1 북 · H2 남으로 · D3 서쪽 · D4 동쪽은 보스 가까이 · 나머지는 조금 떨어짐.',
               '[양염의 날개] 가까운 D3 · D4에게 반지름 6m 표식이 터짐 · 북 · 남 웅덩이도 터짐: 힐러가 안에 있어 무사.',
               '[기술 대비] 표식 자리에 염령조가 생겨 줄이 이어짐: D3은 동쪽 · D4는 서쪽으로 건너감 · H1 북동 · H2 남서 · T1 북 · D2 남.',
-              '[강습 활공] 북 · 남 돌진: 염령조 둘이 D3 · D4에게 돌진 · T1 · D2의 양염의 날개와 북동 · 남서 웅덩이도 터짐.',
+              '[강습 활공] 동 · 서로 돌진: 염령조 둘이 D3 · D4에게 돌진 · T1 · D2의 양염의 날개와 북동 · 남서 웅덩이도 터짐.',
               '[기술 대비] 다음 줄: T1은 남쪽 · D2는 북쪽으로 건너감 · H1 동 · H2 서 · T2 동쪽 안 · D1 서쪽 안.',
-              '[강습 활공] 북동 · 남서 돌진: 염령조 둘이 T1 · D2에게 돌진 · T2 · D1의 양염의 날개와 동 · 서 웅덩이도 터짐.',
+              '[강습 활공] 북 · 남으로 돌진: 염령조 둘이 T1 · D2에게 돌진 · T2 · D1의 양염의 날개와 동 · 서 웅덩이도 터짐.',
               '[기술 대비] 마지막 줄: T2는 서쪽 · D1은 동쪽으로 건너감 · H1 남동 · H2 북서.',
               '[강습 활공] 마지막 염령조 둘이 돌진 · 마지막 웅덩이도 터짐: 이어서 잿더미 화염 두 번이라 바로 치유.'
             ],
