@@ -10,7 +10,7 @@
  * 내용 표시는 카드의 3D 자료 · 페이즈 색 · 아래 LOOK 으로 정함 → 셋 중 하나가 바뀐 공략만 다시 찍음
  * playwright 와 인터넷(3D 엔진 받기)이 필요 */
 const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto'), { execSync } = require('child_process');
-const LOOK = 2; // 카메라 · 빛 · 크기를 바꾸면 하나 올림
+const LOOK = 3; // 카메라 · 빛 · 크기를 바꾸면 하나 올림
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'assets/cover'), IDX = path.join(OUT, 'index.json');
 const A = process.argv.slice(2), opt = k => { const i = A.indexOf(k); return i < 0 ? null : A.splice(i, 2)[1]; }, MAX = +(opt('--max') || 1e9), PORT = +(opt('--port') || 8899), ALL = A.includes('--all'), CHECK = A.includes('--check'), ONLY = A.filter(x => !x.startsWith('--'));
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
