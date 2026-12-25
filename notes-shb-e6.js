@@ -34,18 +34,36 @@
   const r1 = v => +v.toFixed(1);
   const PP = (a, d, c = [0, 0]) => { const q = P(a, d); return [r1(c[0] + q[0]), r1(c[1] + q[1])]; };
 
-  // 경기장 밖으로 넘치는 장판 자르기(각성편 · 공명편 1과 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || Math.hypot(p[0], p[1]) + o.r - 100 <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징: A 북 · B 동 · C 남 · D 서(가장자리 쪽) · 1 북동 · 2 남동 · 3 남서 · 4 북서(가운데에서 10m) */
@@ -62,6 +80,8 @@
   const RANG = { T1: 0, T2: 45, H2: 90, D2: 135, D4: 180, D3: 225, H1: 270, D1: 315 };
   const GAB = (o = {}) => XB(GA, [0, 0], GAC, Object.assign({ r: 12 }, o));
   const IFB = (xy, o = {}) => XB(IF, xy, IFC, Object.assign({ r: 13 }, o));
+  // 업염권: 줄마다 차례로 돌진했다가 시전한 자리로 돌아옴
+  const RUSH = (B, o, pts) => ({ [B]: [...pts.map((p, i) => ({ from: o, to: p, gap: 22, t: 0.08 + i * 0.6 / pts.length })), { to: o, t: 0.76 }] });
   const RKB = (o = {}) => XB(RK, [0, 0], RKC, Object.assign({ r: 14 }, o));
   // 진공베기 뒤 폭풍구(일반 · 한쪽 셋 · 자리는 예시)
   const NXE = [[50, -60], [78, 0], [50, 60]], NXW = NXE.map(([x, y]) => [-x, y]);
@@ -260,7 +280,7 @@
             seq: [
               { s: '줄 셋', cast: '업염권', by: IF, bm: { [IF]: [0, -30] }, mv: { H2: [60, 60], T2: [30, -36], D1: [-30, 20], D2: [30, 20], H1: [-36, -8], D3: [-30, 56], D4: [-40, -40] }, face: 'T1' },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: IF, mv: { D3: [-60, 60], D4: [-70, -40], D1: [-16, 40], D2: [56, -24], H1: [-60, 0], T2: [36, -50] } },
-              { s: '돌진 셋', cast: '업염권', by: IF },
+              { s: '돌진 셋', cast: '업염권', by: IF, dash: RUSH(IF, [0, -30], [[60, 60], [-60, 60], [-70, -40]]) },
               { s: '탱버', cast: '폭렬염', by: IF, mk: ['T1'], mkc: REDM, mv: { T1: [-26, -72], T2: [40, -20], H2: [26, 40], D3: [-36, 54], D4: [-40, -10] }, face: 'T1' },
               { s: '불 원 예고', cast: '용암 분출', by: IF, mk: [], mv: EPSAFE },
               { s: '불 원 터짐', cast: '용암 분출', by: IF, face: 'T1' }
@@ -288,7 +308,7 @@
               { s: '화염구', cast: '불놀이', by: IF, mv: { T1: [-22, -56], T2: [26, -50], H1: [-30, 26], H2: [30, 26], D1: [-30, 0], D2: [30, 0], D3: [-14, 44], D4: [14, 44] }, face: 'T1' },
               { s: '순간 이동 → 걷어참', cast: '폭염', by: IF, bm: { [IF]: [97, 0], [NM(FB, 2)]: [0, 0] }, mv: SPKSAFE },
               { s: '폭염', cast: '폭염', by: FB },
-              { s: '전체 피해', cast: '작열의 포효', by: IF, tint: FIRE, mv: { T1: [66, -30], T2: [80, -14], H1: [40, 20], H2: [56, 36], D1: [40, -6], D2: [60, 10], D3: [44, 54], D4: [74, 34] } }
+              { s: '전체 피해', cast: '작열의 포효', by: IF, tint: FIRE, bm: { [IF]: { to: [20, 40], tp: 1 } }, mv: { T1: [66, -30], T2: [80, -14], H1: [40, 20], H2: [56, 36], D1: [40, -6], D2: [60, 10], D3: [44, 54], D4: [74, 34] } }
             ],
             seqMap: [1, 2, 3, 4],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -301,7 +321,7 @@
         wake: '가루다가 돌아와 둘이 함께 싸움. 탱커 둘이 하나씩 잡음(T1 가루다 · T2 이프리트). 진공베기 때 이프리트가 폭풍구 하나를 걷어차 안전 자리를 바꿈.',
         cards: [
           { h: '진공베기 · 용암 분출 · 폐색 전선 · 불똥(폭풍구 걷어차기) · 흡인력 · 폭산', en: 'Vacuum Slice · Eruption · Occluded Front · Hot Foot · Irresistible Pull · Explosion', cast: '진공베기',
-            d: [WALL, ...MARKS(), GAB({ xy: [-20, -40] }), IFB([20, 40]),
+            d: [WALL, ...MARKS(), GAB({ xy: [0, 0], sq: 1 }), IFB([20, 40]),
               BQ([0, -100], [0, 100], 40, 1, 'warn', 1), BQ([0, -100], [0, 100], 40, 2, 'bad', null, { c: VAC }),
               ON('D1', [-40, -40], 40, 3, 'warn', 3), ON('D2', [40, -40], 40, 3, 'warn', 3), ON('H1', [-50, 46], 40, 3, 'warn', 3), ON('H2', [50, 46], 40, 3, 'warn', 3),
               ZC([-40, -40], 40, 4, 'bad', 4), ZC([40, -40], 40, 4, 'bad', 4), ZC([-50, 46], 40, 4, 'bad', 4), ZC([50, 46], 40, 4, 'bad', 4),
@@ -320,7 +340,7 @@
               '[폭산] 폭풍구가 터지기 전에: 바로 가장자리로 빠져나감.'
             ],
             seq: [
-              { s: '직선 예고', cast: '진공베기', by: GA, bm: { [GA]: [0, 0], [IF]: [0, 56] }, mv: { T1: [-40, -30], H1: [-60, 10], D1: [-40, 30], D3: [-70, -30], T2: [40, 30], H2: [60, -10], D2: [40, -30], D4: [70, 30] }, tg: Object.assign(TGT(GA), { T2: IF }), face: 'T1' },
+              { s: '직선 예고', cast: '진공베기', by: GA, bm: { [IF]: [0, 56] }, mv: { T1: [-40, -30], H1: [-60, 10], D1: [-40, 30], D3: [-70, -30], T2: [40, 30], H2: [60, -10], D2: [40, -30], D4: [70, 30] }, tg: Object.assign(TGT(GA), { T2: IF }), face: 'T1' },
               { s: '보라 길', cast: '진공베기', by: GA },
               { s: '불 원 예고', cast: '용암 분출', by: IF, mv: { D1: [-40, -40], D2: [40, -40], H1: [-50, 46], H2: [50, 46], T1: [-86, 0], D3: [-84, -30], T2: [86, 0], D4: [84, -30] } },
               { s: '불 원 터짐', cast: '용암 분출', by: IF, mv: { D1: [-30, -88], D2: [30, -88], H1: [-28, 90], H2: [28, 90] } },
@@ -359,7 +379,7 @@
               { s: '생꼬치', cast: '생꼬치', by: GA, mk: [], mv: { H1: [-40, 10], D1: [-62, 64], D2: [40, 10], D4: [62, 64] } },
               { s: '줄 셋', cast: '업염권', by: IF, mv: { D3: [-6, 84], H2: [20, 62], D4: [-30, 62] } },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: IF, mv: { H2: [86, 20], D4: [-86, 20], H1: [-56, -30], D1: [-62, -52], D2: [60, -50], T1: [-26, -50], T2: [26, -50] } },
-              { s: '돌진 셋', cast: '업염권', by: IF },
+              { s: '돌진 셋', cast: '업염권', by: IF, dash: RUSH(IF, [26, -16], [[-6, 84], [86, 20], [-86, 20]]) },
               { s: '깃털 예고', cast: '사나운 폭풍', by: GA, mv: { T1: [-18, -54], T2: [26, -50], D2: [56, -56], H2: [72, -30], D3: [-80, 40], H1: [-66, 6], D1: [-54, 56], D4: [-84, 14] } },
               { s: '베기', cast: '사나운 폭풍', by: GA },
               { s: '락타팍샤', cast: '불보라', by: RK, tint: FIRE, mv: BASE, tg: TGT(RK), face: 'T1' }
@@ -394,7 +414,7 @@
               { s: '깃털 예고', cast: '사나운 폭풍', by: RK, mv: { T1: [50, -14], T2: [70, -36], D2: [88, -14], H2: [72, 10], H1: [-50, -14], D1: [-70, -36], D3: [-88, -14], D4: [-72, 10] } },
               { s: '베기', cast: '사나운 폭풍', by: RK },
               { s: '줄 · 양옆 예고', cast: '화염권', by: RK, mk: ['T1'], mkc: REDM, mv: { T1: [0, -80], T2: [-9, 30], D1: [9, 30], D2: [-9, 48], H1: [9, 48], H2: [-9, 66], D3: [9, 66], D4: [0, 84] }, face: 'T1' },
-              { s: '열파 · 돌진', cast: '열파', by: RK, mk: [] }
+              { s: '열파 · 돌진', cast: '열파', by: RK, mk: [], bm: { [RK]: [0, -58] }, face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             roles: [['돌진 받기', '휘청휘청'], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -402,7 +422,7 @@
             kp: ['불기둥 = 빈 가장자리', '열파 = 가운데 줄'] },
 
           { h: '상향 기류 · 생꼬치 · 업염권(줄 셋) + 열파 · 하강 기류', en: 'Air Bump · Thorns · Hands of Hell · Heat Burst · Downburst', cast: '상향 기류',
-            d: [WALL, ...MARKS(), RKB(),
+            d: [WALL, ...MARKS(), RKB({ xy: [0, -58] }),
               ON('T2', [44, -10], 20, 1, 'warn', 1), ON('D1', [-44, -10], 20, 1, 'warn', 1), ZC([44, -10], 20, 2, 'bad', 2), ZC([-44, -10], 20, 2, 'bad', 2),
               TE([0, 0], PP(210, 84), RK, 'H1', TEF, 3, 5), TE([0, 0], PP(210, 84), RK, 'H1', TEF, 3, 3), TE([0, 0], PP(210, 84), RK, 'H1', TEF, 3, 3),
               TE([0, 0], PP(330, 84), RK, 'D3', TEF, 4, 5), TE([0, 0], PP(90, 84), RK, 'D4', TEF, 4, 5),
@@ -422,11 +442,11 @@
               '[하강 기류] 원이 터지며 바깥으로 넉백: 원 곁에서 받으면 불벽 앞에서 멈춤.'
             ],
             seq: [
-              { s: '파란 원 둘', cast: '상향 기류', by: RK, mk: ['T2', 'D1'], mkc: BLUE, mv: { T1: [0, -30], T2: [44, -10], H2: [44, 6], D1: [-44, -10], H1: [-44, 6], D2: [20, 40], D3: [-20, 40], D4: [0, 60] }, tg: TGT(RK), face: 'T1' },
+              { s: '파란 원 둘', cast: '상향 기류', by: RK, bm: { [RK]: [0, 0] }, mk: ['T2', 'D1'], mkc: BLUE, mv: { T1: [0, -30], T2: [44, -10], H2: [44, 6], D1: [-44, -10], H1: [-44, 6], D2: [20, 40], D3: [-20, 40], D4: [0, 60] }, tg: TGT(RK), face: 'T1' },
               { s: '생꼬치', cast: '생꼬치', by: RK, mk: [], mv: { T2: [44, -40], H2: [50, 26], D1: [-44, -40], H1: [-50, 26] } },
               { s: '줄 셋', cast: '업염권', by: RK, mv: { H1: PP(210, 84), D3: PP(240, 50), D4: PP(170, 50), T1: PP(30, 30), T2: PP(30, 56), H2: PP(150, 40), D2: PP(270, 40), D1: PP(270, 62) } },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: RK, mv: { D3: PP(330, 84), D4: PP(90, 84), D2: PP(150, 64) } },
-              { s: '돌진 · 열파 예고', cast: '업염권', by: RK },
+              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, dash: RUSH(RK, [0, 0], [PP(210, 84), PP(330, 84), PP(90, 84)]) },
               { s: '열파', cast: '열파', by: RK, mv: RING(26, RANG) },
               { s: '원 예고', cast: '하강 기류', by: RK, mv: RING(50, RANG) },
               { s: '넉백', cast: '하강 기류', by: RK, kb: { from: [0, 0], d: 40, who: R8, arrow: true } }
@@ -776,7 +796,7 @@
             seq: [
               { s: '줄 넷', cast: '업염권', by: IF, mk: ['H1'], mkc: REDM, mv: { H1: PP(225, 76) }, tg: TGT(IF), face: 'T2' },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: IF, mk: [], mv: Object.assign({ H2: PP(135, 76), D3: [-76, 0], D4: [76, 0] }, HHN) },
-              { s: '돌진 넷 · 분출 예고', cast: '업염권', by: IF },
+              { s: '돌진 넷 · 분출 예고', cast: '업염권', by: IF, dash: RUSH(IF, [0, 0], [PP(225, 76), PP(135, 76), [-76, 0], [76, 0]]) },
               { s: '분출', cast: '용암 분출', by: IF, mv: HHBACK },
               { s: '화염구', cast: '불놀이', by: IF, mv: SSTACK },
               { s: '분신', cast: '아지랑이 소환', by: IF },
@@ -811,7 +831,7 @@
             seq: [
               { s: '줄 넷', cast: '업염권', by: IF, mk: ['D3'], mkc: REDM, mv: { D3: [-76, 0] }, tg: TGT(IF), face: 'T2' },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: IF, mk: [], mv: Object.assign({ H1: PP(225, 76), H2: PP(135, 76), D4: [76, 0] }, HHN) },
-              { s: '돌진 넷 · 분출 예고', cast: '업염권', by: IF },
+              { s: '돌진 넷 · 분출 예고', cast: '업염권', by: IF, dash: RUSH(IF, [0, 0], [PP(225, 76), PP(135, 76), [-76, 0], [76, 0]]) },
               { s: '분출', cast: '용암 분출', by: IF, mv: HHBACK },
               { s: '줄 → 북쪽', cast: '화염권', by: IF, mk: ['T2'], mkc: REDM, mv: Object.assign({}, B1S, { T2: B1S.T1, T1: B1S.T2 }), face: 'T2' },
               { s: '돌진 · 분출 예고', cast: '화염권', by: IF, mk: [], bm: { [IF]: [-16, -50] }, face: 'T2' },
@@ -930,11 +950,11 @@
               { s: '락타팍샤 · 전체 피해', cast: '불보라', by: RK, tint: FIRE, mv: SBASE, tg: TGT(RK), face: 'T1' },
               { s: '줄 넷', cast: '업염권', by: RK, mk: ['H1'], mkc: REDM, mv: { H1: DG(225) } },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: RK, mk: [], mv: { T1: DG(315), T2: DG(45), H2: DG(135), D1: [0, -50], D2: [50, 0], D3: [-50, 0], D4: [0, 50] } },
-              { s: '돌진 · 열파 예고', cast: '업염권', by: RK },
+              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, dash: RUSH(RK, [0, 0], [DG(225), DG(315), DG(45), DG(135)]) },
               { s: '열파', cast: '열파', by: RK, mv: RING(26, RANG) },
               { s: '줄 넷', cast: '업염권', by: RK, mk: ['D1'], mkc: REDM, mv: { D1: DG(0), T1: PP(315, 40), T2: PP(45, 40), H1: PP(225, 40), H2: PP(135, 40), D2: [40, 0], D3: [-40, 0], D4: [0, 40] } },
               { s: '줄 나눔 · 직선 예고', cast: '업염권', by: RK, mk: [], mv: { D2: DG(90), D3: DG(270), D4: DG(180) } },
-              { s: '돌진 · 열파 예고', cast: '업염권', by: RK },
+              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, dash: RUSH(RK, [0, 0], [DG(0), DG(90), DG(270), DG(180)]) },
               { s: '열파', cast: '열파', by: RK, mv: RING(26, RANG) },
               { s: '전체 피해', cast: '작열의 포효', by: RK, tint: FIRE, mv: SBASE, face: 'T1' }
             ],
@@ -1085,11 +1105,11 @@
             seq: [
               { s: '칼날 네모 · 줄 넷', cast: '폐색 전선', by: RK, mk: ['H1'], mkc: REDM, mv: { H1: [-50, 50] }, tg: TGT(RK), face: 'T1' },
               { s: '칼날 · 줄 나눔', cast: '바람 칼날', by: NX, mk: [], mv: { T1: [-50, -50], T2: [50, -50], H2: [50, 50], D1: [0, -40], D2: [40, 0], D3: [-40, 0], D4: [0, 40] } },
-              { s: '돌진 · 열파 예고', cast: '업염권', by: RK },
+              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, dash: RUSH(RK, [0, 0], [[-50, 50], [-50, -50], [50, -50], [50, 50]]) },
               { s: '열파', cast: '열파', by: RK, mv: RING(26, RANG) },
               { s: '줄 넷', cast: '업염권', by: RK, mk: ['D1'], mkc: REDM, mv: { D1: [0, -70] } },
               { s: '줄 나눔 · 파란 원', cast: '상향 기류', by: RK, mk: SUP, mkc: BLUE, mv: { D2: [70, 0], D3: [-70, 0], D4: [0, 70], T1: [0, -86], T2: [86, 0], H2: [0, 86], H1: [-86, 0] } },
-              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, mk: [] },
+              { s: '돌진 · 열파 예고', cast: '업염권', by: RK, dash: RUSH(RK, [0, 0], [[0, -70], [70, 0], [-70, 0], [0, 70]]), mk: [] },
               { s: '열파 · 생꼬치', cast: '열파', by: RK, mv: RING(26, RANG) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
