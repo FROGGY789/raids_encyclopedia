@@ -1075,7 +1075,7 @@
 .jgl .art{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*3) calc(var(--u)*2.4) calc(var(--u)*2);background:radial-gradient(90% 70% at 30% 20%,color-mix(in srgb,var(--a) 34%,#1c1833),#16132a 70%);overflow:hidden}
 .jgl .art::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,#ffffff05 0 2px,transparent 2px 14px)}
 .jgl .pic{position:relative;z-index:1;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
-.jgl .cap{position:relative;z-index:1;margin:0;max-width:100%;font-size:clamp(12.5px,1.75cqh,17px);line-height:1.45;color:#d6d3ee;text-align:center;word-break:keep-all;background:#0000002e;border-radius:10px;padding:5.75px 12px 4.25px}
+.jgl .cap{position:relative;z-index:1;margin:0;max-width:100%;font-size:clamp(12.5px,1.75cqh,17px);line-height:1.45;color:#d6d3ee;text-align:center;word-break:keep-all;background:#0000002e;border-radius:10px;padding:5.75px 12px 4.25px}@media(min-resolution:1.9dppx){.jgl .cap{padding-top:5px;padding-bottom:5px}}
 .jgl .tx{min-width:0;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.5cqh,16px);padding:clamp(14px,3.2cqh,34px) clamp(16px,2.6cqw,40px) clamp(12px,2.4cqh,26px);overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
 .jgl .k{display:block;color:var(--a);font-weight:800;font-size:clamp(13px,1.9cqh,19px);letter-spacing:.02em}
 .jgl h2{font-size:clamp(22px,min(5cqh,3.1cqw),54px);line-height:1.22;letter-spacing:-.03em;margin:0 0 clamp(2px,.6cqh,8px);font-weight:900;word-break:keep-all}
@@ -1592,7 +1592,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 /* 알약 · 단추 글씨 가운데 맞춤 (CLAUDE.md): 줄 높이 = 높이로 두고 padding-top 으로 조금 내림 · 앞의 line-height:1 을 이기게 선택자를 두 번
    이 화면 글씨(Pretendard 11.5~13.5px 굵게)는 잉크 측정(배율 80 · 90 · 100 · 125%)으로 0.4px(번호 점 0.25px) 이 한글 · 숫자 모두 위아래 차이가 가장 작았음 (1.5px 은 한글이 1.5px 아래로, 0 은 숫자가 1.5px 위로) */
 .jgr .pl.pl,.jgr .tl.tl{line-height:22px;padding-top:0;padding-bottom:0}.jgr .pl.mp.mp{padding-top:1.5px}.jgr .dot.dot{line-height:22px;padding-top:.25px;padding-bottom:0}
-.jgr .bt.bt{line-height:30px;padding-top:0;padding-bottom:0}.jgr .pb.pb{line-height:32px;padding-top:1.5px;padding-bottom:0}
+.jgr .bt.bt{line-height:30px;padding-top:0;padding-bottom:0}.jgr .pb.pb{line-height:32px;padding-top:1.5px;padding-bottom:0}@media(min-resolution:1.9dppx){.jgr .pb.pb{padding-top:.25px}}
 .jgr .seg.seg button{line-height:34px;padding-top:0;padding-bottom:0}.jgr .seg.sm.sm button{line-height:26px;padding-top:1px}
 .jgr .ck.ck,.jgr .toast .ub.ub{line-height:28px;padding-top:.4px;padding-bottom:0}
 /* 세트 묶음 고르기 (BiS · 진행용 · 절 · 파생 던전) · 절 이름 칩 · 동기화 안내 */
