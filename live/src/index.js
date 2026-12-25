@@ -8,7 +8,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { smNew, smOp, smInt } from './core.js';
 
-const okOrigin = o => !!o && (/^https:\/\/froggy789\.github\.io$/i.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
+const okOrigin = o => !!o && (/^https:\/\/(froggy789\.github\.io|(www\.)?serendipedia\.com)$/i.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
 const J = JSON.stringify;
 const parse = m => { if (typeof m !== 'string' || m.length > 2000) return null; try { const j = JSON.parse(m); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch (e) { return null; } };
 const send = (ws, o) => { try { ws.send(typeof o === 'string' ? o : J(o)); } catch (e) {} };

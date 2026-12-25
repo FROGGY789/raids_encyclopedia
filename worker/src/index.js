@@ -157,7 +157,7 @@ export const SCOPES = [
 export const DEFAULT_ITER = 30000;          // PBKDF2 반복 횟수 (무료 요금제 CPU 10ms 안쪽 · 사람마다 저장돼서 나중에 올려도 됨)
 const MAX_ITER = 100000;                     // Workers 가 허용하는 최대
 const TOKEN_DAYS = 30;
-const SITE = 'https://froggy789.github.io';
+const SITES = ['https://serendipedia.com', 'https://www.serendipedia.com', 'https://froggy789.github.io']; // 새 주소 · 옛 주소 (둘 다 받음)
 
 /* ---------- 작은 도구 ---------- */
 const te = new TextEncoder();
@@ -514,7 +514,7 @@ async function knownSquads(env, m) { const sq = cleanSquads(m), G = await groups
 /* ---------- 요청 처리 ---------- */
 function allowedOrigin(env, o) {
   if (!o) return null;
-  if (o === SITE) return o;
+  if (SITES.includes(o)) return o;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(o)) return o;
   const extra = String(env.EXTRA_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   return extra.includes(o) ? o : null;
