@@ -4,6 +4,7 @@
  *   자료: data/drops/<공략 id>.json (tools/drops-build.py — 모양 설명은 그 파일 머리글) · 누를 때만 받음
  *   사진: assets/drops/<사진>.webp (tools/drops-photos.py · 280px) · 손을 댈 때(폰은 누를 때)만 받음 — 맨 위 한 벌 줄만 바로
  *   모양: A 상자 장부(보스 · 상자마다 한 줄) + 한 벌이 직업군마다 다 나오는 곳만 맨 위에 옷 줄
+ *   장터 값: 장터 · 제작수첩과 같은 시세(최근 거래 평균 · 장터 「기준 서버」) — 이 칸을 열 때만 100개씩 받아 10분 보관 · 못 파는 템은 「장터 거래 불가」
  *   권한: 공략일지의 한 칸 → notes · notes.view 를 그대로 따름 (저장하는 것 없음)
  */
 (() => {
@@ -49,7 +50,7 @@
 .jdr-sl{display:grid;grid-template-columns:52px minmax(0,1fr)}.jdr-sl>span{font-size:12.5px;color:var(--sub);line-height:42px;white-space:nowrap}
 .jdr-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:2px 12px}
 .jdr-it{display:flex;align-items:center;gap:10px;height:42px;min-width:0;white-space:nowrap}.jdr-it .t{font-size:14px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}
-.jdr-it .t small{display:block;margin-top:-1px;font-size:11.5px;line-height:1.35;font-weight:400;color:var(--sub);letter-spacing:-.01em}.jdr-it.w{grid-column:span 2}.jdr-it:hover .t,.jdr-it.on .t{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent);text-decoration-thickness:2px}
+.jdr-it .t small{display:block;margin-top:-1px;font-size:11.5px;line-height:1.35;font-weight:400;color:var(--sub);letter-spacing:-.01em}.jdr-pr{font-style:normal;font-variant-numeric:tabular-nums}.jdr-pr:empty{display:inline-block;min-height:1em}.jdr-pr.on{color:color-mix(in srgb,#a86a00 86%,var(--ink));font-weight:650}.jdr-it.w{grid-column:span 2}.jdr-it:hover .t,.jdr-it.on .t{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent);text-decoration-thickness:2px}
 .jdr-it.on .jdr-ic,.jdr-it:hover .jdr-ic,.jdr-sm:hover .jdr-ic,.jdr-sm.on .jdr-ic{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
 .jdr-fx{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;line-height:20px;padding:0 8px;border-radius:5px;background:var(--floor);color:var(--ink);font-size:11.5px;font-weight:600;white-space:nowrap}
 .jdr-sa{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-height:32px;font-size:13.5px}.jdr-sa b{font-weight:600}.jdr-sa em{font-style:normal;color:var(--sub)}.jdr-sa .q{display:flex;gap:4px;flex-wrap:wrap}.jdr-sm .jdr-ic{width:26px;height:26px;border-radius:6px}
@@ -86,7 +87,35 @@
   const boxT = b => b.k === 'b' ? b.n + (b.c ? ` 상자 ${b.c}` : '') : b.k === 'r' ? '클리어 보상' : b.k === 'm' ? b.n + ' 갈무리' : b.n;
   const pack = L => { const o = []; L.forEach(n => { const m = n.match(/^(.*상자) (\d+)$/), p = o[o.length - 1]; if (m && p && p.startsWith(m[1] + ' ')) o[o.length - 1] = p + ' · ' + m[2]; else o.push(n); }); return o; };
 
-  const row = (i, fx, q) => `<button type="button" class="jdr-it${long(i, fx) ? ' w' : ''}" data-i="${i}">${ic(i)}<span class="t">${esc(split(i)[0])}${q ? ` ${q}개` : ''}${split(i)[1] ? `<small>${esc(split(i)[1])}</small>` : ''}</span>${G(i)[2] ? dy(G(i)[4]) : ''}${fx ? '<span class="jdr-fx">일정 확률</span>' : ''}</button>`;
+  /* ---------- 장터 값 ---------- */
+  const PC = new Map(); let TRD = null, prSt = 0, prName = ''; // prSt 0 받는 중 · 1 다 받음 · 2 못 받음
+  const scope = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('jamkeon.mkt.set')) || {}; } catch (e) {} const M = window.JamMarket && window.JamMarket.meta && window.JamMarket.meta(); return t.server && t.server !== 'dc' ? String(t.server) : (M && M.dc) || '한국'; };
+  const pOf = i => { const c = PC.get(scope() + '|' + i); return c && Date.now() - c.t < 600e3 ? c : null; };
+  const avg = L => { const p = (L || []).map(l => l.pricePerUnit).filter(v => v > 0).sort((a, b) => a - b); if (!p.length) return null; const k = p.filter(v => v <= p[p.length >> 1] * 3); return Math.round(k.reduce((a, v) => a + v, 0) / k.length); };
+  const prT = i => { if (TRD && !TRD.has(+i)) return ['장터 거래 불가', 0]; const c = pOf(i); return c ? c.v == null ? ['장터 매물 없음', 0] : [`장터 ${c.v.toLocaleString('ko-KR')}길`, 1] : [prSt === 2 ? '장터 시세 없음' : prSt === 1 ? '장터 매물 없음' : '', 0]; };
+  const prH = i => { const [t, on] = prT(i); return `<em class="jdr-pr${on ? ' on' : ''}" data-pr="${i}">${t}</em>`; };
+  const paintPr = () => { if (host) host.querySelectorAll('[data-pr]').forEach(e => { const [t, on] = prT(e.dataset.pr); e.textContent = t; e.classList.toggle('on', !!on); }); const n = host && host.querySelector('[data-prs]'); if (n) n.textContent = prSt === 2 ? '장터 시세를 불러오지 못했어요' : prSt ? `장터 값은 최근 거래 평균 · ${prName || '모든 서버'} 기준` : '장터 시세를 불러오고 있어요'; };
+  async function prices(rid) {
+    prSt = 0;
+    try {
+      if (!TRD) TRD = await fetch(`${BASE}market-icons.json?v=${VER}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(([d]) => { const s = new Set(); let n = 0; d.forEach(x => { n += x; s.add(n); }); return s; });
+      const sc = scope(), want = Object.keys(D.it).filter(i => TRD.has(+i) && !pOf(i)), P = [];
+      for (let k = 0; k < want.length; k += 100) P.push(want.slice(k, k + 100));
+      await Promise.all(P.map(async L => {
+        const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+        try {
+          const r = await fetch(`https://universalis.app/api/v2/${encodeURIComponent(sc)}/${L.join(',')}?listings=20&entries=20`, { signal: ac.signal });
+          const j = r.status === 404 ? {} : r.ok ? await r.json() : Promise.reject(new Error(r.status)), I = L.length === 1 ? { [L[0]]: j } : j.items || {};
+          if (j.worldName) prName = j.worldName;
+          L.forEach(i => { const x = I[i] || {}, h = avg(x.recentHistory); PC.set(sc + '|' + i, { t: Date.now(), v: h == null ? avg(x.listings) : h }); });
+        } finally { clearTimeout(to); }
+      }));
+      if (id === rid) prSt = 1;
+    } catch (e) { if (id === rid) prSt = 2; }
+    if (id === rid) paintPr();
+  }
+
+  const row = (i, fx, q) => `<button type="button" class="jdr-it${long(i, fx) ? ' w' : ''}" data-i="${i}">${ic(i)}<span class="t">${esc(split(i)[0])}${q ? ` ${q}개` : ''}<small>${split(i)[1] ? `${esc(split(i)[1])} ` : ''}${prH(i)}</small></span>${G(i)[2] ? dy(G(i)[4]) : ''}${fx ? '<span class="jdr-fx">일정 확률</span>' : ''}</button>`;
   const bySlot = (L, b) => ORD.map(s => { const x = L.filter(i => G(i)[2] === s); return x.length ? `<div class="jdr-sl"><span>${SL[s]}</span><div class="jdr-gr">${x.map(i => row(i, b && b.fx && b.fx.includes(i), b && b.q && b.q[i])).join('')}</div></div>` : ''; }).join('');
   const kinds = L => ORD.filter(s => L.some(i => G(i)[2] === s)).map(s => SL[s]).join(' · ');
   // 앞에서 이미 나온 템은 작은 아이콘 줄로 접음
@@ -146,8 +175,8 @@
     host.innerHTML = `<div class="jdr"><div class="jdr-hd"><div class="jdr-ph"><i></i><div><small>${gear.length ? `장비 ${gear.length} · 그 밖 ${all.length - gear.length}` : `템 ${all.length}`}</small><h2>드랍템</h2></div></div>${gear.length ? `<div class="jdr-lg"><span>${dy(1)}염색 1칸</span><span>${dy(2)}염색 2칸</span><span>${dy(0)}염색 불가</span></div>` : ''}</div>
 ${parts}${lookRow()}<div class="jdr-bxs">${boxes}</div>
 ${o.length ? `<h3 class="jdr-gh">궤짝을 열면</h3>${o.map(e => exRow(e, seen)).join('')}` : ''}${x.length ? `<h3 class="jdr-gh">모아서 바꾸는 것</h3>${x.map(e => exRow(e, seen)).join('')}` : ''}
-<p class="jdr-nt">확률 공개 안 됨 · 한 상자에서 나올 수 있는 템을 모두 보여 드려요.</p></div>`;
-    wire();
+<p class="jdr-nt">확률 공개 안 됨 · 한 상자에서 나올 수 있는 템을 모두 보여 드려요.<br><span data-prs></span></p></div>`;
+    wire(); paintPr(); prices(id);
   }
 
   const touch = () => innerWidth <= 760 || matchMedia('(hover:none)').matches;
@@ -156,7 +185,7 @@ ${o.length ? `<h3 class="jdr-gh">궤짝을 열면</h3>${o.map(e => exRow(e, seen
     const i = e.dataset.i, x = G(i); hide(); onEl = e; e.classList.add('on');
     const from = pack(FROM[i] || []);
     pop.className = 'jdr-pop' + (x[5] ? (x[2] === 1 || x[2] > 6 ? ' sq' : '') : ' no');
-    pop.innerHTML = `<div class="p">${x[5] ? `<img src="${esc(pic(x[5]))}" alt="${esc(x[0])} 착용 모습">` : `${ic(i)}${x[2] ? '<span>외형 그림 없음</span>' : ''}`}</div><div class="x"><div class="n">${esc(x[0])}</div><div class="r">${x[2] ? `${SL[x[2]]} · 아이템 레벨 ${x[3]}${x[6] ? '<br>' + esc(x[6]) : ''}<br>${dy(x[4])}<strong>${dyT(x[4])}</strong>` : esc(x[6])}${from.length ? '<br>' + from.slice(0, 4).map(esc).join('<br>') + (from.length > 4 ? ` 외 ${from.length - 4}곳` : '') : ''}</div></div><button type="button" class="cl">닫기</button>`;
+    pop.innerHTML = `<div class="p">${x[5] ? `<img src="${esc(pic(x[5]))}" alt="${esc(x[0])} 착용 모습">` : `${ic(i)}${x[2] ? '<span>외형 그림 없음</span>' : ''}`}</div><div class="x"><div class="n">${esc(x[0])}</div><div class="r">${x[2] ? `${SL[x[2]]} · 아이템 레벨 ${x[3]}${x[6] ? '<br>' + esc(x[6]) : ''}<br>${dy(x[4])}<strong>${dyT(x[4])}</strong>` : esc(x[6])}${from.length ? '<br>' + from.slice(0, 4).map(esc).join('<br>') + (from.length > 4 ? ` 외 ${from.length - 4}곳` : '') : ''}${prT(i)[0] ? `<br><strong>${prT(i)[0]}</strong>` : ''}</div></div><button type="button" class="cl">닫기</button>`;
     const im = pop.querySelector('.p>img');
     if (im) im.onerror = () => { pop.classList.add('no'); pop.querySelector('.p').innerHTML = `${ic(i)}<span>외형 그림 없음</span>`; };
     pop.style.display = 'block';

@@ -453,7 +453,7 @@
     }).join('');
     const ae = l.a ? (() => { const [x, y] = P(l.a); return `<span class="ae" style="left:${f(x)};top:${f(y)}" aria-hidden="true">🌐</span><span class="aen" style="left:${f(x)};top:calc(${f(y)} + 13px)">${esc(l.a.n)}</span>`; })() : '';
     const v = [x0, y0, sx, sy].map(n => n.toFixed(3)).join(','), MZ = window.JamMapZoom;
-    return `<div class="rmap jmz${MZ ? MZ.cls(l.map + '|' + v) : ''}" data-k="${esc(l.map + '|' + v)}" data-v="${v}" title="휠로 확대 · 축소, 끌어서 옮기기"><div class="jmz-l" style="${MZ ? MZ.sty(l.map + '|' + v) : ''}"><img class="mimg" src="${MAPURL(l.map)}" alt="" loading="lazy" decoding="async" style="width:${f(100 / sx * 100)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}">
+    return `<div class="rmap jmz${MZ ? MZ.cls(l.map + '|' + v) : ''}" data-k="${esc(l.map + '|' + v)}" data-v="${v}"><div class="jmz-l" style="${MZ ? MZ.sty(l.map + '|' + v) : ''}"><img class="mimg" src="${MAPURL(l.map)}" alt="" loading="lazy" decoding="async" style="width:${f(100 / sx * 100)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}">
       <svg viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#fff" style="stroke-width:calc(5px/var(--z,1))" stroke-linejoin="round" opacity=".8" vector-effect="non-scaling-stroke"/><polyline points="${line}" fill="none" stroke="#2a2346" style="stroke-width:calc(2.2px/var(--z,1));stroke-dasharray:calc(6px/var(--z,1)) calc(5px/var(--z,1))" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
       ${ae}${pins}</div><span class="mz">${esc(l.zn)}</span><button type="button" class="jmz-0">원래 크기</button></div>`;
   }
@@ -923,7 +923,7 @@
 :root[data-theme=dark] .jbc .lg.free{background:linear-gradient(180deg,#1d3329,var(--card) 70px);border-color:#2f5544}:root[data-theme=dark] .jbc .st2{border-color:#4a4560}:root[data-theme=dark] .jbc .nowl,:root[data-theme=dark] .jbc .nowl::before{background:#eceaf3;color:#16151a}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 (공통 규칙이 덮지 않게 선택자를 세게)
    위 여백은 Pretendard 로 80·90·100·125% 에서 잉크를 재서 맞춤: 글자 알약 0 · 숫자 알약 1px · 칩 1px (위아래 차이 1.2px 안) */
-.jbc .pl.pl{line-height:22px}.jbc .pl.cnt.cnt,.jbc .pl.vm.vm,.jbc .pl.fr.fr{line-height:20px}.jbc .pl.fr.fr{padding-top:1.5px}.jbc .pl.vm.vm{padding-top:1.5px} /* 「외 n곳」(11px · 높이 20px): 0 이면 글자가 1px 위(위 4 · 아래 6) → 1.5px 로 반만 내림 (100% 위 5 · 아래 5) */.jbc .cp.cp{line-height:30px}.jbc .cp.sm.sm{line-height:28px}.jbc .cp .cn.cn{line-height:18px}.jbc .loc.loc,.jbc .mz.mz{line-height:22px}.jbc .aen.aen{line-height:18px;padding-top:1px}.jbc .smk.w{padding-top:1px;height:19px} /* 지도 위 에테라이트 이름 · 「지금」 알약: 잰 결과 위 1px */
+.jbc .pl.pl{line-height:22px}.jbc .pl.cnt.cnt,.jbc .pl.vm.vm,.jbc .pl.fr.fr{line-height:20px}.jbc .pl.fr.fr{padding-top:1.5px}.jbc .pl.vm.vm{padding-top:1.5px} /* 「외 n곳」(11px · 높이 20px): 0 이면 글자가 1px 위(위 4 · 아래 6) → 1.5px 로 반만 내림 (100% 위 5 · 아래 5) */.jbc .cp.cp{line-height:30px}.jbc .cp.sm.sm{line-height:28px}.jbc .cp .cn.cn{line-height:18px}.jbc .loc.loc,.jbc .mz.mz{line-height:22px}.jbc .aen.aen{line-height:18px;padding-top:1px}.jbc .smk.w{padding-top:1px;height:19px} /* 지도 위 에테라이트 이름 · 「지금」 알약: 잰 결과 위 1px */.jbc .pl.bt.bt{line-height:20px;padding-top:1px}
 @media(prefers-reduced-motion:reduce){.jbc .rf,.jbc .bb::before,.jbc .ob::before,.jbc .pb::before,.jbc .cp::before,.jbc .tgl .sw,.jbc .tgl .sw::after,.jbc .nm b,.jbc .sld,.jbc .sum::before{transition:none}.jbc .sgo,.jbc .sgo *{animation:none!important}}
 `; document.head.appendChild(css);
   }

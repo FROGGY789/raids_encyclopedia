@@ -188,16 +188,19 @@
 .jmb .mkh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 2px 8px;border-bottom:1px solid var(--line)}
 .jmb .mkh b{font-size:14.5px;font-weight:800;white-space:nowrap}
 .jmb .mkh .r2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.jmb .mkg{font-size:12px;font-weight:750;color:var(--sub);padding:10px 4px 2px;white-space:nowrap}
-.jmb .mkr{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
-.jmb .mkg+.mkr{border-top:0}
-.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;min-width:0}
-.jmb .lgm.on{background:var(--sel)}
-.jmb .rpt{grid-row:1;grid-column:2;width:56px;height:42px;border-radius:8px;overflow:hidden;background:var(--row)}.jmb .rpt img{display:block;width:100%;height:100%;object-fit:cover}
+.jmb .mkg{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--sub);padding:14px 4px 8px}.jmb .mkg>b{font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap}.jmb .mkg>small{font-size:11.5px;word-break:keep-all}.jmb .mkg .rwl{flex:1 0 100%}
+.jmb .rwl{display:flex;flex-wrap:wrap;gap:6px}.jmb .rw{display:inline-flex;align-items:center;gap:5px;height:28px;box-sizing:border-box;padding:0 10px 0 5px;border-radius:9px;background:var(--row);border:1px solid var(--line);font-size:12px;line-height:26px;color:var(--ink);white-space:nowrap}.jmb .rw img{width:20px;height:20px;flex:none;display:block}.jmb .rw>span{padding-top:.4px}.jmb .rw>b{font-weight:800;font-variant-numeric:tabular-nums}
+.jmb .rwb{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}.jmb .rwb h6{margin:0 0 6px;font-size:12px;line-height:18px;font-weight:800;color:var(--sub)}.jmb .rwb h6 small{font-weight:600;margin-left:4px;word-break:keep-all}
+.jmb .rwt{display:grid;gap:7px;margin:14px 0 2px}.jmb .rwt>div{display:flex;align-items:flex-start;gap:8px}.jmb .rwt .rk{margin-top:3px;min-width:32px}.jmb .rwt>small{font-size:12px;color:var(--sub);word-break:keep-all}
+.jmb .mkc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.jmb .mkr{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;min-width:0}
+.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 6px 9px;border-radius:14px;border:1px solid var(--line);cursor:pointer;min-width:0;transition:border-color .18s,background .18s,box-shadow .18s}.jmb .lgm:hover{border-color:var(--pri)}
+.jmb .lgm.on{background:var(--sel);border-color:var(--pri)}
+.jmb .rpt{grid-row:1;grid-column:1/-1;position:relative;display:block;height:250px;border-radius:10px;overflow:hidden;background:var(--row)}.jmb .rpt img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}.jmb .rpt img.bg{object-fit:cover;filter:blur(14px) brightness(.8);transform:scale(1.2)}.jmb .lgm>.rk{margin-left:4px}
 .jmb .rpb{margin:2px 0 2px 6px;justify-self:start;max-width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--row);line-height:0;animation:jmbAg .22s ease}.jmb .rpb.fnd{display:inline-block;margin:8px 0 4px}.jmb .rpb img{display:block;max-width:100%;max-height:300px;width:auto;height:auto}@media(prefers-reduced-motion:reduce){.jmb .rpb{animation:none}}
-.jmb .lgm .nm{font-size:13.5px;grid-row:1;grid-column:3}
-.jmb .lgm small{grid-row:1;grid-column:4;font-size:11.5px;color:var(--sub);white-space:nowrap}
-.jmb .lgm .ns{grid-row:2;grid-column:3/-1;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
+.jmb .lgm .nm{font-size:15px;grid-row:2;grid-column:2}.jmb .lgm>.rk{grid-row:2;grid-column:1}
+.jmb .lgm small{grid-row:2;grid-column:3;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.jmb .lgm .ns{grid-row:3;grid-column:1/-1;padding:0 5px;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
 .jmb .lgh{font-size:12px;color:var(--sub);padding:8px 4px 2px;line-height:18px}
 .jmb .sec{margin:22px 0 10px;font:700 21px/1.3 'Gowun Batang',serif;white-space:nowrap}
 .jmb .cds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -208,7 +211,7 @@
 .jmb .cd ol,.jmb .cd ul{margin:4px 0 8px;padding-left:20px;font-size:13px;line-height:21px;color:#3c3757}
 .jmb .cd .chips{gap:5px;margin-top:6px}
 .jmb .cd .nt{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e8;border:1px solid #f3dfb0;font-size:12.5px;line-height:19px;color:#6b4d00}
-.jmb .agd{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);animation:jmbAg .22s ease}.jmb .agd ul{margin:0 0 6px;padding-left:18px;font-size:13px;line-height:20px;color:#3c3757}.jmb .agh{grid-row:1;grid-column:5;font-size:11.5px;font-weight:700;color:var(--pri);white-space:nowrap}@keyframes jmbAg{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.jmb .agd{animation:none}}
+.jmb .agd{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);animation:jmbAg .22s ease}.jmb .agd ul{margin:0 0 6px;padding-left:18px;font-size:13px;line-height:20px;color:#3c3757}.jmb .agh{grid-row:2;grid-column:4;font-size:11.5px;font-weight:700;color:var(--pri);white-space:nowrap}@keyframes jmbAg{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.jmb .agd{animation:none}}
 .jmb .sk{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .jmb .sk div{font-size:13px;line-height:20px;padding:7px 10px;border-radius:10px;background:#f7f5fc}
 .jmb .sk b{font-weight:800;margin-right:6px;white-space:nowrap}
@@ -388,20 +391,34 @@
   // 드랍템 → 그 템을 떨어뜨리는 마물 (검색용 · 처음 찾을 때 한 번 만듦)
   let DRI = null;
   const dropIndex = () => { if (DRI || !DR || !IDX) return DRI; const at = new Map(); IDX.id.forEach((id, i) => at.set(String(id), i)); DRI = []; Object.entries(DR).forEach(([mid, L]) => { const i = at.get(mid); if (i == null) return; L.forEach(e => DRI.push([norm(e[1]), e[1], i, e[3]])); }); return DRI; };
-  const dropBox = id => `<div class="drp" data-drop="${id}" hidden></div>`;
+  const dropBox = (id, only) => { const k = rkOf(id); return `${!only && k && !k[2] ? `<div class="rwb"><h6>토벌 보상 <small>${rwNote(k[0])}</small></h6>${rwHTML(k[0], k[1])}</div>` : ''}<div class="drp" data-drop="${id}" hidden></div>`; };
+  /* 토벌 보상 — 한 마리 · 기여도를 다 채웠을 때. B급은 그냥 잡으면 없고 매주 받는 수배서로만 받음(게임 데이터 MobHuntReward) */
+  const RWI = { al: ['동맹 휘장', 65024], ce: ['센추리오 휘장', 65034], nu: ['마물 사냥 전리품', 65068], po: ['알라그 석판: 시학', 65023], su: ['알라그 석판: 수리', 65122], ki: ['알라그 석판: 기억', 65137], gil: ['길', 65002] };
+  const RWD = (R, ex) => {
+    if (R === 'B') return [[ex ? (ex < 3 ? 'ce' : 'nu') : 'al', 100], ['gil', 5000]];
+    const n = R === 'S' ? 100 : R === 'SS' ? 400 : 40, dt = ex === 5;
+    return [ex === 0 ? ['al', n] : [ex < 3 ? 'ce' : 'nu', n], ...(ex === 0 ? [['ce', n / 2]] : []), ['po', { A: 30, S: 100, SS: 200 }[R]],
+      ['su', (dt ? { A: 20, S: 80, SS: 100 } : { A: 10, S: 30, SS: 50 })[R]], ...(dt ? [['ki', { A: 10, S: 30, SS: 50 }[R]]] : [])];
+  };
+  const rwHTML = (R, ex) => `<span class="rwl">${RWD(R, ex).map(([k, n]) => `<span class="rw"><img src="${ICO(RWI[k][1])}" alt="" width="20" height="20" loading="lazy"><span>${esc(RWI[k][0].replace('알라그 석판: ', '석판: '))}</span><b>${n.toLocaleString()}</b></span>`).join('')}</span>`;
+  const rwNote = R => R === 'B' ? '매주 받는 B급 수배서로 잡았을 때 · 그냥 잡으면 없어요' : '한 마리 · 기여도를 다 채웠을 때 · 석판은 만렙 직업일 때';
+  // 마물 번호 → [등급, 확장, SS 시종]
+  let RKM = null;
+  const rkOf = id => { if (!RKM && ZS) { RKM = {}; ZS.Z.forEach(z => ['S', 'A', 'B'].forEach(k => (z[k] || []).forEach(m => { RKM[m[0]] = [k === 'S' && m[2] ? 'SS' : k, z.ex, k === 'B' && ssMin(m[0])]; }))); } return RKM && RKM[id]; };
+  const RWN = new Set(Object.values(RWI).map(x => x[0]));
   const pctTxt = r => (r >= 10 ? Math.round(r) : +(+r).toFixed(r >= 1 ? 1 : 2)) + '%';
   function fillDrops(sc) {
     if (!sc || !sc.querySelector('[data-drop]')) return;
     loadDR().then(D => sc.querySelectorAll('[data-drop]').forEach(el => {
-      const L = (D[el.dataset.drop] || []).map((d, i) => [d, i]).sort((a, b) => (b[0][2] != null) - (a[0][2] != null) || (b[0][2] || 0) - (a[0][2] || 0) || a[1] - b[1]).map(x => x[0]);
+      const L = (D[el.dataset.drop] || []).filter(d => !(rkOf(el.dataset.drop) && RWN.has(d[1]))).map((d, i) => [d, i]).sort((a, b) => (b[0][2] != null) - (a[0][2] != null) || (b[0][2] || 0) - (a[0][2] || 0) || a[1] - b[1]).map(x => x[0]);
       if (!L.length) { el.hidden = true; el.innerHTML = ''; return; }
-      el.innerHTML = `<h6>드랍템 <small>${L.length}개${L.some(x => x[2] != null) ? '' : ' · 확률은 게임에서 공개하지 않아요'}</small></h6><ul>${L.map(([, n, r, ic]) => `<li class="di"><span class="dic">${ic ? `<img src="${ICO(ic)}" alt="" width="36" height="36" loading="lazy">` : ''}</span><span class="dnm">${esc(n)}</span>${r != null ? `<span class="pill dr ok">${pctTxt(r)}</span>` : ''}</li>`).join('')}</ul>`;
+      el.innerHTML = `<h6>드랍템 <small>${L.length}개</small></h6><ul>${L.map(([, n, r, ic]) => `<li class="di"><span class="dic">${ic ? `<img src="${ICO(ic)}" alt="" width="36" height="36" loading="lazy">` : ''}</span><span class="dnm">${esc(n)}</span>${r != null ? `<span class="pill dr ok">${pctTxt(r)}</span>` : ''}</li>`).join('')}</ul>`;
       el.hidden = false;
     }), () => {});
   }
   const fateP = id => FF[id] ? Promise.resolve(FF[id]) : getJ('fate/' + id + '.json').then(j => (FF[id] = j.f || []));
   // A·B급 생김새 사진 (tools/mob-rank-photos.py · 못 받으면 칸째 사라짐)
-  const rkPic = (id, big) => `<${big ? 'div' : 'span'} class="${big ? 'rpb' : 'rpt'}"><img src="./assets/mob/h/${id}${big ? '' : 't'}.webp?v=1" alt="${big ? esc(nameOf(id)) + ' 생김새' : ''}" ${big ? '' : 'width="56" height="42" loading="lazy" '}decoding="async" onerror="this.parentNode.remove()"></${big ? 'div' : 'span'}>`;
+  const rkPic = (id, big) => !big ? `<span class="rpt"><img class="bg" src="./assets/mob/h/${id}t.webp?v=1" alt="" aria-hidden="true" onerror="this.remove()"><img src="./assets/mob/h/${id}.webp?v=1" alt="${esc(nameOf(id))} 생김새" decoding="async" onerror="this.parentNode.remove()"></span>` : `<${big ? 'div' : 'span'} class="${big ? 'rpb' : 'rpt'}"><img src="./assets/mob/h/${id}${big ? '' : 't'}.webp?v=1" alt="${big ? esc(nameOf(id)) + ' 생김새' : ''}" ${big ? '' : 'width="56" height="42" loading="lazy" '}decoding="async" onerror="this.parentNode.remove()"></${big ? 'div' : 'span'}>`;
   const nameOf = id => { const i = IDX && IDX.at[id]; return i != null ? IDX.ko[i] : `#${id}`; };
   const exName = e => (ZS && ZS.EX[e]) || '';
   const rankOf = (z, id) => z.r ? (['S', 'A', 'B'].find(R => (z.r[R] || []).includes(id)) || '') : '';
@@ -680,14 +697,15 @@
     ['A', 'B'].forEach(k => {
       const L = (R[k] || []).slice().sort((a, b) => (k === 'B') * (ssMin(a) - ssMin(b)));
       if (!L.length) return;
-      out.push(`<div class="mkg">${RN[k]}</div>`);
+      out.push(`<div class="mkg"><b>${RN[k]}</b><small>${rwNote(k)}</small>${rwHTML(k, ZM[z.id] ? ZM[z.id].ex : 0)}</div><div class="mkc">`);
       L.forEach(id => {
         const ns = ptsOfMob(z, id);
-        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span>${rkPic(id)}<span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${st.focus === id ? rkPic(id, 1) : ''}${k === 'A' && st.focus === id ? aGuide(z, id) : ''}${st.focus === id ? dropBox(id) : ''}</div>`);
+        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}">${rkPic(id)}<span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${k === 'A' && st.focus === id ? aGuide(z, id) : ''}${st.focus === id ? dropBox(id, 1) : ''}</div>`);
       });
+      out.push('</div>');
     });
     el.innerHTML = `<div class="mkh"><b>${esc(ZM[z.id] ? ZM[z.id].ko : '')} A·B급</b></div>
-      ${out.join('') || '<div class="ph">이 지역엔 A·B급 마물이 없어요</div>'}<div class="lgh">이름을 누르면 그 마물이 나오는 점만 진하게 보여요 · 같은 번호는 같은 자리</div>`;
+      ${out.join('') || '<div class="ph">이 지역엔 A·B급 마물이 없어요</div>'}<div class="lgh">마물을 누르면 나오는 점만 지도에 진하게 보여요 · 같은 번호는 같은 자리</div>`;
     fillDrops(el);
   }
   function zoneMap() {
@@ -750,7 +768,7 @@
     const ord = {}; ZS.Z.forEach((z, i) => { ord[z.id] = i; });
     const S = L.filter(s => !s.ss && ZM[s.z]).sort((a, b) => ord[a.z] - ord[b.z]), SS = L.filter(s => s.ss);
     const sc = Math.ceil(Math.max(1, ...S.map(s => s.r ? s.r[1] : 0)) * 1.12 / 10) * 10;
-    body.innerHTML = `${exSeg(ex, 'sex')}<p class="sa-top">막대는 S급이 다시 나올 수 있는 때입니다. 「점검 뒤」는 점검 뒤로 한 번도 나오지 않았을 때 서버가 다시 켜진 시각부터 셉니다. 때가 되어도 소환 조건을 채워야 나타납니다.</p>
+    body.innerHTML = `${exSeg(ex, 'sex')}<div class="rwt">${['S', 'SS'].filter(k => k === 'S' ? S.length : SS.length).map(k => `<div><span class="rk ${k}">${k}</span>${rwHTML(k, ex)}</div>`).join('')}<small>${rwNote('S')}</small></div><p class="sa-top">막대는 S급이 다시 나올 수 있는 때입니다. 「점검 뒤」는 점검 뒤로 한 번도 나오지 않았을 때 서버가 다시 켜진 시각부터 셉니다. 때가 되어도 소환 조건을 채워야 나타납니다.</p>
       ${S.length || SS.length ? '' : '<div class="emp" style="margin-top:14px">이 확장에는 S급 소환 조건 자료가 없어요</div>'}
       ${S.map(s => { const zz = ZM[s.z]; return `<section class="sz"><div class="szh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))}</small>${go && (zz.S || []).length ? `<button type="button" class="chip" data-sgo="${zz.id}">📍 S급 출현 지점 보기</button>` : ''}</div>${sCard(s, sc)}</section>`; }).join('')}
       ${SS.map(s => `<section class="sz"><div class="szh"><h2>${esc(exName(ex))} SS급</h2><small>이 확장 지역 전부</small></div>${ssCard(s)}</section>`).join('')}`;
