@@ -53,24 +53,36 @@
   const BW = P(270, 72), OSE = P(135, 72), SEU = (v => { const L = Math.hypot(v[0], v[1]); return [v[0] / L, v[1] / L]; })([OSE[0] - BW[0], OSE[1] - BW[1]]);
   const LP = (d, s = 0) => [+(BW[0] + SEU[0] * d - SEU[1] * s).toFixed(1), +(BW[1] + SEU[1] * d + SEU[0] * s).toFixed(1)];
 
-  // 경기장 밖으로 넘치는 장판 자르기: 부채꼴 · 띠 · 도넛은 clip:1 · 크게 넘치는 원은 안쪽 0.5 도넛(clip:1)으로 바꿔 가장자리에서 자름
-  //   (사람을 따라다니는 원은 그 장면의 사람 자리에서 잘라 냄 · 도는 띠 · 움직이는 원 · 겨누는 띠는 그대로)
-  const CUT = (PH, rect) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => rect ? Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]) : Math.hypot(p[0], p[1]) + r - 100;
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; });
-        [].concat(f.kb || []).forEach(K => { if (!K || !Array.isArray(K.from)) return; const s = K.from, dd = K.d != null ? +K.d : 20;
-          (K.who ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q) return; const L = Math.hypot(q[0] - s[0], q[1] - s[1]) || 1, n = [q[0] + (q[0] - s[0]) / L * dd, q[1] + (q[1] - s[1]) / L * dd], m = Math.hypot(n[0], n[1]);
-            cur[r] = !rect && m > 95 ? [n[0] * 95 / m, n[1] * 95 / m] : n; }); });
-        AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy || (o.at ? P(o.at[0], o.at[1]) : null); if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.at; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   H.add({
@@ -193,13 +205,13 @@
               '[성 삼위일체] 서쪽 벽의 단죄의 검이 D4(예시)를 노려 세 갈래 직선: D4는 남서 벽으로 가서 쏘기 직전 안쪽으로 비킴 · 나머지는 북동쪽.',
               '[성 삼위일체] 같은 D4를 또 노림: 다시 옆(바깥)으로 비킴.',
               '[성 삼위일체] 세 번째도 D4: 한 번 더 안쪽으로 비키면 끝.',
-              '[단죄의 선회] 칼 여덟이 45°마다 퍼짐: 칼 사이 틈(반지름 36 이상)에 한 명씩.',
+              '[단죄의 선회] 칼 여덟이 45°마다 퍼짐: 칼 사이 틈(이노센스에서 7m 이상)에 한 명씩.',
               '[단죄] 되돌아와도 같은 여덟 갈래: 틈에서 움직이지 않기.'
             ],
             seq: [
               { s: 'T2 탱버', cast: '심판자의 번개', by: IN, tg: TGT(IN), mk: ['T2'], mkc: '#e0c040', mv: Object.assign({}, BASE, { T2: P(0, 24), T1: P(40, 30) }) },
-              { s: '탱 교대', aggro: 'T1', mv: { T1: P(0, 24), T2: P(320, 30) }, mk: [] },
-              { s: '첫 세 갈래', cast: '성 삼위일체', by: SW, mv: { D4: { to: [P(225, 88), P(216, 60)], split: 1 }, D1: P(90, 26), D2: P(320, 30), H1: P(40, 46), H2: P(80, 56), D3: P(60, 72) }, mk: ['D4'], mkc: '#f0e0a0' },
+              { s: '탱 교대', aggro: 'T1', mv: { T1: P(0, 24), T2: P(322, 32) }, mk: [] },
+              { s: '첫 세 갈래', cast: '성 삼위일체', by: SW, mv: { D4: { to: [P(225, 88), P(216, 60)], split: 1 }, D1: P(90, 26), D2: P(306, 46), H1: P(40, 46), H2: P(80, 56), D3: P(60, 72) }, mk: ['D4'], mkc: '#f0e0a0' },
               { s: '두 번째', cast: '성 삼위일체', by: SW, mv: { D4: { to: [P(216, 60), P(217, 90)], split: 1 } }, mk: ['D4'], mkc: '#f0e0a0' },
               { s: '세 번째', cast: '성 삼위일체', by: SW, mv: { D4: { to: [P(217, 90), P(204, 60)], split: 1 } }, mk: ['D4'], mkc: '#f0e0a0' },
               { s: '여덟 갈래 틈', cast: '단죄의 선회', by: IN, mv: { T1: P(22.5, 36), T2: P(337.5, 36), D1: P(67.5, 38), D2: P(292.5, 38), H1: P(112.5, 50), H2: P(247.5, 50), D3: P(157.5, 50), D4: P(202.5, 50) }, mk: [] },
@@ -309,8 +321,8 @@
               Object.assign(BQ([0, 0], toRim([0, 0], 90), 30, 5, 'warn', 5), { aim: 'D3' }),
               Object.assign(BQ(P(0, 86), P(180, 98), 60, 6, 'bad', 6), { dl: 0.5 }), ZQ(0, 70, 85, 6, 'bad', 6), ZQ(180, 70, 85, 6, 'bad', 6),
               ...SWORDS([225, 255, 285, 315], 7, 8), ...OUTR([225, 255, 285, 315], 7, 7), ...BACK([225, 255, 285, 315], 8, 8),
-              ...[60, 180, 300].map(a => CQ(0, 0, a, 90, 100, 8, 'bad', 8, { dl: 0.3 }))],
-            cap: '탱버는 계속 교대 · 별 생성 둘(북 · 남) + 빛내림 2명 → 둘은 구슬 없는 동 · 서 끝, 나머지는 가운데 · 빛의 기둥은 구슬 없는 쪽으로 · 지복직관이 구슬을 지나면 구슬도 터짐 → 구슬에서 먼 동쪽 벽 · 단죄의 선회 부채꼴 + 신의 광선 = 이노센스 둘레 90° 부채꼴 셋(사이 30° 틈)이 바깥으로 퍼짐 → 선회가 되돌아오는 길과 안 겹치는 틈',
+              ...[60, 180, 300].map(a => CQ(0, 0, a, 100, 100, 8, 'bad', 8, { dl: 0.3 }))],
+            cap: '탱버는 계속 교대 · 별 생성 둘(북 · 남) + 빛내림 2명 → 둘은 구슬 없는 동 · 서 끝, 나머지는 가운데 · 빛의 기둥은 구슬 없는 쪽으로 · 지복직관이 구슬을 지나면 구슬도 터짐 → 구슬에서 먼 동쪽 벽 · 단죄의 선회 부채꼴 + 신의 광선 = 이노센스 둘레 90° 부채꼴 셋(사이 20° 틈)이 바깥으로 퍼짐 → 선회가 되돌아오는 길과 안 겹치는 틈',
             start: BASE,
             steps: [
               '[심판자의 번개] T1에게 탱버: 경감.',
@@ -320,7 +332,7 @@
               '[빛의 기둥] D3(예시)에게 직선 쉐어: 구슬 없는 동쪽으로 직선을 돌려 모두 D3 뒤.',
               '[지복직관] 이노센스가 북쪽 끝에서 남쪽으로 가로지르며 구슬도 터뜨림: 모두 동쪽 벽(구슬 · 직선에서 먼 곳).',
               '[단죄의 선회] 이노센스가 가운데로 돌아와 칼 넷을 서쪽 부채꼴로 퍼뜨림: 동쪽도 되돌아오는 길이라 북쪽으로.',
-              '[신의 광선] 칼이 되돌아오며 부채꼴 셋(사이 30° 틈)이 바깥으로 퍼짐: 북쪽 틈에서 버팀.'
+              '[신의 광선] 칼이 되돌아오며 부채꼴 셋(사이 20° 틈)이 바깥으로 퍼짐: 북쪽 틈에서 버팀.'
             ],
             seq: [
               { s: 'T1 탱버', cast: '심판자의 번개', by: IN, bm: { [IN]: { to: [0, 0], leap: 1 } }, mv: BASE, tg: TGT(IN), mk: ['T1'], mkc: '#e0c040' },
@@ -329,7 +341,7 @@
               { s: '동 · 서 끝', cast: '빛내림', by: IN, mv: { D2: P(90, 88), H1: P(270, 88) }, mk: ['D2', 'H1'] },
               { s: '동쪽으로 쉐어', cast: '빛의 기둥', by: IN, mv: { D3: P(90, 40), T1: P(80, 52), D1: P(95, 52), D4: P(100, 56), H2: P(85, 58), D2: P(90, 62), H1: P(105, 48) }, mk: ['D3'], mkc: '#f0e0a0', face: 'D3' },
               { s: '동쪽 벽', cast: '지복직관', by: IN, bm: { [IN]: { to: P(0, 86), leap: 1 } }, mv: FAN(90, 92, 7, 10), mk: [] },
-              { s: '북쪽으로', cast: '단죄의 선회', by: IN, bm: { [IN]: { to: [0, 0], leap: 1 } }, mv: { T2: P(0, 24), T1: P(348, 36), D1: P(12, 44), D2: P(350, 56), D3: P(10, 64), D4: P(352, 76), H1: P(8, 84), H2: P(0, 92) } },
+              { s: '북쪽으로', cast: '단죄의 선회', by: IN, bm: { [IN]: { to: [0, 0], leap: 1 } }, mv: { T2: P(0, 24), T1: P(355, 37), D1: P(5, 46), D2: P(354, 55), D3: P(6, 64), D4: P(354, 73), H1: P(5, 82), H2: P(359, 92) } },
               { s: '틈에서 버팀', cast: '신의 광선', by: IN }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -340,7 +352,7 @@
           { h: '별 생성 넷(안전지대 없음 → 빛의 기둥으로 구슬 하나 터뜨리기) · 성 삼위일체 둘(구슬 안 터짐) · 그림자 강탈 · 11분 전멸기', en: 'Starbirth (4) · Holy Trinity · Light Pillar · Shadowreaver · Enrage', cast: '빛의 기둥',
             d: [INNO(), ...[[45, 72], [135, 72], [225, 72], [315, 72]].map(([a, d], i) => B(i ? ORB + '#' + (i + 1) : ORB, a, d, OC, Object.assign({ r: 7, sq: 1, gq: i === 1 ? 5 : 6, out: 'fade' }, i ? { nl: 1 } : {}))),
               B(SW, 0, 94, SWC, { r: 6, sq: 2, gq: 3, out: 'fade' }), B(SW + '#2', 180, 94, SWC, { r: 6, sq: 2, gq: 3, out: 'fade', nl: 1 }),
-              ...TRI(P(0, 94), P(40, 88), 3, 3, 0.5), ...TRI(P(180, 94), P(140, 88), 3, 3, 0.5),
+              ...TRI(P(0, 94), P(32, 88), 3, 3, 0.5), ...TRI(P(180, 94), P(148, 88), 3, 3, 0.5),
               Object.assign(BQ(BW, toRim(BW, ang(BW, OSE)), 30, 4, 'warn', 4), { aim: 'H1' }), Object.assign(ZQ(135, 72, 85, 5, 'bad', 5), { dl: 0.2 }),
               ZQ(45, 72, 85, 6, 'bad', 6), ZQ(225, 72, 85, 6, 'bad', 6), ZQ(315, 72, 85, 6, 'bad', 6)],
             cap: '구슬 넷이 네 구석을 다 차지 → 탱커가 이노센스를 두 구슬 사이 벽(예: 서쪽)으로 끌고 감 · 성 삼위일체 둘(북 · 남 칼)은 구슬을 안 터뜨림 → 피하기만 · 빛의 기둥 직선을 반대쪽 구슬 하나(예: 남동)로 향하게 해서 미리 터뜨림 → 그 구석이 다음 그림자 강탈 때의 안전지대 · 11분이 되면 별 생성 넷 + 10초 지복직관 = 전멸',
@@ -356,7 +368,7 @@
             seq: [
               { s: '서쪽 벽으로', cast: '별 생성', by: IN, bm: { [IN]: BW }, mv: { T2: P(270, 92), T1: P(255, 50), D1: P(285, 52), D2: P(270, 46), H1: P(250, 40), H2: P(290, 40), D3: P(260, 34), D4: P(280, 34) }, aggro: 'T2', face: 'T2' },
               { s: '칼 둘', cast: '단죄의 비상', by: IN },
-              { s: '세 갈래 둘', cast: '성 삼위일체', by: SW, mv: { D1: { to: [P(40, 88), [41.7, -35.7]], split: 1 }, D2: { to: [P(140, 88), [41.7, 35.7]], split: 1 } }, mk: ['D1', 'D2'], mkc: '#f0e0a0' },
+              { s: '세 갈래 둘', cast: '성 삼위일체', by: SW, mv: { D1: { to: [P(32, 88), [41.7, -35.7]], split: 1 }, D2: { to: [P(148, 88), [41.7, 35.7]], split: 1 } }, mk: ['D1', 'D2'], mkc: '#f0e0a0' },
               { s: '남동 구슬로 쉐어', cast: '빛의 기둥', by: IN, mv: { H1: LP(20), T1: LP(28, -5), D1: LP(28, 5), D2: LP(34), H2: LP(36, -5), D3: LP(36, 5), D4: LP(42) }, mk: ['H1'], mkc: '#f0e0a0', face: 'H1' },
               { s: '남동 폭산', cast: '폭산', by: ORB + '#2', mv: { H1: P(270, 50), T1: P(255, 50), D1: P(285, 52), D2: P(262, 42), H2: P(278, 42), D3: P(255, 30), D4: P(285, 30) }, mk: [] },
               { s: '남동 구석으로', cast: '그림자 강탈', by: IN, tint: FLASH, mv: Object.assign(stack(P(135, 84), R8, 0.8), { T2: P(135, 64) }) }
@@ -366,7 +378,7 @@
             sw: { 3: '구슬 넷이면 어디에도 안전한 곳이 없음. 빛의 기둥으로 구슬 하나를 일부러 먼저 터뜨려 두면, 그 구석은 다음에 다른 구슬이 다 터질 때 비어 있는 안전지대가 됨.' },
             kp: ['이노센스 = 두 구슬 사이 벽', '빛의 기둥으로 구슬 하나 먼저'] }
         ] }
-    ]), null),
+    ])),
     GL: [
       ['이단 낙하', '어디?', '줄 대상은 말뚝 반대쪽 끝(가운데를 비켜서) · 날아온 뒤 세 갈래.'],
       ['단죄의 선회', '어디?', '부채꼴이면 되돌아오는 반대쪽 부채꼴까지 피해서 옆으로 · 여덟 갈래면 틈에서 멈춤.'],
