@@ -146,7 +146,7 @@
       el.textContent = ''; el.classList.toggle('off', folded()); index();
       // 공략 글이 먼저 그려지게 한 번 쉬고 시작. 그동안은 무대 색만
       const c0 = (o.set.PH.find(p => !/^준비/.test(p.name)) || o.set.PH[0] || {}).color; el.style.background = folded() ? '' : `linear-gradient(${c0} calc(100% - ${innerWidth <= 760 ? 219 : 279}px),transparent 0)`;
-      await new Promise(r => requestAnimationFrame(() => setTimeout(r))); if (now !== me) return; const D = load(o.set); if (!D.L.length) return none(el);
+      await new Promise(r => requestAnimationFrame(() => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : r(), 20))); if (now !== me) return; const D = load(o.set); if (!D.L.length) return none(el);
       if (folded()) { const b = mk('button', 'jcv-open', IC.dn + '3D 요약 표지 펼치기'); b.type = 'button'; b.onclick = () => { setFold(false); mount(el, o); }; el.appendChild(b); }
       else { const v = view(el, D, o, () => { setFold(true); mount(el, o); }); me.stop = v.stop; el.style.background = ''; const I = (await index())[D.key]; if (now !== me) return; if (!I) { v.stop(); me.stop = null; return none(el); } v.pics(I); return; }
       if (!(await index())[D.key] && now === me) none(el);
