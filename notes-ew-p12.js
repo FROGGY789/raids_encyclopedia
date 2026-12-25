@@ -32,14 +32,28 @@
   const TE = (a, b, pa, pb, sq, gq, c = ORA) => Object.assign({ te: [pa, pb], teP: [a, b], c, sq }, gq ? { gq } : {});
   const S = (...o) => Object.assign({}, ...o);
   const GO = (list, pts) => Object.fromEntries(list.map((r, i) => [r, pts[i]]));
+  // 원이 바닥 밖으로 넘치면 바닥 모양으로 자름
+  const TRIM = c => { const a = c.d.find(o => o && o.arena); c.d.forEach(o => { if (o && o.z === 'c' && !o.clip && o.xy && (a ? Math.abs(o.xy[0]) + o.r > a.w + 1 || Math.abs(o.xy[1]) + o.r > a.h + 1 : Math.hypot(o.xy[0], o.xy[1]) + o.r > 101)) o.clip = 1; }); };
   // 장판을 쏘는 물체는 그 장판이 터지는 장면까지 남김(장판은 시전자에서)
   const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
   const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || !o.gq || o.gq === o.sq || /^사슬 물체/.test(o.b)) return;
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && (Math.hypot(q[0] - p[0], q[1] - p[1]) < 14 || (z.z === 'band' && (Math.abs(q[0] - p[0]) < 3 || Math.abs(q[1] - p[1]) < 3))); });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
-  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv && !c.cut) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); TRIM(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
+    if (pv && !c.cut) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return ROUND(PH); };
+  // 걷는 길이 보스 · 쫄 몸을 뚫지 않게: 첫 장면은 walkIn 'avoid' · 뒤 장면은 몸 옆을 지나는 자리를 길에 넣음 (넉백 장면은 그대로)
+  const ROUND = PH => { const end = v => { while (v && !Array.isArray(v) && v.to !== undefined) v = v.to; return !Array.isArray(v) ? null : Array.isArray(v[0]) ? v[v.length - 1] : v; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, U, dep) => { let hit = null; if (dep < 3) U.forEach(u => { const R = Math.min(u.r + 6, D(a, u.p) - 0.5, D(b, u.p) - 0.5), L = D(a, b); if (R < u.r * 0.9 || L < 1) return;
+        const t = Math.max(0, Math.min(1, ((u.p[0] - a[0]) * (b[0] - a[0]) + (u.p[1] - a[1]) * (b[1] - a[1])) / L / L)), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (D(q, u.p) < u.r && (!hit || t < hit.t)) hit = { u, R, t, q }; });
+      if (!hit) return [b]; const { u, R, q } = hit; let x = q[0] - u.p[0], y = q[1] - u.p[1], l = Math.hypot(x, y); if (l < 0.5) { l = D(a, b); x = -(b[1] - a[1]); y = b[0] - a[0]; }
+      const w = [+(u.p[0] + x / l * R * 1.12).toFixed(1), +(u.p[1] + y / l * R * 1.12).toFixed(1)]; return [...go(a, w, U, dep + 1), ...go(w, b, U, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !c.start) return; if (c.walkIn === undefined) c.walkIn = 'avoid'; let pos = Object.assign({}, c.start);
+      const U = c.d.filter(o => o && typeof o.b === 'string' && !/사슬|날개 고리/.test(o.b) && !o.on && Array.isArray(o.xy) && (o.r || 11) >= 6).map(o => ({ n: o.b, p: o.xy, r: o.r || 11, a: o.sq || 0, z: o.gq == null ? 99 : o.gq }));
+      c.seq.forEach((f, i) => { const near = U.filter(u => u.a <= i + 1 && u.z > i && !(f.bm && f.bm[u.n])), mv = {};
+        if (i) Object.entries(f.mv || {}).forEach(([r, v]) => { if (!pos[r] || !Array.isArray(v) || Array.isArray(v[0])) return; const w = go(pos[r], v, near, 0); if (w.length > 1) mv[r] = w; });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = U.find(x => x.n === k), q = end(v); if (u && q) u.p = q; });
+        if (Object.keys(mv).length) f.mv = Object.assign({}, f.mv, mv); Object.entries(f.mv || {}).forEach(([r, v]) => { pos[r] = end(v); }); if (f.kb) pos = {}; }); })); return PH; };
   // 줄: 물체에서 사람을 지나 끝까지 가는 직선
   const RAYT = (from, to, w, sq, k, gq, o, len = 300) => { const a = DIR(from, to); return BQ(from, P(a, len, from), w, sq, k, gq, o); };
 
@@ -75,7 +89,7 @@
   // 안쪽(6m 고리 구멍) 여덟
   const HUD = (c, o = [0, 0]) => { const p = [[0, -20], [14, -14], [20, 0], [14, 14], [0, 20], [-14, 14], [-20, 0], [-14, -14]]; return GO(['T1', 'D4', 'H2', 'D2', 'T2', 'D1', 'H1', 'D3'], p.map(q => [c[0] + o[0] + q[0], c[1] + o[1] + q[1]])); };
 
-  const SPN = { T1: [0, -72], D4: [60, -60], H2: [78, 0], D2: [60, 60], T2: [0, 72], D1: [-60, 60], H1: [-78, 0], D3: [-60, -60] };
+  const SPN = { T1: [0, -69], D4: [60, -60], H2: [69, 0], D2: [60, 60], T2: [0, 69], D1: [-60, 60], H1: [-69, 0], D3: [-60, -60] };
   const STN = { H1: [0, 30], T1: [-14, 20], T2: [14, 20], D1: [-24, 32], D2: [24, 32], H2: [12, 42], D3: [-12, 42], D4: [0, 52] };
   const WARC = { T1: [-54, -16], T2: [-54, 16], D1: [-64.5, -8], D2: [-64.5, 8], H1: [-76.2, -6], H2: [-76.2, 6], D3: [-66, -21], D4: [-66, 21] };
   const SRCS = savage => [
@@ -246,33 +260,33 @@
         wake: '보스가 사라지고 안전지대가 가운데 팔각형으로 줄어듦. 아테나의 힘 게이지가 100이 되기 전에 안트로포스 넷을 모두 쓰러뜨려야 함.',
         cards: [
           { h: '알테마 블레이드 → 팔각형 안에서 안트로포스 넷 처치', en: 'Ultima Blade · Clear Cut · Ray of Light', cast: '알테마 블레이드',
-            d: [SQ, ...GRID, { b: AT, xy: C0, r: 9, c: ATC, gq: 1, out: 'fade' }, ...MKS, OCT(2, 99), ...ANU(ADDP, 2).map((o, i) => Object.assign(o, { hp: 1, look: i * 90 })), ...ADDP.map((p, i) => CQ(p, i * 90, 270, 20, 3, 'bad')), BQ([-34, -112], [-34, 112], 50, 4, 'warn'), BQ([-34, -112], [-34, 112], 50, 5, 'bad')].filter(Boolean),
+            d: [SQ, ...GRID, { b: AT, xy: C0, r: 9, c: ATC, gq: 1, out: 'fade' }, ...MKS, OCT(2, 99), ...ANU(ADDP, 2).map((o, i) => Object.assign(o, { hp: 1, look: i * 90 })), ...ADDP.map((p, i) => CQ(p, i * 90, 270, 20, 3, 'bad')), BQ([-34, 0], [-34, 112], 50, 4, 'warn'), BQ([-34, 0], [-34, 112], 50, 5, 'bad')],
             cap: '알테마 블레이드 = 큰 전체 피해 · 바깥이 모두 닿으면 쓰러지는 구역이 되고 가운데 팔각형(반지름 약 13m)만 안전 → 안트로포스 넷이 나타남(공격 가능) · 후려베기 = 앞쪽 270도 · 반지름 4m · 빛살 = 바라보는 쪽 폭 10m 직선',
             start: 0,
             steps: [
               '[알테마 블레이드] 아테나가 큰 전체 피해: 경감을 쓰고 모두 가운데로.',
               '[안트로포스] 아테나가 사라지고 안트로포스 넷 등장 · 팔각형 바깥은 닿으면 쓰러짐: 두 탱커가 둘씩 나눠 맡음.',
               '[후려베기] 앞쪽 270도 · 반지름 4m 부채꼴이 터짐: 등 뒤에서 공격.',
-              '[기술 대비] 서쪽 안트로포스(예시)가 폭 10m 빛살 예고: 직선 밖 동쪽으로.',
+              '[기술 대비] 서쪽 안트로포스(예시)가 남쪽을 보고 폭 10m 빛살 예고: 직선 밖 동쪽으로.',
               '[빛살] 직선이 터짐: 줄 밖에서 무사 · 게이지 100 전에 넷 모두 처치.'
             ],
             seq: [
               { s: '전체', cast: '알테마 블레이드', by: AT, mv: { T1: [0, -22], T2: [0, 22], D1: [-16, 14], D2: [16, 14], H1: [-22, 0], H2: [22, 0], D3: [-16, -14], D4: [16, -14] }, face: 0, tint: FLASH, mk: [] },
               { s: '넷 등장', mv: { T1: [18, -18], T2: [-18, 18], D1: [18, 18], D2: [-14, -14], H1: [0, 14], H2: [6, 0], D3: [-10, 2], D4: [2, -13] }, tg: { T1: AN, D4: AN, D2: AN, D3: AN, T2: NM(AN, 2), D1: NM(AN, 2) } },
               { s: '270도', cast: '후려베기', by: AN, mv: { T1: [4, -20], D2: [-8, -14], D4: [10, -8], T2: [-3, 20], D1: [10, 14], H1: [-8, 8], H2: [18, 2], D3: [-19, -2] } },
-              { s: '예고', cast: '빛살', by: NM(AN, 3), mv: { T2: [2, 22], H1: [14, 26], D3: [6, 6], D2: [4, -8], T1: [16, -20], D4: [22, -8], D1: [26, 18], H2: [18, 4] } },
-              { s: '직선', cast: '빛살', by: NM(AN, 3) }
+              { s: '예고', cast: '빛살', by: NM(AN, 3), face: { [NM(AN, 3)]: 180 }, mv: { T2: [2, 22], H1: [14, 26], D3: [6, 6], D2: [4, -8], T1: [16, -20], D4: [22, -8], D1: [26, 18], H2: [18, 4] } },
+              { s: '직선', cast: '빛살', by: NM(AN, 3), face: { [NM(AN, 3)]: 180 } }
             ],
             roles: [['둘 맡기', ''], ['둘 맡기', ''], ['', ''], ['', ''], ['안트로포스 처치', ''], ['안트로포스 처치', ''], ['안트로포스 처치', ''], ['안트로포스 처치', '']],
             sw: { 2: '반지름이 작아 두 걸음만 뒤로 가도 됨.' },
             kp: ['팔각형 밖 = 쓰러짐', '게이지 100 전 처치'] },
 
           { h: '팔라디온 = 표식 순서대로 돌진 8번 · 표식 받은 사람은 가장자리로', en: 'Palladion (dashes) · Shockwave', cast: '팔라디온',
-            d: [SQ, ...GRID, ...MKS, OCT(1, 99), ...ANU(ADDP, 1, 5).map((o, i) => Object.assign(o, { look: i * 90 })), { b: AT, xy: P(0, 96), r: 8, c: ATC, sq: 1 }, ON('D2', P(150, 54), 30, 2, 'warn', 2, { c: TBC }), BQ(P(0, 96), P(150, 54), 20, 2, 'warn'), ON('D2', P(150, 54), 30, 3, 'bad'), BQ(P(0, 96), P(150, 54), 20, 3, 'bad', 3, { ok: ['D2'] }), ON('H1', P(290, 54), 30, 4, 'bad'), BQ(P(150, 54), P(290, 54), 20, 4, 'bad', 4, { ok: ['H1'] })],
+            d: [SQ, ...GRID, ...MKS, OCT(), ...ANU(ADDP, 1, 5).map((o, i) => Object.assign(o, { look: i * 90 })), { b: AT, xy: P(0, 96), r: 8, c: ATC, sq: 1 }, ON('D2', P(150, 54), 30, 2, 'warn', 2, { c: TBC }), BQ(P(0, 96), P(150, 54), 20, 2, 'warn'), ON('D2', P(150, 54), 30, 3, 'bad'), BQ(P(0, 96), P(150, 54), 20, 3, 'bad', 3, { ok: ['D2'] }), ON('H1', P(290, 54), 30, 4, 'bad'), BQ(P(150, 54), P(290, 54), 20, 4, 'bad', 4, { ok: ['H1'] })],
             cap: '팔라디온 = 무작위 사람에게 차례로 표식 → 아테나가 그 사람에게 돌진(닿은 자리 6m 원) · 지나간 길도 폭 4m 줄 → 여덟 번 이어짐 → 표식 받은 사람은 팔각형 가장자리로 · 나머지는 보스와 그 사람 사이를 비움',
             start: 0,
             steps: [
-              '[팔라디온] 아테나가 팔각형 북쪽 끝(예시)에 다시 나타남: 안트로포스를 치면서 표식을 확인.',
+              '[팔라디온] 아테나가 바닥 북쪽 끝(예시)에 다시 나타남: 안트로포스를 치면서 표식을 확인.',
               '[기술 대비] 첫 표식 D2(예시): D2는 남동쪽 가장자리로 · 나머지는 돌진 길을 비움.',
               '[팔라디온] D2에게 돌진: 6m 원과 폭 4m 충격파 밖에서 무사.',
               '[팔라디온] 이어서 H1(예시)에게 돌진: 약 3초마다 여덟 번 이어지니 같은 방법으로 반복.',
@@ -289,7 +303,7 @@
             kp: ['표식 = 가장자리', '돌진 길 비우기'] },
 
           { h: '팔라디온(마무리) = 가운데 네 칸 파괴 → 테오스 알테마', en: 'Palladion (centre cut) · Theos’s Ultima', cast: '테오스 알테마',
-            d: [...D0(), BQ([-100, 0], [100, 0], 100, 1, 'warn'), BQ([-100, 0], [100, 0], 100, 2, 'bad'), ...[[1, 0], [1, 1], [2, 0], [2, 1]].map(([r, c]) => GONE(r, c, 3, 3))],
+            d: [...D0({ xy: P(290, 38) }), BQ([-100, 0], [100, 0], 100, 1, 'warn'), BQ([-100, 0], [100, 0], 100, 2, 'bad'), ...[[1, 0], [1, 1], [2, 0], [2, 1]].map(([r, c]) => GONE(r, c, 3, 3))],
             cap: '안트로포스 넷을 쓰러뜨리면 팔각형 구역이 사라지고 가운데 네 칸이 잘려 떨어짐 → 북쪽(또는 남쪽) 두 칸으로 · 테오스 알테마 = 아주 큰 전체 피해(아테나의 힘이 100이었다면 전멸)',
             start: 0,
             steps: [
@@ -298,7 +312,7 @@
               '[테오스 알테마] 아주 큰 전체 피해: 여덟 모두 살아 있는 채로 경감을 겹침 → 이어서 바닥이 돌아옴.'
             ],
             seq: [
-              { s: '띠 예고', cast: '팔라디온', by: AT, mv: N8, face: 180, mk: [] },
+              { s: '띠 예고', cast: '팔라디온', by: AT, bm: { [AT]: { to: C0, leap: 1 } }, mv: N8, face: 180, mk: [] },
               { s: '파괴', cast: '팔라디온', by: AT, face: 180 },
               { s: '전체', cast: '테오스 알테마', by: AT, face: 180, tint: { c: '#c060ff', a: 0.22 } }
             ],
@@ -668,7 +682,7 @@
           kp: ['십자 북 · 교차 남', '생장 = 가운데 탑', '딜러 = 줄 반대편'] },
 
         { h: '파라데이그마 3 (2) = 십자 · 교차는 구석에 버리고 · 줄과 반대색 딜러가 생장 탑', en: 'Theos’s Cross / Saltire · White Flame · Astral Advance', cast: '테오스 십자 불길',
-          d: [SQ, ...GRID, { b: AT, xy: C0, r: 6, c: ATC }, ...MKS, ...BRK.map(([r, c]) => GONE(r, c, 1, 5)), ...ANU(P3Y, 1, 3),
+          d: [SQ, ...GRID, { b: AT, xy: C0, r: 6, c: ATC }, ...MKS, ...BRK.map(([r, c]) => Object.assign(GONE(r, c), { env: 1, gq: 4 })), ...ANU(P3Y, 1, 3),
             ...['warn', 'bad'].flatMap((k, i) => [BQ([-293, -93], [107, -93], 30, 2 + i, k), BQ([-93, -293], [-93, 107], 30, 2 + i, k), BQ([-137, -49], [147, 235], 30, 2 + i, k), BQ([147, -49], [-137, 235], 30, 2 + i, k)]),
             ...[['T1', 0, [-16, -60]], ['D2', 0, P3G.D2], ['T2', 1, [5, 60]], ['D3', 1, P3G.D3]].flatMap(([r, i, p]) => [RAYT(P3Y[i], p, 20, 2, 'warn'), RAYT(P3Y[i], p, 20, 3, 'bad', 3, { ok: [r] })]),
             ON('H1', P3G.H1, 15, 2, 'warn', 2, { c: AS }), ON('H2', P3G.H2, 15, 2, 'warn', 2, { c: AS }), ON('H1', P3G.H1, 15, 3), ON('H2', P3G.H2, 15, 3), ZC(P3G.H1, 15, 4, 'safe', 4, { c: AS }), ZC(P3G.H2, 15, 4, 'safe', 4, { c: AS })],
@@ -717,7 +731,7 @@
           kp: ['보스 = 새 북쪽', '짝: 1·3 / 2·4 / 5·7 / 6·8'] },
 
         { h: '팔라디온 1~4 = 짝과 둘이 맞고 시계 방향으로 비킴 · 흰불은 5·7 → 6·8이 유도', en: 'Palladion 1–4 · Shockwave · White Flame', cast: '팔라디온',
-          d: [SQ, ...GRID, ...MKS, { b: AT, xy: P(0, 92), r: 8, c: ATC }, OCT(1, 99), { b: AN, xy: C0, r: 5, c: ANC, sq: 2, gq: 3, out: 'fade' },
+          d: [SQ, ...GRID, ...MKS, { b: AT, xy: P(0, 92), r: 8, c: ATC }, OCT(), { b: AN, xy: C0, r: 5, c: ANC, sq: 2, gq: 3, out: 'fade' },
             ...JUMP(1, 1), ...JUMP(2, 2), ...JUMP(3, 3), ...JUMP(4, 4), PUD(1, 2, 99), PUD(2, 3, 99), PUD(3, 4, 99), PUD(4, 5, 5),
             FLM(C0, 'H1', P(328, 36), 2, 'bad'), FLM(C0, 'H2', P(304, 36), 2, 'bad'), FLM(C0, 'D3', P(120, 36), 3, 'bad'), FLM(C0, 'D4', P(145, 36), 3, 'bad')],
           cap: '번호 순서로 돌진(약 3초 간격) = 6m 원을 짝과 둘이 나눠 맞음 · 지나간 길 = 폭 4m 충격파(멀수록 덜 아픔) · 착지 자리마다 6m 파란 웅덩이가 남음(닿으면 쓰러짐) → 맞은 뒤 시계 방향으로 비킴 · 노란 안트로포스가 가운데 나타날 때마다 가까운 둘에게 흰불: 5·7 → 6·8 → 1·3 → 2·4 차례',
@@ -741,8 +755,8 @@
           kp: ['맞으면 시계 방향', '흰불 5·7 → 6·8 → 1·3 → 2·4'] },
 
         { h: '팔라디온 5~8 → 북쪽에 모여 가운데 네 칸 파괴 → 테오스 알테마', en: 'Palladion 5–8 · centre cut · Theos’s Ultima', cast: '팔라디온',
-          d: [SQ, ...GRID, ...MKS, { b: AT, xy: P(35, 74), r: 8, c: ATC }, OCT(1, 5), { b: AN, xy: C0, r: 5, c: ANC, sq: 2, gq: 3, out: 'fade' },
-            ...JUMP(5, 1), ...JUMP(6, 2), ...JUMP(7, 3), ...JUMP(8, 4), PUD(1, 1, 5), PUD(2, 1, 5), PUD(3, 1, 5), PUD(4, 1, 5), PUD(5, 2, 5), PUD(6, 3, 5), PUD(7, 4, 5),
+          d: [SQ, ...GRID, ...MKS, { b: AT, xy: P(35, 74), r: 8, c: ATC }, Object.assign(OCT(), { env: 1, gq: 4 }), { b: AN, xy: C0, r: 5, c: ANC, sq: 2, gq: 3, out: 'fade' },
+            ...JUMP(5, 1), ...JUMP(6, 2), ...JUMP(7, 3), ...JUMP(8, 4), ...[1, 2, 3, 4].map(n => Object.assign(PUD(n), { env: 1, gq: 4 })), PUD(5, 2, 4), PUD(6, 3, 4), PUD(7, 4, 4),
             FLM(C0, 'D1', P(320, 36), 2, 'bad'), FLM(C0, 'D2', P(352, 22), 2, 'bad'), FLM(C0, 'T1', P(140, 22), 3, 'bad'), FLM(C0, 'T2', P(172, 22), 3, 'bad'),
             BQ([-100, 0], [100, 0], 100, 5, 'bad'), ...[[1, 0], [1, 1], [2, 0], [2, 1]].map(([r, c]) => GONE(r, c, 6, 99))],
           cap: '5·7번이 서쪽 · 6·8번이 동쪽에서 같은 방법으로 두 번씩 · 흰불은 1·3번 → 2·4번 · 여덟 번이 끝나면 아테나가 가운데로 돌아와 가운데 네 칸을 잘라 냄 → 모두 북쪽 칸 · 테오스 알테마 = 살아 있는 사람 수로 나누는 아주 큰 전체 피해',
@@ -1056,8 +1070,8 @@
 
         { h: '열소설 1 = 불 + 바람 둘씩 → 바람은 대각 바깥 · 불은 안쪽으로 다시 둘씩', en: 'Caloric Theory 1 · Pyre Pulse · Dynamic Atmosphere', cast: '열소설',
           d: [...EG(), ON('H1', [-7, -30], 20, 1, 'warn', 1, { c: ORA }), ON('D1', [7, -30], 20, 1, 'warn', 1, { c: ORA }), ON('H1', [-7, -30], 20, 2, 'buf', 2, { c: ORA }),
-            ...[['T1', [-15, -18]], ['H2', [15, -18]], ['D2', [-15, 9]], ['D4', [15, 9]]].flatMap(([r, p]) => [ON(r, p, 20, 3, 'warn', 3, { c: '#e0503a' }), ON(r, p, 20, 4, 'buf', 4, { c: '#e0503a' })]),
-            ...[['H1', [-32, -54]], ['D1', [32, -54]], ['D3', [-33, 38]], ['T2', [33, 38]]].flatMap(([r, p]) => [ON(r, p, 35, 5, 'warn', 5, { c: '#4ac0b0' }), ON(r, p, 35, 6)]), ON('T1', [-15, -12], 20, 6, 'buf', 6, { c: '#e0503a' }), ON('D4', [15, 0], 20, 6, 'buf', 6, { c: '#e0503a' })],
+            ...[['T1', [-15, -18]], ['H2', [15, -18]], ['D2', [-15, 9]], ['D4', [15, 9]]].flatMap(([r, p]) => [ON(r, p, 20, 3, 'warn', 3, { c: ORA }), ON(r, p, 20, 4, 'buf', 4, { c: ORA })]),
+            ...[['H1', [-32, -54]], ['D1', [32, -54]], ['D3', [-33, 38]], ['T2', [33, 38]]].flatMap(([r, p]) => [ON(r, p, 35, 5, 'warn', 5, { c: '#4ac0b0' }), ON(r, p, 35, 6)]), ON('T1', [-15, -12], 20, 6, 'buf', 6, { c: ORA }), ON('D4', [15, 0], 20, 6, 'buf', 6, { c: ORA })],
           cap: '시전 중 표식 둘(탱힐 하나 · 딜러 하나) 가운데 한 명에게 4m 쉐어 → 여덟 모두 열소 + 넷 = 중열의 징조(불 · 4m 쉐어) · 넷 = 격풍의 징조(바람 · 7m 넉백 · 혼자) · 표식 둘은 늘 바람 → 첫 중열파는 불 + 바람 둘씩 → 불이었던 넷 가운데 둘이 다시 불 → 불끼리 둘씩 · 바람 넷은 바깥',
           start: 0,
           steps: [
