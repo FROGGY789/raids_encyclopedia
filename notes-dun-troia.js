@@ -68,7 +68,7 @@
   const SCB = (o = {}) => B(SC, C0, BC[SC], Object.assign({ r: 16 }, o));
   const HOME3 = { T1: [0, 32], D1: [32, -4], H1: [-28, 54], D2: [28, 54] };
   const WA = [19, 45, 71, 109, 135, 161, 199, 225, 251, 289, 315, 341];
-  const WALLU = (a, gq) => { const c = P(a, 94), p = P(a - 90, 21, c), q = P(a + 90, 21, c); return { z: 'band', a: p, b: q, w: 6, k: 'shade', c: WALL, ...(gq ? { gq } : {}) }; };
+  const WALLU = (a, gq) => { const c = P(a, 94), p = P(a - 90, 21, c), q = P(a + 90, 21, c); return { z: 'band', a: p, b: q, w: 6, k: 'shade', c: WALL, ...(gq ? { sq: 1, gq } : {}) }; };
   const WALLS = (gone = {}, off = []) => WA.filter(a => !off.includes(a)).map(a => WALLU(a, gone[a]));
   const MIDW = [19, 161, 199, 341];   // 썩은 광란 둘째 원에 부서지는 벽 (북쪽 둘 · 남쪽 둘)
   const RA = [[0, -62], [62, 0], [0, 62], [-62, 0]], RB = [[0, -90], C0, [0, 90]], RCX = [45, 135, 225, 315].map(a => P(a, 52));
@@ -167,7 +167,7 @@
             cap: '가장자리에 고르게 둘러선 몽마가 저마다 안쪽으로 직선(몽마의 시선) · 동시에 모두에게 따라다니는 원(보이드 그라비데) → 직선 사이 빈칸에 한 사람씩 들어가 원이 겹치지 않게',
             d: [...RGA.map((a, i) => mob(ED, i, P(a, 90), { sq: 1 })),
               ...[0, 60, 120].flatMap(a => warnBad((s, k, g) => BD(P(a, 92), P(a + 180, 92), 25, s, k, g, { c: PURP }), 1, 2)),
-              ...RN.map(r => ZC(WEDGE[r], 25, 2, 'warn', 2, { on: r, c: GOLD })), ...RN.map(r => ZC(WEDGE[r], 25, 3, 'bad', 3, { c: GOLD }))],
+              ...RN.map(r => ZC(WEDGE[r], 30, 2, 'warn', 2, { on: r, c: GOLD, clip: 1 })), ...RN.map(r => ZC(WEDGE[r], 30, 3, 'bad', 3, { c: GOLD, clip: 1 }))],
             start: { T1: [0, 14], D1: [22, 20], H1: [-20, 34], D2: [18, 44] },
             steps: [
               `[몽마의 시선] 가장자리를 빙 둘러 ${ED} 여섯이 안쪽을 봄: 직선 사이 빈칸을 찾습니다.`,
@@ -312,7 +312,7 @@
           { h: '정숙 = 탱커 · 요동치는 보이드 = 한 사람 쪽 부채꼴 → 이어서 보이드의 손톱 = 모두 흩어지기', cast: '요동치는 보이드',
             cap: '정숙 = 탱커 강공격 · 요동치는 보이드 = 보스가 한 사람 쪽으로 120° 부채꼴 → 옆이나 뒤로 · 부채꼴이 터지고 3초 뒤 보이드의 손톱 = 모두에게 원 → 미리 흩어지기',
             d: [BEB(), ...warnBad((s, k, g) => CN(C0, 90, 120, 100, s, k, g, { c: PURP }), 2),
-              ...RN.map(r => ZC(SPR[r], 27, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR[r], 27, 5, 'bad', 5, { c: GOLD }))],
+              ...RN.map(r => ZC(SPR[r], 30, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR[r], 30, 5, 'bad', 5, { c: GOLD }))],
             start: FIRSTE,
             steps: [
               '[정숙] T1에게 강공격: T1은 방어 기술을 쓰고 H1은 T1을 회복합니다.',
@@ -322,7 +322,7 @@
               '[보이드의 손톱] 원 터짐: 겹치지 않았으면 자기 피해만 받습니다.'
             ],
             seq: [
-              { s: '탱커 강공격', cast: '정숙', by: BE, mv: { T1: [0, 28], D1: [30, 0], H1: [-26, 50], D2: [30, 46] }, mk: ['T1'], mkc: RED, tg: { T1: BE, D1: BE, D2: BE } },
+              { s: '탱커 강공격', cast: '정숙', by: BE, mv: { T1: [[34, 14], [0, 28]], D1: [30, 0], H1: [-26, 50], D2: [30, 46] }, mk: ['T1'], mkc: RED, tg: { T1: BE, D1: BE, D2: BE } },
               { s: '부채꼴 밖으로', cast: '요동치는 보이드', by: BE, face: { [BE]: 90 }, mv: { D1: [-24, -46], T1: [-24, 20], H1: [-48, 30], D2: [0, 56] }, mk: ['D1', 'D2'], mkc: PURP },
               { s: '부채꼴 터짐', mk: [] },
               { s: '흩어지기', cast: '보이드의 손톱', by: BE, mv: SPR, mk: RN, mkc: GOLD },
@@ -337,7 +337,7 @@
               ...[[0, -82], [0, 82]].flatMap(xy => [DN(xy, 30, 37, 1, 'warn', 1, { c: EYE }), DN(xy, 12, 18, 2, 'warn', 2, { c: EYE }), ZC(xy, 5, 1, 'shade', 3, { c: EYE })]),
               ...[[-82, 0], [82, 0]].flatMap(xy => [DN(xy, 30, 37, 3, 'warn', 3, { c: EYE }), DN(xy, 12, 18, 4, 'warn', 4, { c: EYE }), ZC(xy, 5, 3, 'shade', 5, { c: EYE })]),
               DN(C0, 50, 100, 2, 'warn', 2, { c: PURP }), DN(C0, 50, 100, 3, 'bad', 3, { c: PURP }), DN(C0, 50, 100, 4, 'warn', 4, { c: PURP }), DN(C0, 50, 100, 5, 'bad', 5, { c: PURP }),
-              ...RN.map(r => ZC(SPR[r], 27, 6, 'warn', 6, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR[r], 27, 7, 'bad', 7, { c: GOLD }))],
+              ...RN.map(r => ZC(SPR[r], 30, 6, 'warn', 6, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR[r], 30, 7, 'bad', 7, { c: GOLD }))],
             start: SPR,
             steps: [
               '[트로이아의 마안] 파티 전체 피해 + 북쪽 · 남쪽에 눈 무늬 고리: 모두 보스 가까이 모입니다.',
@@ -364,7 +364,7 @@
           { h: '마광섬 + 보이드의 압력 = 줄이 터지기 전에 쉐어 → 마지막 줄 위에서 모여 맞고 → 첫 줄 자리로', cast: '보이드의 압력',
             cap: '두 번째 마광섬에서는 줄을 다 새긴 뒤, 터지기 전에 보이드의 압력(한 사람 쉐어)이 먼저 옴 → 마지막 줄 위에서 모두 모여 쉐어를 맞고, 그대로 기다렸다가 첫 줄 자리로 · 이 뒤로는 정숙부터 되풀이',
             d: [BEB(), MARK(1, 1, 4), MARK(3, 1, 5), MARK(2, 1, 5), MARK(0, 1, 6),
-              ZC(LASTW.H1, 30, 2, 'warn', 2, { on: 'H1', c: STACK }), CC(LASTW.H1, 30, 3, 'bad', 3, { c: STACK }),
+              ZC(LASTW.H1, 30, 2, 'warn', 2, { on: 'H1', c: STACK, clip: 1 }), CC(LASTW.H1, 30, 3, 'bad', 3, { c: STACK }),
               ...COL(1, 3, 'warn', 3, EMBER), ...COL(1, 4, 'bad', 4, EMBER), ...COL(3, 4, 'warn', 4, EMBER), ...COL(2, 4, 'warn', 4, EMBER), ...COL(3, 5, 'bad', 5, EMBER), ...COL(2, 5, 'bad', 5, EMBER), ...COL(0, 5, 'warn', 5, EMBER), ...COL(0, 6, 'bad', 6, EMBER)],
             start: SPR,
             steps: [
@@ -418,7 +418,7 @@
             cap: '저주받은 메아리 = 파티 전체 피해 + 고통(11초 동안 계속 피해) · 썩은 광란 = 바닥 원 → 바닥 원 → 모두에게 따라다니는 원 → 바닥 원이 이어짐 → 맞을 때마다 썩은땅의 저주가 쌓이고 3중첩이면 좀비 · 원에 닿은 방 둘레의 벽은 부서짐 → 내 원을 벽에서 떨어진 곳에 두어 벽을 남기기 (벽은 다음 진공파에 꼭 필요)',
             d: [SCB(), ...WALLS(Object.fromEntries(MIDW.map(a => [a, 5]))),
               ...RA.flatMap(xy => warnBad((s, k, g) => CC(xy, 30, s, k, g, { c: ROT }), 3)), ...RB.flatMap(xy => warnBad((s, k, g) => CC(xy, 30, s, k, g, { c: ROT }), 4)),
-              ...RN.map(r => ZC(FANR[r], 27, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(FANR[r], 27, 5, 'bad', 5, { c: GOLD })),
+              ...RN.map(r => ZC(FANR[r], 30, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(FANR[r], 30, 5, 'bad', 5, { c: GOLD })),
               ...RCX.flatMap(xy => warnBad((s, k, g) => CC(xy, 30, s, k, g, { c: ROT }), 6))],
             start: ENTRY,
             steps: [
@@ -433,7 +433,7 @@
             seq: [
               { s: '기본 자리', mv: HOME3, tg: { T1: SC, D1: SC, D2: SC } },
               { s: '전체 + 고통', cast: '저주받은 메아리', by: SC, tint: FLASH, mk: ['H1'], mkc: CUT },
-              { s: '첫째 원', cast: '썩은 광란', by: SC, mv: GAP, mk: RN, mkc: CUT },
+              { s: '첫째 원', cast: '썩은 광란', by: SC, mv: { ...GAP, T1: [[26, 22], [32, -4], GAP.T1], D2: [[-20, 46], [-36, 2], GAP.D2] }, mk: RN, mkc: CUT },
               { s: '흩어지기', mv: FANR, mvAfter: true, mk: RN, mkc: GOLD },
               { s: '벽이 부서짐', mk: [] },
               { s: '빈틈으로', mv: DIAG, mk: RN, mkc: CUT },
@@ -455,7 +455,7 @@
             seq: [
               { s: '남은 벽 앞으로', cast: '죽음을 먹는 검: 회전', by: SC, mv: ATWALL, mk: RN, mkc: CUT },
               { s: '밀려남', cast: '진공파', by: SC, kb: { from: C0, d: 28, arrow: true }, mk: [] },
-              { s: '돌아오기', mv: HOME3, mk: [], tg: { T1: SC, D1: SC, D2: SC } }
+              { s: '돌아오기', mv: { ...HOME3, T1: [[40, -26], [34, 14], HOME3.T1], D2: [[-46, -20], [-30, 36], HOME3.D2] }, mk: [], tg: { T1: SC, D1: SC, D2: SC } }
             ],
             seqMap: [1, 2, 3],
             sw: { 0: '벽은 평평해서, 벽 끝에 비스듬히 부딪히면 미끄러져 옆으로 떨어질 수 있습니다. 보스 · 나 · 벽 한가운데가 한 줄이 되게 섭니다.' },
@@ -463,7 +463,7 @@
 
           { h: '죽음을 먹는 검: 처단 = 칼끝이 가리킨 곳에 아주 큰 원 → 반대쪽 끝으로 → 죽음을 먹는 검: 휩쓸기 = 앞쪽 절반 → 보스 뒤로 · 폭발 가스 = 탱커 둘레 원', cast: '죽음을 먹는 검: 처단',
             cap: '처단 = 보스가 떠올라 칼끝으로 바닥 한 곳을 가리키고, 붉은 줄이 그곳까지 이어짐 → 그 자리에 아주 큰 원 → 반대쪽 끝으로 · 그 자리에 내려온 보스가 바로 방 안쪽을 보고 휩쓸기(앞쪽 180°) → 보스와 가장자리 사이, 보스 뒤로 달려가기 · 폭발 가스 = 탱커 강공격 + 둘레 원 → 다른 사람은 떨어지기',
-            d: [SCB(), ...WALLS({}, MIDW), CC(LAND, 125, 1, 'warn', 1, { c: RED }), CC(LAND, 125, 2, 'bad', 2, { c: RED }), ZC(LAND, 7, 1, 'shade', 1, { c: RED }),
+            d: [SCB(), ...WALLS({}, MIDW), DN(C0, 98, 112, 0, 'bad', 0, { c: ROT, clip: 0 }), CC(LAND, 125, 1, 'warn', 1, { c: RED }), CC(LAND, 125, 2, 'bad', 2, { c: RED }), ZC(LAND, 7, 1, 'shade', 1, { c: RED }),
               CN(LAND, 135, 180, 200, 3, 'warn', 3, { c: PURP }), CN(LAND, 135, 180, 200, 4, 'bad', 4, { c: PURP }),
               ZC([0, 34], 25, 5, 'warn', 5, { on: 'T1', c: RED }), ZC([0, 34], 25, 6, 'bad', 6, { c: RED })],
             start: HOME3,
@@ -489,11 +489,11 @@
 
           { h: '썩은 시체 소환 = 하인 여덟 → 게이지가 차기 전에 처치 · 암야 고리 모양 → 보이드 그라비데 흩어지기 · 암야 가운데 뭉침 → 보이드의 돌풍 모이기 · 부패자의 늪 = 전체 여덟 번', cast: '썩은 시체 소환',
             cap: '썩은 시체 소환 = 보스를 공격할 수 없게 되고 하인 여덟이 나옴 → 살아 있는 동안 보스의 힘 게이지가 차고, 다 차면 부패자의 늪으로 전멸 → 빨리 처치 · 암야가 가장자리 고리 모양이면 가운데로 → 이어서 보이드 그라비데(흩어지기) · 암야가 가운데에 뭉치면 바깥으로 → 이어서 보이드의 돌풍(모이기) · 부패자의 늪 = 약한 전체 피해 일곱 번 뒤 센 피해 한 번',
-            d: [SCB(), ...WALLS({}, MIDW), ...NSU(8),
+            d: [SCB(), ...WALLS({}, MIDW), DN(C0, 98, 112, 0, 'bad', 0, { c: ROT, clip: 0 }), ...NSU(8),
               ...NOXO.flatMap(xy => warnBad((s, k, g) => CC(xy, 50, s, k, g, { c: '#5a4a8a' }), 2)),
-              ...RN.map(r => ZC(SPR3[r], 27, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR3[r], 27, 5, 'bad', 5, { c: GOLD })),
+              ...RN.map(r => ZC(SPR3[r], 30, 4, 'warn', 4, { on: r, c: GOLD })), ...RN.map(r => ZC(SPR3[r], 30, 5, 'bad', 5, { c: GOLD })),
               ...NOXI.flatMap(xy => warnBad((s, k, g) => CC(xy, 50, s, k, g, { c: '#5a4a8a' }), 6)),
-              ZC(STK3.H1, 27, 8, 'warn', 8, { on: 'H1', c: STACK }), ZC(STK3.H1, 27, 9, 'bad', 9, { c: STACK })],
+              ZC(STK3.H1, 30, 8, 'warn', 8, { on: 'H1', c: STACK }), ZC(STK3.H1, 30, 9, 'bad', 9, { c: STACK })],
             start: { T1: [0, 34], D1: [38, -14], H1: [-52, 30], D2: [52, 30] },
             steps: [
               `[썩은 시체 소환] 보스가 북쪽으로 빠져 공격할 수 없음 + ${NS} 여덟: T1이 모두 붙잡아 모으고 범위 공격으로 처치합니다.`,
@@ -511,7 +511,7 @@
               { s: '하인 모으기', cast: '썩은 시체 소환', by: SC, bm: Object.assign({ [SC]: [0, -84] }, Object.fromEntries(NSX.map((_, i) => [NM(NS, i), NSG[i]]))), aggro: { [NS]: 'T1' }, mv: MIDS, mk: [NS], mkc: RED, tg: { T1: NS, D1: NS, D2: NS } },
               { s: '가운데로', cast: '암야', by: SC, mv: { T1: [0, 4], D1: [20, 14], H1: [-20, 14], D2: [0, 28] }, mk: RN, mkc: CUT },
               { s: '고리 터짐', mk: [] },
-              { s: '흩어지기', cast: '보이드 그라비데', by: SC, mv: SPR3, mk: RN, mkc: GOLD },
+              { s: '흩어지기', cast: '보이드 그라비데', by: SC, mv: { ...SPR3, T1: [[-36, -6], SPR3.T1] }, mk: RN, mkc: GOLD },
               { s: '원 터짐', mk: [], tg: { T1: NS, D1: NS, D2: NS } },
               { s: '바깥으로', cast: '암야', by: SC, mv: OUTS, mk: RN, mkc: CUT },
               { s: '가운데 터짐', mk: [] },
@@ -526,11 +526,11 @@
 
           { h: '하인 단계 뒤 되풀이 · 썩은 광란 → 진공파 → 바로 보이드의 돌풍 = 벽에 막힌 뒤 곧장 모이기', cast: '보이드의 돌풍',
             cap: '보스가 돌아오면 앞의 순서가 되풀이: 썩은 광란 → 회전 + 진공파 → 처단 → 휩쓸기 → 폭발 가스 → 저주받은 메아리 · 달라지는 점: 진공파 바로 뒤에 보이드의 돌풍(쉐어)이 붙음 → 벽에 막히면 곧장 쉐어 대상에게 모이기 · 벽은 갈수록 줄어드니 남은 벽을 미리 보기',
-            d: [SCB(), ...WALLS({}, MIDW), DN(C0, 98, 112, 0, 'bad', 0, { c: ROT, clip: 0 }),
-              ...RN.map(r => ZC(FANR[r], 27, 1, 'warn', 1, { on: r, c: GOLD })), ...RN.map(r => ZC(FANR[r], 27, 2, 'bad', 2, { c: GOLD })),
+            d: [SCB({ xy: [0, -84] }), ...WALLS({}, MIDW), DN(C0, 98, 112, 0, 'bad', 0, { c: ROT, clip: 0 }),
+              ...RN.map(r => ZC(FANR[r], 30, 1, 'warn', 1, { on: r, c: GOLD })), ...RN.map(r => ZC(FANR[r], 30, 2, 'bad', 2, { c: GOLD })),
               ...RB.flatMap(xy => warnBad((s, k, g) => CC(xy, 30, s, k, g, { c: ROT }), 1)),
               ...warnBad((s, k, g) => ZC(C0, 45, s, k, g, { c: RED }), 3),
-              ZC([0, -60], 27, 5, 'warn', 5, { on: 'H1', c: STACK }), ZC([0, -60], 27, 6, 'bad', 6, { c: STACK })],
+              ZC([0, -60], 30, 5, 'warn', 5, { on: 'H1', c: STACK }), ZC([0, -60], 30, 6, 'bad', 6, { c: STACK })],
             start: STK3,
             steps: [
               '[썩은 광란] 다시 바닥 원 + 모두에게 원: 벽에 원이 닿지 않게 대각선 네 방향으로 흩어집니다.',

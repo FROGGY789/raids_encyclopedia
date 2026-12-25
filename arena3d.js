@@ -3038,6 +3038,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     var tintCur = -2, tintFx = [], tintChip = {}; // var: startStep 이 이 줄보다 먼저 불려도 됨
     const tintKind = T0 => { if (!T0) return null; const c = typeof T0 === 'string' ? T0 : T0.c; if (!c) return null; const col = new T.Color(); try { col.setStyle(c); } catch (e) { return 'wash'; }
       const hsl = {}; col.getHSL(hsl); return hsl.l > 0.82 ? 'flash' : hsl.l < 0.25 ? 'wash' : 'hit'; };
+    // 「전체 피해」 칩 · 충격파는 장면 글이 정말 모두 맞는 기술일 때만 (피하는 기술에 색만 준 장면은 가장자리 번쩍만). 글이 없으면 그대로 띄움
+    const WHOLE = /전체 피해|모두에게|전원|파티 피해|광역|경감|치유|회복|버팀|버팁|체력|힐러|리미트|피해를 줄|피해가 적|피해가 작|덜 아|버틴|버틸|쓰러졌다|모여 받|전멸|격노|피할 수 없|강한 피해|큰 피해|보호막|방어막/, DODGE = /안전|무사|등 뒤로|맞지 않|비킴|비킵|피함|피합/;
+    const isWhole = i => { const own = LINES0.filter((_, k) => LINEMAP.length && LINEMAP[k] === i).map(htmlText).join(' '), t = own || String((STEPS[i] || {}).cap || ''); return !t.trim() || /전체/.test(t) || (WHOLE.test(t) && !DODGE.test(t)); };
     function stopTintFx() { tintFx.forEach(f => f.stop()); tintFx = []; }
     function applyTint(i, quiet) {
       tintCur = i; stopTintFx();
@@ -3059,6 +3062,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (kind !== 'hit') return;
         const sameC = (x, y) => { try { return !!x && new T.Color(x).equals(new T.Color(y)); } catch (e) { return false; } };
         const sub = Array.isArray(sx.mk) && sx.mk.length && (sx.mkc && typeof sx.mkc === 'object' ? sx.mk.some(r => sameC(mkColOf(sx, r), c)) : sameC(sx.mkc, c)) ? sx.mk.filter(r => pawns[r] && sameC(mkColOf(sx, r), c)) : null; // 이 색 징을 단 사람만 맞음
+        if (!sub && sx.cast && !isWhole(i)) return; // 피하는 기술 · 한 명 대상 = 가장자리 번쩍만
         if (!sx.cast && !sub) return; // 시전 없는 신호 · 바닥 폭발: 가장자리 번쩍만
         // 시전자 위치(보스 · 말), 없으면 가운데
         const by = sx.cast && sx.cast.boss; let src = null, srcG = null;
