@@ -639,11 +639,24 @@ color:var(--ink);max-width:1632px;margin:0 auto;padding:72px 36px 110px;font:500
   const onAuth = () => { if (root && (AU() ? String(AU().user.id) !== S.u || syS === 'lo' : syS !== 'lo')) pull(); }, onVis = () => { if (document.visibilityState === 'visible' && root && AU() && syS !== 'wt') pull(); };
   function mount(h, o) {
     addCss(); let el = h.querySelector(':scope>.jch'); if (!el) { h.innerHTML = ''; el = document.createElement('div'); el.className = 'jch'; h.appendChild(el); } o = o || takeAt(); if (root !== el) { unmount(); root = el; rdS(); shell(); el.onclick = click; el.onchange = change; el.onkeydown = key; el.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-ren]')) { ren = false; setTimeout(() => root && tabs(), 0); } }); iv = setInterval(tickT, 20000); addEventListener('jam:auth', onAuth); document.addEventListener('visibilitychange', onVis); T = null; start(); pull(); }
-    if (o && o.item) askItem(o.item);
+    if (o && o.item) askItem(o.item); else if (o && o.list) takeList(o.list);
   }
-  // 다른 화면에서 { k:'craft', item } 으로 부름 → 넣을지 묻는 모습으로
+  // 다른 화면에서 { k:'craft', item } 으로 부름 → 넣을지 묻는 모습으로 · { k:'craft', list: { n: 이름, it: [[물건, 개수] …] } } → 늘 새 리스트로 (있던 리스트는 안 건드림 · 똑같이 보낸 것이 있으면 그것을 엶)
   function takeAt() { const a = window.JamOpenAt; if (!a || a.k !== 'craft') return null; window.JamOpenAt = null; return a; }
-  addEventListener('jam:openat', () => { if (!root || !root.isConnected) return; const a = takeAt(); if (a && a.item) askItem(a.item); });
+  addEventListener('jam:openat', () => { if (!root || !root.isConnected) return; const a = takeAt(); if (a && a.item) askItem(a.item); else if (a && a.list) takeList(a.list); });
+  function takeList(o) {
+    askId = 0; menu = ren = false;
+    loadIdx().then(() => {
+      if (!root) return; const all = (Array.isArray(o.it) ? o.it : []).filter(x => Array.isArray(x) && x[1] > 0), it = all.filter(x => POS.has(+x[0])).slice(0, MAXI).map(x => [+x[0], Math.min(MAXN, Math.round(x[1]))]), n0 = String(o.n || '받은 리스트').slice(0, 15), cut = all.length - it.length;
+      if (!it.length) { toast('만들 수 있는 물건이 없어요'); return; }
+      const old = S.L.find(l => l.n.startsWith(n0) && JSON.stringify(l.it) === JSON.stringify(it)); let l = old;
+      if (!l) {
+        if (S.L.length >= MAXL) { toast(`리스트는 ${MAXL}개까지예요. 안 쓰는 리스트를 지우고 다시 보내 주세요`); return; }
+        let n = n0, k = 2; while (S.L.some(x => x.n === n)) n = `${n0} (${k++})`; l = newL(n); l.it = it; S.L.push(l);
+      }
+      S.c = l.i; S.go = 0; T = null; if (old) wrS(); else touch(l); redraw(); top0(); toast(old ? `「${l.n}」 리스트를 열었어요` : `「${l.n}」 리스트를 새로 만들었어요${cut ? ` · ${cut}가지는 못 넣었어요` : ''}`);
+    }, () => {});
+  }
   function askItem(id) { askId = +id || 0; askQ = 1; S.go = 0; if (IDX) { draw(); if (POS.has(askId)) ensure([askId]).then(() => { if (askId === +id && askQ === 1 && PD[id].r.y > 1) { askQ = PD[id].r.y; ask(); } }, () => {}); } top0(); }
   function unmount() { if (!root) return; if (syT && syS === 'wt') { clearTimeout(syT); send(); } clearInterval(iv); clearTimeout(ckT); clearTimeout(prT); treeOff(); if (RO) RO.disconnect(); removeEventListener('jam:auth', onAuth); document.removeEventListener('visibilitychange', onVis); root.onclick = root.onchange = root.onkeydown = null; root.innerHTML = ''; root = null; prBusy = false; menu = ren = false; }
   window.JamCraftHelp = { mount, unmount, ask: askItem, _t: { loadIdx, ensure, plan, closure, setPrice: (id, v) => PC.set(mkScope().key + '|' + id, { t: Date.now(), v }) } };
