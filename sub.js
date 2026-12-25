@@ -363,10 +363,10 @@
 .jsb .bt.sm{height:28px;padding:1px 11px 0;font-size:12px;line-height:28px}
 .jsb .bt:focus-visible,.jsb .seg button:focus-visible,.jsb .stp:focus-visible,.jsb .rh:focus-visible,.jsb .sc:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jsb .seg{position:relative;display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:20px;background:#ffffff90;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;max-width:100%}
-.jsb .seg button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:34px;padding:1px 15px 0;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:color .25s}
+.jsb .seg button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:34px;padding:0 15px;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:color .25s}
 .jsb .seg button.on{color:#fff}
 .jsb .seg button span{font-size:13px}
-.jsb .seg.sm button{height:28px;padding:1.5px 11px 0;font-size:12px}
+.jsb .seg.sm button{height:28px;line-height:28px;padding:0 11px;font-size:12px}
 .jsb .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .3s cubic-bezier(.3,.9,.3,1),width .3s cubic-bezier(.3,.9,.3,1),height .3s,opacity .2s}
 .jsb .sld-go{animation:jsbSlC .3s ease}@keyframes jsbSlC{from{color:#4b4760}}
 @media(prefers-reduced-motion:reduce){.jsb .sld{transition:none}.jsb .sld-go{animation:none}}
@@ -393,7 +393,7 @@
 .jsb .sc .rkr{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .jsb .stp{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:28px;border-radius:10px;background:var(--fld);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;font-weight:700;cursor:pointer;line-height:28px;padding:0px 0 0}
 .jsb .stp[disabled]{opacity:.4;cursor:default}
-.jsb .rkn{display:inline-flex;align-items:baseline;gap:1px}
+.jsb .rkn{display:inline-flex;align-items:center;gap:1px}
 .jsb .rkn small{font-size:12px;color:var(--sub);font-weight:700}
 .jsb input.rki{all:unset;width:44px;font-size:20px;line-height:28px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;border-radius:8px}
 .jsb input.rki:focus-visible,.jsb input.lvi:focus-visible{outline:2px solid var(--pri)}
@@ -608,7 +608,7 @@
 .jsb .band .bsw{width:100%;flex-direction:column;align-items:stretch;gap:8px}
 .jsb .band .fcsw{width:100%}.jsb .band .fcsw button{flex:1}
 .jsb .band .pl.save{align-self:flex-start}
-.jsb .seg button{padding:1.5px 12px 0;font-size:13px}
+.jsb .seg button{padding:0 12px;font-size:13px}
 .jsb .tbar>.seg{width:100%;justify-content:space-between}
 .jsb .tbar>.seg button{flex:1 1 auto;padding-left:6px;padding-right:6px}.jsb .tbar>.seg button>span{display:none}
 .jsb .dl{grid-template-columns:minmax(0,1fr)}
