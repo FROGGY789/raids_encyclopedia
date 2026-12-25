@@ -217,17 +217,18 @@ color:var(--ink);font:500 14px/20px "Pretendard Variable",Pretendard,system-ui,s
     const has = L.filter(c => c.got), F = has.filter(c => c.full), best = F.length ? F.reduce((a, b) => b.sum < a.sum ? b : a) : has.length ? has.reduce((a, b) => b.got > a.got || (b.got === a.got && b.sum < a.sum) ? b : a) : null;
     return { L, best, many: has.length > 1 };
   }
-  /* 표에서 가장 싼 서버로 묶음을 맞춤 (표 · 들를 서버 · 복사한 글이 같은 서버를 말하게 · 금액은 plan() 그대로) */
+  /* 표에서 가장 싼 서버로 묶음을 맞춤 · 금액도 그 칸 값으로 다시 셈 (재료값 · 물건별 남는 돈 · 복사한 글 = 표에서 고른 칸의 합) */
   function seat(P) {
-    const by = {}, rest = [];
+    const by = {}, rest = [], U = {};
     P.list.forEach(g => {
       g.items.forEach(it => { it.cells = cellsOf(it.id, it.qty || it.need, g.name, it.unit); });
       if (g.k !== 'mb') { rest.push(g); return; }
-      g.items.forEach(it => { const n = it.cells.best ? it.cells.best.name : g.name, G = by[n] || (by[n] = { gk: 'mb:' + n, k: 'mb', name: n, items: [], total: 0 }); it.world = n; G.items.push(it); G.total += it.total; });
+      g.items.forEach(it => { const n = it.cells.best ? it.cells.best.name : g.name, G = by[n] || (by[n] = { gk: 'mb:' + n, k: 'mb', name: n, items: [], total: 0 }); it.world = n; const c = it.cells.best; if (c && c.full && it.qty > 0) { U[it.id] = it.unit = c.sum / it.qty; it.total = c.sum; } G.items.push(it); G.total += it.total; });
     });
     const mb = Object.values(by).sort((a, b) => b.total - a.total);
     mb.forEach((g, i) => { g.no = i + 1; g.items.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ko')); });
-    P.list = mb.concat(rest); P.all = P.list.flatMap(g => g.items); P.worlds = mb.filter(g => g.name !== '서버 미정').length;
+    P.list = mb.concat(rest); P.all = P.list.flatMap(g => g.items); P.cost = P.all.reduce((s, it) => s + it.total, 0); P.left = P.all.filter(it => !it.done).reduce((s, it) => s + it.total, 0);
+    P.cards.forEach(c => { if (!c.rows) return; let d = 0, ok = true; c.rows.forEach(w => { if (w.made || w.k === 'gt') return; const u = w.k === 'mb' && U[w.x.id] != null ? U[w.x.id] : w.unit; if (u == null) ok = false; else d += u * w.need; }); c.cost = ok ? d / c.out : null; c.net = c.sell != null && ok ? c.sell * (1 - P.tax) - c.cost : null; }); P.worlds = mb.filter(g => g.name !== '서버 미정').length;
     // 상점에서 살 것: 한 지역에서 되도록 많이 사게 자리를 고름
     P.at = {}; const left = new Map(P.all.filter(it => it.k === 'npc' && shops(it.id).length).map(it => [it.id, shops(it.id)])), zs = new Set();
     while (left.size) { const n = {}; left.forEach(S => new Set(S.map(p => p[1])).forEach(z => { n[z] = (n[z] || 0) + 1; })); const z = +Object.keys(n).sort((a, b) => n[b] - n[a])[0]; zs.add(z); left.forEach((S, id) => { const p = S.find(p => p[1] === z); if (p) { P.at[id] = p; left.delete(id); } }); }
