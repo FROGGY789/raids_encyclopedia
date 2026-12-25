@@ -16,7 +16,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const RKEY = 'jamkeon.find.rec';
   const wide = () => innerWidth > 760, huge = () => innerWidth >= 1180;
-  const CLS = ['목수', '대장장이', '갑주제작사', '보석공예가', '가죽공예가', '재봉사', '연금술사', '요리사'];
+  const CLS = ['목수', '대장장이', '갑주제작사', '보석공예가', '가죽공예가', '재봉사', '연금술사', '요리사', '부대 제작'];
   const KIND = { item: '아이템', mob: '마물', quest: '퀘스트', raid: '공략', coll: '수집', job: '직업', ach: '업적', etc: '그 외' };
   const RK = { ult: '절', ex: '토벌전', raid: '레이드', ally: '연합 레이드', dun: '던전' };
   const CK = { m: '탈것', c: '꼬마 친구', o: '오케스트리온' }, CF = { m: 'mount', c: 'minion', o: 'orch' };
@@ -106,7 +106,7 @@
   const PG = () => [
     ['gath', '시간제', '채집 도우미', { tab: 'now' }, 'gath.timed', '시간제 채집 알람'], ['gath', '전체 목록', '채집 도우미', { tab: 'all' }, 'gath.timed', '채집'], ['gath', '채집 도감', '채집 도우미', { tab: 'log' }, 'gath.fish', '낚시 광부 원예가 어부'],
     ['gath', '크리스탈 루트', '채집 도우미', { tab: 'crystal' }, 'gath.crystal', ''], ['gath', '암흑물질', '채집 도우미', { tab: 'dmc' }, 'gath.dmc', ''], ['gath', '먼바다 낚시', '채집 도우미', { tab: 'ocean' }, 'gath.ocean', '배 출항'], ['gath', '직감 낚시', '채집 도우미', { tab: 'intu' }, 'gath.intu', ''],
-    ['gath', '보물지도', '채집 도우미', { tab: 'tmap' }, 'tmap', '상자 위치'], ['gath', '날씨', '채집 도우미', { tab: 'wx' }, 'gath.wx', '에오르제아 날씨'], ...(A.help ? [['gath', '제작 도우미', '채집 도우미', { page: 'craft' }, 'gath', '제작']] : []),
+    ['gath', '보물지도', '채집 도우미', { tab: 'tmap' }, 'tmap', '상자 위치'], ['gath', '날씨', '채집 도우미', { tab: 'wx' }, 'gath.wx', '에오르제아 날씨'], ...(A.help ? [['gath', '제작 도우미', '채집 도우미', { page: 'craft' }, 'gath.craft', '제작']] : []),
     ['market', '시세 검색', '장터', { go: 'price' }, 'market.price', '장터 시세'], ['market', '제작 수익', '장터', { go: 'craft' }, 'market.craft', ''], ['market', '장바구니', '장터', { go: 'cart' }, 'market.favcart', ''], ['market', '재료 트래킹', '장터', { go: 'track' }, 'market.track', ''],
     ['mob', '마물 검색', '마물', { tab: 'find' }, 'mob.find', '마물사전'], ['mob', 'A·B급', '마물', { tab: 'ab' }, 'mob.find', 'a급 b급 현상수배'], ['mob', 'S급 소환', '마물', { tab: 's' }, 'mob.hunt', ''], ['mob', '돌발', '마물', { tab: 'fate' }, 'mob.zone', '돌발 임무'],
     ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
@@ -122,10 +122,10 @@
     const id = undelta(T.i), nm = T.k.split('|'), ic = undelta(T.c), lv = undelta(T.l || []); let r = 0, z = 0;
     const cut = new Set(); for (const k of ['m', 'c', 'o']) { const c = late ? B && B[k] : A[k]; if (c) c.t.forEach(i => i && cut.add(i)); }
     id.forEach((i, n) => {
-      const f = T.f.charCodeAt(n) - 48, d = { f }; if (f & 1) { d.j = parseInt(T.r[r * 3], 16); d.st = +T.r[r * 3 + 1]; d.n = parseInt(T.r[r * 3 + 2], 16); d.lv = lv[r++]; }
+      const f = T.f.charCodeAt(n) - 48, d = { f }; if (f & 33) { d.j = parseInt(T.r[r * 4], 16); d.st = +T.r[r * 4 + 1]; d.n = parseInt(T.r.substr(r * 4 + 2, 2), 16); d.lv = lv[r++]; }
       if (f & 18) d.z = T.z[z++];
-      const o = []; if (f & 4) o.push('시간제 채집'); else if (f & 2) o.push('채집'); if (f & 1) o.push(`제작 · ${CLS[d.j]} Lv${d.lv}${starT(d.st)}`); if (f & 16) o.push('낚시'); if (!o.length && f & 8) o.push('상점');
-      const e = { k: 'item', g: 'item', id: i, n: nm[n], ic: ic[n], s: o.join(' · '), d, w: 30 + (f & 1 ? 8 : 0) + (f & 4 ? 14 : 0) + (i < 20 ? -20 : 0) + (o.length ? 0 : -14), key: 'item:' + i, x: '' };
+      const o = []; if (f & 4) o.push('시간제 채집'); else if (f & 2) o.push('채집'); if (f & 33) o.push(d.j > 7 ? CLS[8] : `제작 · ${CLS[d.j]} Lv${d.lv}${starT(d.st)}`); if (f & 16) o.push('낚시'); if (!o.length && f & 8) o.push('상점');
+      const e = { k: 'item', g: 'item', id: i, n: nm[n], ic: ic[n], s: o.join(' · '), d, w: 30 + (f & 1 ? 8 : f & 32 ? 4 : 0) + (f & 4 ? 14 : 0) + (i < 20 ? -20 : 0) + (o.length ? 0 : -14), key: 'item:' + i, x: '' };
       if (IT.has(i)) return; IT.set(i, e);
       // 수집 도감 · 카드 · 보물지도에 따로 나오는 것은 그쪽 줄만 보이게
       if (cut.has(i) || /^카드: /.test(e.n) || TMI.has(i)) return;
@@ -206,6 +206,7 @@
         const f = d.f, nt = d.nt || '', mk = ['market.price', 'market', { go: 'price', data: { id: e.id, n: e.n } }, '장터에서 보기'];
         if (f & 4) { const x = nextOf(e.id); o.push(['gath.timed', 'gath', x ? { tab: 'now', id: x.n.id } : { tab: 'now' }, '채집 도우미에서 보기']); }
         if (f & 1) o.push(['book.craft', 'book', { tab: 'craft', item: e.id }, '제작수첩에서 보기']);
+        if (A.help && f & 33) o.push(['gath.craft', 'gath', { page: 'craft', item: e.id }, '제작 도우미에서 보기']);
         if (f & 16) o.push(['gath.fish', 'gath', { tab: 'log', job: 'fsh', id: FID + e.id }, '채집 도우미에서 보기']);
         if (f & 2 && !(f & 4)) o.push(['gath.fish', 'gath', { tab: 'log', item: e.id }, '채집 도우미에서 보기']);
         if (/^고대무기/.test(nt)) { const r = A.rl.find(r => nt.includes(r[1])); o.push(['quest.relic', 'quest', { tab: 'relic', ser: r && r[0] }, '고대무기에서 보기']); }
@@ -245,7 +246,7 @@
   }
   const dest = e => dests(e).find(x => can(x[0])) || null;
   // 못 보는 게시판의 것은 목록에서 빠짐 · 권한이 바뀌면 다시 셈
-  const PK = ['gath.timed', 'gath.fish', 'market.price', 'book.craft', 'mob.find', 'quest.bq', 'notes.view'];
+  const PK = ['gath.timed', 'gath.fish', 'market.price', 'book.craft', 'gath.craft', 'mob.find', 'quest.bq', 'notes.view'];
   const permSig = () => { const a = window.JamAuth; return a && a.active ? (a.ready ? 1 : 0) + PK.map(k => a.can(k)[0]).join('') : ''; };
   const free = () => !(window.JamAuth && window.JamAuth.active);
   const seen = e => free() || (e.k === 'item' ? !!dest(e) : e.k === 'zone' ? can('mob.find') : !!dest(e));
@@ -317,19 +318,25 @@
   /* ---------- 제작 재료 ---------- */
   let REC = null, USED = null;
   function recs() {
-    if (REC) return REC; const L = CLS.map((_, i) => need(`data/craft/r-${i}.json`)); if (L.some(x => !x)) return null;
+    if (REC) return REC; const L = CLS.slice(0, 8).map((_, i) => need(`data/craft/r-${i}.json`)); if (L.some(x => !x)) return null;
     REC = new Map(); USED = new Map();
     L.forEach((f, j) => f.R.forEach(r => { if (!REC.has(r[2])) REC.set(r[2], { j, lv: r[3], st: r[4], y: r[5] || 1, in: r.slice(6) }); }));
     REC.forEach((r, id) => { for (let i = 0; i < r.in.length; i += 2) if (r.in[i] >= 20) (USED.get(r.in[i]) || USED.set(r.in[i], []).get(r.in[i])).push(id); });
     return REC;
   }
-  const isRec = id => { const e = IT.get(+id); return !!(e && e.d.f & 1); };
-  const ings = id => { const m = recs(), r = m && m.get(+id), o = []; if (!r) return o; for (let i = 0; i < r.in.length; i += 2) o.push([r.in[i], r.in[i + 1]]); return o.sort((a, b) => (a[0] < 20) - (b[0] < 20)); };
+  // 한 물건의 레시피: 제작수첩에 있으면 거기서, 아니면(32) 제작 도우미 조각에서 그 물건 것만
+  const mkOk = e => e.d.f & 1 ? can('book.craft') : e.d.f & 32 ? !!A.help && can('gath.craft') : false;
+  function recOf(id) {
+    id = +id; const e = IT.get(id), f = e ? e.d.f : 0; if (f & 1) { const m = recs(); return m && m.get(id); } if (!(f & 32) || !B || !A.help) return null;
+    let k = B.cp.findIndex(x => x > id); k = (k < 0 ? B.cp.length : k) - 1; const P = need(`data/craftall/p-${k}.json`), x = P && P[id] && P[id].r; return x ? { j: x.j, lv: x.l, st: x.s || 0, y: x.y || 1, in: x.i } : null;
+  }
+  const isRec = id => { const e = IT.get(+id); return !!(e && e.d.f & 33); };
+  const ings = id => { const r = recOf(id), o = []; if (!r) return o; for (let i = 0; i < r.in.length; i += 2) o.push([r.in[i], r.in[i + 1]]); return o.sort((a, b) => (a[0] < 20) - (b[0] < 20)); };
   // 중간 재료까지 풀어서 처음부터 모을 것
-  function base(id) { const o = new Map(), f = (i, n, d) => { const r = REC.get(i); if (!r || d > 5) { o.set(i, (o.get(i) || 0) + n); return; } const m = Math.ceil(n / r.y); ings(i).forEach(([a, q]) => f(a, q * m, d + 1)); }; f(id, 1, 0); return [...o].sort((a, b) => (a[0] < 20) - (b[0] < 20) || !!nodes(b[0]).length - !!nodes(a[0]).length); }
+  function base(id) { const o = new Map(), f = (i, n, d) => { const r = recOf(i); if (!r || d > 5) { o.set(i, (o.get(i) || 0) + n); return; } const m = Math.ceil(n / r.y); ings(i).forEach(([a, q]) => f(a, q * m, d + 1)); }; f(id, 1, 0); return [...o].sort((a, b) => (a[0] < 20) - (b[0] < 20) || !!nodes(b[0]).length - !!nodes(a[0]).length); }
   function srcTag(id) {
     if (id < 20) return ['크리스탈', '']; const e = IT.get(+id), f = e ? e.d.f : 0;
-    if (f & 4) return ['시간제', 'tm']; if (f & 1) return [CLS[e.d.j], 'mk']; if (B && B.sh[id] && B.pr[id]) return ['상점 ' + B.pr[id].toLocaleString('ko-KR') + '길', 'sh']; if (f & 2) return ['채집', 'ga']; if (f & 16) return ['낚시', 'ga']; if (DROPM.has(+id)) return ['마물', 'mo']; if (B && B.pr[id]) return ['상점', 'sh']; return ['', ''];
+    if (f & 4) return ['시간제', 'tm']; if (f & 33) return [CLS[e.d.j], 'mk']; if (B && B.sh[id] && B.pr[id]) return ['상점 ' + B.pr[id].toLocaleString('ko-KR') + '길', 'sh']; if (f & 2) return ['채집', 'ga']; if (f & 16) return ['낚시', 'ga']; if (DROPM.has(+id)) return ['마물', 'mo']; if (B && B.pr[id]) return ['상점', 'sh']; return ['', ''];
   }
 
   /* ---------- 그림 조각 ---------- */
@@ -473,7 +480,7 @@
   function ans(e) {
     const d = e.d;
     if (e.k === 'item') {
-      const f = d.f, id = e.id; if (f & 4 && can('gath.timed') && TN) return timeTxt(id); if (f & 1 && can('book.craft')) return `재료 ${d.n}가지`; if (f & 18 && d.z >= 0) return esc(zn(d.z));
+      const f = d.f, id = e.id; if (f & 4 && can('gath.timed') && TN) return timeTxt(id); if (mkOk(e)) return `재료 ${d.n}가지`; if (f & 18 && d.z >= 0) return esc(zn(d.z));
       if (B && f & 8 && B.pr[id]) return B.pr[id].toLocaleString('ko-KR') + '길'; if (DROPM.has(id) && can('mob.find')) return `마물 ${DROPM.get(id).length}종`; if (d.db && can('notes.view')) return esc(A.ra[d.db[0]][1]); if (B && B.pr[id]) return B.pr[id].toLocaleString('ko-KR') + '길'; return '';
     }
     if (e.k === 'mob') return d.zs.length ? esc(zn(MD[d.zs[0]])) : ''; if (e.k === 'eu') return esc(zn(A.ez[d[3]]).replace('에우레카: ', '')); if (e.k === 'quest') return d.z >= 0 ? esc(zn(d.z)) : ''; if (e.k === 'raid') return d.r[8] ? `드랍템 ${d.r[8]}개` : '';
@@ -482,7 +489,7 @@
   const withN = (e, n) => e && Object.assign(Object.create(e), { qn: n });
   function inside(e) {
     const o = [], add = (t, l) => { l = l.filter(x => x && x.key && (x.k !== 'item' || x.m)); if (l.length) o.push([t, l]); }, I = i => IT.get(+i), Q = i => shown('quest:' + i), d = e.d;
-    if (e.k === 'item') { const P = itemP(e); if (can('book.craft')) add('재료', ings(e.id).map(x => withN(I(x[0]), x[1]))); add('떨어뜨리는 마물', P.mobs.slice(0, 8).map(i => shown('mob:' + i))); add('나오는 공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('퀘스트에 내요', P.quest.map(x => withN(Q(x[0]), x[1]))); add('이걸로 만들어요', P.use.slice(0, 30).map(I)); }
+    if (e.k === 'item') { const P = itemP(e); if (mkOk(e)) add('재료', ings(e.id).map(x => withN(I(x[0]), x[1]))); add('떨어뜨리는 마물', P.mobs.slice(0, 8).map(i => shown('mob:' + i))); add('나오는 공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('퀘스트에 내요', P.quest.map(x => withN(Q(x[0]), x[1]))); add('이걸로 만들어요', P.use.slice(0, 30).map(I)); }
     else if (e.k === 'mob' || e.k === 'eu') { const P = mobP(e); add('공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('떨어뜨려요', P.drop.map(x => withN(I(x[0]), x[1]))); const z = e.k === 'mob' ? d.zs[0] : d[3]; if (z !== undefined) add(`${e.k === 'mob' ? zn(MD[z]) : zn(A.ez[z])}의 다른 마물`, E.filter(x => x !== e && x.k === e.k && (e.k === 'mob' ? x.d.rk && x.d.zs[0] === z : x.d[3] === z)).slice(0, 8)); }
     else if (e.k === 'quest') { const P = questP(e); add('먼저 할 퀘스트', P.prev.map(Q)); add('다음 퀘스트', P.next.map(Q)); add('내야 하는 것', P.need.map(x => withN(I(x[0]), x[1]))); }
     else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('드랍템', P.drop.slice(0, 60).map(I)); }
@@ -503,9 +510,9 @@
   function body(e) {
     let h = '', pos = null; const wait = '<p class="ds">불러오는 중이에요…</p>';
     if (e.k === 'item') {
-      const P = itemP(e); pos = P.pos; const mk = can('book.craft') && e.d.f & 1;
+      const P = itemP(e); pos = P.pos; const mk = mkOk(e);
       if (P.near) h += strip(e.id) + `<p class="ds">${esc(zK(P.near.n.z))} ${P.near.n.x}, ${P.near.n.y} · ${jobK(P.near.n.job)} Lv${P.near.n.lv}${starT(P.near.n.stars || 0)}</p>`;
-      if (mk) h += recs() ? mats(ings(e.id)) : wait; if (!P.near && !mk) h += fcs(P.get.slice(0, 3).map(x => [x[0], x[1].replace(/<\/?i>/g, ''), 1]));
+      if (mk) h += recOf(e.id) ? mats(ings(e.id)) : wait; if (!P.near && !mk) h += fcs(P.get.slice(0, 3).map(x => [x[0], x[1].replace(/<\/?i>/g, ''), 1]));
       const p = priceH(e.id); if (p && !(p.na && h)) h += `<p class="ds pr">${p.big ? `장터 ${p.big.replace(/<small>|<\/small>/g, '')}` : p.ds}</p>`;
     } else if (['mob', 'eu', 'dd'].includes(e.k)) { const P = mobP(e); pos = P.pos; const i = (P.how ? P.how.map(s => `<p>${esc(s)}</p>`).join('') : fcs(P.facts)) + mats(P.drop.slice(0, 4)); h = P.photo ? `<div class="two">${shot(P.photo, e.n)}<div>${i}</div></div>` : i; }
     else if (e.k === 'quest') { const P = questP(e); pos = P.pos; h = P.wait ? wait : fcs(P.facts) + (P.open.length ? `<p class="ds">하면 열려요 · ${P.open.slice(0, 3).map(esc).join(', ')}</p>` : '') + (P.need.length ? mats(P.need.slice(0, 4)) : ''); }
@@ -520,22 +527,22 @@
   const lk = (e, h, c) => `<button type="button" class="lk${c ? ' ' + c : ''}" data-in="${e && e.key && (e.k !== 'item' || e.m) ? e.key : ''}"${e && e.key && (e.k !== 'item' || e.m) ? '' : ' disabled'}>${h}</button>`;
   const itRow = (id, q, tag) => { const e = IT.get(+id); if (!e) return ''; const [t, c] = tag === false ? ['', ''] : srcTag(+id); return `<div class="lr">${lk(e, `${iIco(id, 32)}<span class="nm">${esc(e.n)}</span>${q ? `<span class="q">×${q}</span>` : ''}${t ? `<span class="tg ${c}">${esc(t)}</span>` : ''}`)}${tag === false ? '' : alBtn(id, 'ba', '')}</div>`; };
   const eRow = (e, wh, wf) => e ? lk(e, `${wf ? `<span class="wh">${esc(wf)}</span>` : ''}${eIco(e, 32)}<span class="nm">${esc(e.n)}</span>${wh ? `<span class="wh">${esc(wh)}</span>` : ''}`) : '';
-  function tree(id, mul, dep, seenI) { const r = REC.get(id); if (!r || dep > 2 || seenI.includes(id)) return ''; const n = Math.ceil(mul / r.y); return `<ul class="tr d${dep}">${ings(id).map(([i, q]) => `<li>${itRow(i, q * n)}${tree(i, q * n, dep + 1, [...seenI, id])}</li>`).join('')}</ul>`; }
+  function tree(id, mul, dep, seenI) { const r = recOf(id); if (!r || dep > 2 || seenI.includes(id)) return ''; const n = Math.ceil(mul / r.y); return `<ul class="tr d${dep}">${ings(id).map(([i, q]) => `<li>${itRow(i, q * n)}${tree(i, q * n, dep + 1, [...seenI, id])}</li>`).join('')}</ul>`; }
   const bk = (t, h, m, c) => h ? `<section class="bk${c ? ' ' + c : ''}"><h3>${t}${m ? `<small>${m}</small>` : ''}</h3>${h}</section>` : '';
   const uic = (l, n, more) => `<div class="uic">${l.slice(0, n).map(e => lk(e, `${eIco(e, 40)}<span class="sr">${esc(e.n)}</span>`, 'io').replace('<button', `<button title="${esc(e.n)}"`)).join('')}${l.length > n && more !== false ? `<span class="mr">+${l.length - n}</span>` : ''}</div>`;
   const facts = l => l.length ? `<section class="bk"><dl class="fc">${l.map(x => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl></section>` : '';
   const lns = l => `<div class="lns">${l.map(x => `<div class="ln"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`;
   const rows = h => h ? `<div class="rows">${h}</div>` : '';
-  const jobTxt = r => `${CLS[r.j]} Lv${r.lv}${starT(r.st)}`;
+  const jobTxt = r => r.j > 7 ? CLS[8] : `${CLS[r.j]} Lv${r.lv}${starT(r.st)}`;
   function card(e) {
     let L = '', Q = '', x = '', w = ''; const mapH = (p, o) => p && p[0] ? map(p[0], p[1], o) : '';
     if (e.k === 'item') {
-      const P = itemP(e), mk = !!(e.d.f & 1) && can('book.craft'), r = mk && recs() && REC.get(e.id); x = alBtn(e.id, 'btn');
+      const P = itemP(e), mk = mkOk(e), r = mk && recOf(e.id); x = alBtn(e.id, 'btn');
       if (P.near) { const n = P.near, T = hoursOf(e.id); L += bk('언제 열려요', `<p class="big">${n.w.open ? `지금 열려 있어요 <small><span data-left="${n.w.b}">${left(n.w.b - Date.now())}</span> 남음</small>` : `<span data-left="${n.w.a}">${left(n.w.a - Date.now())}</span> 뒤 <small>${lt(n.w.a)}</small>`}</p>${strip(e.id)}<p class="ds">에오르제아 시간 ${T.join('시 · ')}시 · ${jobK(n.n.job)} Lv${n.n.lv}${starT(n.n.stars || 0)}</p>`); }
       if (mk) L += r ? bk('만드는 재료', tree(e.id, 1, 0, []), jobTxt(r) + (r.y > 1 ? ` · 한 번에 ${r.y}개` : '')) : bk('만드는 재료', '<p class="ds">불러오는 중이에요…</p>');
       const g = bk('어디서 구해요', (P.get.length ? lns(P.get) : '') + rows(P.mobs.slice(0, 4).map(i => eRow(BY.get('mob:' + i), BY.get('mob:' + i).d.zs.length ? zn(MD[BY.get('mob:' + i).d.zs[0]]) : '')).join('') + P.raids.slice(0, 4).map(i => eRow(BY.get('raid:' + A.ra[i][0]), RK[A.ra[i][2]])).join('')));
       const use = P.use.length ? bk('어디에 써요', uic(P.use.map(i => IT.get(i)).filter(Boolean), mk ? 10 : 14), P.use.length + '가지') : '', p = priceH(e.id), pr = p ? bk('장터 값', (p.big ? `<p class="big">${p.big}</p>` : '') + `<p class="ds">${p.ds}</p>`, '', 'pr') : '';
-      const bs = r && ings(e.id).some(i => REC.has(i[0])) ? bk('처음부터 모으면', `<div class="bs">${base(e.id).map(([i, q]) => lk(IT.get(i), `${iIco(i, 36)}<span class="q">${q}</span><span class="sr">${esc(IT.get(i) ? IT.get(i).n : '')}</span>`, 'io').replace('<button', `<button title="${esc(IT.get(i) ? IT.get(i).n : '')}"`)).join('')}</div>`) : '';
+      const bs = r && ings(e.id).some(i => isRec(i[0])) ? bk('처음부터 모으면', `<div class="bs">${base(e.id).map(([i, q]) => lk(IT.get(i), `${iIco(i, 36)}<span class="q">${q}</span><span class="sr">${esc(IT.get(i) ? IT.get(i).n : '')}</span>`, 'io').replace('<button', `<button title="${esc(IT.get(i) ? IT.get(i).n : '')}"`)).join('')}</div>`) : '';
       const side = mk && !P.near; L += (side ? '' : g) + bk('같은 자리에서 나와요', rows(P.mate.slice(0, 3).map(i => itRow(i, 0)).join(''))) + bk('퀘스트에 내요', rows(P.quest.slice(0, 4).map(q => eRow(BY.get('quest:' + q[0]), q[1] + '개')).join(''))) + (mk ? '' : use);
       Q = (side ? g : '') + mapH(P.pos, { r: mk ? .62 : .72 }) + bs + pr + (mk ? use : ''); if (!L) { L = Q; Q = ''; }
     } else if (['mob', 'eu', 'dd'].includes(e.k)) {
@@ -634,7 +641,7 @@
   }
   function into(e) {
     if (!e || !e.key) return; const r = BY.get(e.key) || e; recent(r);
-    const pend = !A || stage < 2 || !inside(r).length && (r.k === 'raid' && r.d.r[8] || r.k === 'item' && r.d.f & 1 && !REC || r.k === 'quest' && questP(r).wait);
+    const pend = !A || stage < 2 || !inside(r).length && (r.k === 'raid' && r.d.r[8] || r.k === 'item' && mkOk(r) && !recOf(r.id) || r.k === 'quest' && questP(r).wait);
     if (!inside(r).length && !pend) { stack = []; q = $('input').value = r.n; sel = 0; draw(); const k = L.findIndex(x => x.key === r.key); if (k > 0) { sel = k; draw(); } return; }
     stack.push(r); q = $('input').value = ''; sel = huge() ? -1 : 0; mapOn = 0; draw(); $('input').focus({ preventScroll: true });
   }

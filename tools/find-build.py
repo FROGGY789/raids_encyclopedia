@@ -12,7 +12,7 @@
 """
 import json, os, re, sys, gzip, collections
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OPEN = ('raids.json', 'data/ach.json', 'data/sub.json', 'data/bq/', 'data/card/', 'data/coll/', 'data/craft/', 'data/drops/', 'data/field/', 'data/gather/',
+OPEN = ('raids.json', 'data/ach.json', 'data/sub.json', 'data/bq/', 'data/card/', 'data/coll/', 'data/craft/', 'data/craftall/', 'data/drops/', 'data/field/', 'data/gather/',
         'data/gear/food.json', 'data/gear/materia.json', 'data/hw/', 'data/job/', 'data/macro/jobs.json', 'data/mob/', 'data/quest/', 'data/tmap/', 'data/tribe/', 'data/unlock/')
 
 def L(p):
@@ -129,6 +129,20 @@ for f in ls('data/hw'):
         j = L('data/hw/' + f)
         for i, v in j['c'].items(): add(i, v[0], v[1])
         for v in j['i']: add(v[0], v[1], v[2])
+
+# 제작 도우미 자료 (제작수첩에 없는 비전서 · 단골 거래 · 부대 제작 등): 이름 · 아이콘 · 직업 · 레벨만, 재료는 고를 때 그 조각에서
+hrec = {}; cps = []
+if has('data/craftall/index.json'):
+    ca = L('data/craftall/index.json'); cps = ca['ps']; n_ = 0; ids_ = []
+    for x in ca['i']: n_ += x; ids_.append(n_)
+    pc = {}
+    for f in ls('data/craftall'):
+        if f.startswith('p-'): pc.update(L('data/craftall/' + f))
+        elif f.startswith('m-'):
+            for i, v in L('data/craftall/' + f).items(): add(i, v['n'], v['i'])
+    for i, nm_, ic_, l_ in zip(ids_, ca['n'].split('|'), ca['c'], ca['l']):
+        add(i, nm_, ic_)
+        if i not in rec: r_ = pc[str(i)]['r']; hrec[i] = [l_ // 1000, l_ % 1000, r_.get('s', 0), len(r_['i']) // 2]
 
 # ---------- 어디서 구해요 ----------
 V = cr['V']; shop = {}
@@ -258,11 +272,11 @@ def coll_how():
 # ---------- 묶기 ----------
 names = list(Z); zi = {n: i for i, n in enumerate(names)}
 def zx(n): return zi.get(clean(n), -1)
-def flag(i): return (1 if i in rec else 0) | (2 if i in gat else 0) | (4 if i in timed else 0) | (8 if i in shop else 0) | (16 if i in fi else 0)
+def flag(i): return (1 if i in rec else 0) | (2 if i in gat else 0) | (4 if i in timed else 0) | (8 if i in shop else 0) | (16 if i in fi else 0) | (32 if i in hrec else 0)
 def pack(ids):
-    ids = sorted(ids); r = [i for i in ids if i in rec]
+    ids = sorted(ids); rc = {**hrec, **rec}; r = [i for i in ids if i in rc]
     return {'i': delta(ids), 'k': '|'.join(it[i][0] for i in ids), 'c': delta([it[i][1] for i in ids]), 'f': ''.join(chr(48 + flag(i)) for i in ids),
-            'r': ''.join('%x%d%x' % (rec[i][0], rec[i][2], min(15, rec[i][3])) for i in r), 'l': delta([rec[i][1] for i in r]),
+            'r': ''.join('%x%d%02x' % (rc[i][0], rc[i][2], rc[i][3]) for i in r), 'l': delta([rc[i][1] for i in r]),
             'z': [zx(gat[i]) if i in gat else zx(fi[i][0][1]) for i in ids if i in gat or i in fi]}
 cn = set(e[4][0] for j in coll.values() for e in j['E'] if e[4])
 NT = sorted(set(note[i] for i in note if not flag(i)))
@@ -284,7 +298,7 @@ a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'su': [[p['id'], clean(p['ko']), p['rk'], p['m']] for p in sub['pts']], 'sm': mp,
      'hw': [[t['id'], clean(t['n']), hc.get(t['c'], ''), t.get('ic', 0), clean(t.get('g')), clean(t.get('menu'))] for t in hw['T']]}
 rest = set(it) - core
-b = {'v': 1, 'it': pack(rest), 'nt': [NT, delta([i for i in sorted(note) if not flag(i)]), [NT.index(note[i]) for i in sorted(note) if not flag(i)]], 'o': cpack(coll['o']), 'how': coll_how(),
+b = {'v': 1, 'cp': cps, 'it': pack(rest), 'nt': [NT, delta([i for i in sorted(note) if not flag(i)]), [NT.index(note[i]) for i in sorted(note) if not flag(i)]], 'o': cpack(coll['o']), 'how': coll_how(),
      'ac': {'i': delta([x[0] for x in A['A']]), 'k': '|'.join(clean(x[2]) for x in A['A']), 'p': [x[4] for x in A['A']]},
      'mz': [[z['id'] for z in mz], [zx(z['ko']) for z in mz]], # 마물사전 지역 번호 → Z 순서
      'ft': fates, 'sp': [[s[0], s[1], zx(s[2])] + s[3:] for s in spots],

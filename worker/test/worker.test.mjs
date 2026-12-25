@@ -343,13 +343,30 @@ let MT = li.j.token;
   ok(!('mb' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/macro')).s === 401, '매크로 책: 내 정보에 안 실림 · 로그인해야 받음');
   { const O = { t: '중재', i: 2512, k: 'own', j: 'PLD', n: 0, m: 1, v: { id: 'PLD/interv', w: '지면조준끄기' } }, A = { t: '장비세트', i: 2, k: 'own', j: 'ALL', n: 0, m: 1, v: { id: 'all/gear', e0: '7' } }, w = await call('PUT', '/api/macro', { b: [{ 0: C, 1: O }, { 5: A }], s: g.t }, OT); ok(w.s === 200, '매크로 책: 직업별 매크로 칸(own)도 저장'); g.t = w.j.t; }
   await call('PUT', '/api/macro', { b: [{}, {}], s: g.t }, OT); }
+{ // 제작 도우미 리스트
+  const A = { i: 'abcd12', n: '오늘 만들 것', u: 1000, p: 'mix', it: [[5056, 3], [2, 1]], w: { 5106: 'get' }, hv: { 5106: 2 }, ck: { 5106: 1 } };
+  const g0 = (await call('GET', '/api/craftlist', null, OT)).j; ok(g0.t === 0 && g0.l.length === 0, '제작 리스트: 처음엔 빔');
+  const r = await call('PUT', '/api/craftlist', { l: [A], d: { zzzz99: 5 }, s: 0 }, OT), g = (await call('GET', '/api/craftlist', null, OT)).j; ok(r.s === 200 && g.t === r.j.t && JSON.stringify(g.l) === JSON.stringify([A]) && g.d.zzzz99 === 5, '제작 리스트: 저장 · 다시 받기');
+  const x = await call('PUT', '/api/craftlist', { l: [], d: {}, s: 0 }, OT); ok(x.j.x === 1 && x.j.l.length === 1 && x.j.t === g.t, '제작 리스트: 다른 기기가 먼저 저장했으면 안 덮고 돌려줌');
+  const bad = [{ ...A, i: '../x' }, { ...A, n: '' }, { ...A, n: 'a'.repeat(21) }, { ...A, p: 'x' }, { ...A, it: [[1, 0]] }, { ...A, it: [[1, 1.5]] }, { ...A, it: Array.from({ length: 61 }, (_, i) => [i + 1, 1]) }, { ...A, w: { 1: 'free' } }, { ...A, w: { x: 'get' } }, { ...A, hv: { 1: -1 } }, { ...A, ck: { 1: 2 } }, { ...A, z: 1 }, { ...A, u: 0 }];
+  let n = 0; for (const b of bad) if ((await call('PUT', '/api/craftlist', { l: [b], d: {}, s: g.t }, OT)).s === 400) n++; if ((await call('PUT', '/api/craftlist', { l: [A, A], d: {}, s: g.t }, OT)).s === 400) n++; if ((await call('PUT', '/api/craftlist', { l: [A], d: { '<b>': 1 }, s: g.t }, OT)).s === 400) n++;
+  ok(n === bad.length + 2, '제작 리스트: 이상한 모양은 안 받음 ' + n);
+  ok(!('cl' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/craftlist')).s === 401, '제작 리스트: 내 정보에 안 실림 · 로그인해야 받음');
+  // 권한을 숨긴 사람은 읽기도 쓰기도 거절 · 남의 리스트는 안 보임
+  const su = (await call('POST', '/api/signup', { nick: '제작시험', server: '모그리', password: '12345678' })).j; await call('POST', '/api/admin/approve', { id: su.user.id }, OT);
+  const mt = await call('GET', '/api/craftlist', null, su.token); ok(mt.s === 200 && mt.j.l.length === 0, '제작 리스트: 내 것만 보임');
+  await call('PUT', '/api/admin/overrides', { id: su.user.id, overrides: { 'gath.craftsync': 'h' } }, OT);
+  ok((await call('GET', '/api/craftlist', null, su.token)).s === 403 && (await call('PUT', '/api/craftlist', { l: [A], d: {}, s: 0 }, su.token)).s === 403, '제작 리스트: 권한을 끄면 403');
+  await call('PUT', '/api/craftlist', { l: [], d: {}, s: g.t }, OT); }
 
 // 수첩 체크 (제작수첩 · 수집 도감 · 카드첩): 바뀐 번호만 보냄 · 합쳐서 돌려줌
 { const b0 = (await call('GET', '/api/book', null, OT)).j; ok(b0.t === 0 && !Object.keys(b0.b).length, '수첩 체크: 처음엔 빔');
   await call('PUT', '/api/book', { a: { cr: 'z,1,10', cd: '5' } }, OT);
   const r = await call('PUT', '/api/book', { a: { cr: '2' }, r: { cr: 'z', cd: '5' } }, OT); ok(r.s === 200 && r.j.b.cr === '1,2,10' && !('cd' in r.j.b), '수첩 체크: 켠 것 · 끈 것만 합침');
+  { await call('PUT', '/api/book', { a: { tr: 'k,2h' } }, OT); const z = await call('PUT', '/api/book', { a: { tr: 'l' }, r: { tr: 'k' } }, OT); ok(z.s === 200 && z.j.b.tr === 'l,2h' && z.j.b.cr === '1,2,10', '우호부족 단계: 바뀐 단계만 바꿔 넣음'); await call('PUT', '/api/book', { r: { tr: 'l,2h' } }, OT); }
   let n = 0; for (const x of [{ a: { zz: '1' } }, { a: { cr: '1,,2' } }, { a: { cr: '<b>' } }, { a: { cr: 5 } }, { a: [] }, { r: { constructor: '1' } }, { a: { cd: Array.from({ length: 1600 }, (_, i) => i.toString(36)).join(',') } }]) if ((await call('PUT', '/api/book', x, OT)).s === 400) n++; ok(n === 7, '수첩 체크: 이상한 모양은 안 받음');
   ok((await call('GET', '/api/book', null, OT)).j.b.cr === '1,2,10', '수첩 체크: 이상한 것 뒤에도 그대로');
+  { const v = [5057, 105111, 205106, 305058, 900004, 910100, 920001].map(x => x.toString(36)), k = await call('PUT', '/api/book', { a: { cb: v.join(',') } }, OT); ok(k.s === 200 && v.every(x => k.j.b.cb.split(',').includes(x)), '수첩 체크: 제작수첩 재료 고르기 번호(방법 · 한꺼번에 정하기)'); await call('PUT', '/api/book', { r: { cb: v.join(',') } }, OT); }
   ok(!('bk' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/book')).s === 401 && (await call('PUT', '/api/book', { a: { cr: '1' } })).s === 401, '수첩 체크: 내 정보에 안 실림 · 로그인해야 받음'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
