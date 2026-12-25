@@ -889,7 +889,7 @@ ${r} .jbc .st2{border-color:#4a4560}${r} .jbc .nowl,${r} .jbc .nowl::before{back
 .jbc .cp.on{background:var(--ac2);border-color:#d6cffc;color:var(--pri)}.jbc .cp.full{border-color:#9fdcc2}
 .jbc .cp .cn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:18px;min-width:18px;padding:1px 6px 0;border-radius:999px;font-size:11px;font-weight:800;background:#0000000d;color:var(--sub);font-variant-numeric:tabular-nums}
 .jbc .cp.on .cn{background:#6d4fe01f;color:var(--pri)}
-.jbc .cp.sm{height:28px;line-height:28px;padding:2px 12px 0}
+.jbc .cp.sm{height:28px;line-height:28px;padding:2px 12px 0}@media(min-resolution:1.9dppx){.jbc .cp.sm{padding-top:1px}}
 .jbc .cp:focus-visible,.jbc .ck:focus-visible,.jbc .qi:focus-visible,.jbc .bl:focus-visible,.jbc .pin:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jbc .hd .all{font-size:12.5px;color:var(--sub);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbc .jobs,.jbc .bands,.jbc .fseg{position:relative}.jbc .sld{position:absolute;left:0;top:0;z-index:1;pointer-events:none;box-sizing:border-box;opacity:0;transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1)}.jbc .jobs>.on,.jbc .bands>.on,.jbc .fseg>.on{position:relative;z-index:2}
