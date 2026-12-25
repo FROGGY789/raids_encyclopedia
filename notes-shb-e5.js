@@ -366,10 +366,10 @@
       ['익시온의 환영', '어디?', '바닥 길 사이 틈.']
     ],
     EV: [
-      ['e5a', 14, '통타', 'tb', 'T1', 1, 0],
+      ['e5a', 14, '통타', 'tb', 'T1', 0, 1],
       ['e5a', 63, '심판의 열뢰', 'aoe', null, 1, 0],
-      ['e5a', 94, '천제의 심판의 열뢰', 'big', null, 1, 0],
-      ['e5b', 174, '천제의 심판의 열뢰', 'big', null, 1, 0]
+      ['e5a', 94, '천제의 심판의 열뢰', 'big', null, 2, 4],
+      ['e5b', 174, '천제의 심판의 열뢰', 'big', null, 0, 6]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],
@@ -720,7 +720,7 @@
       ['es5a', 70, '번개 충격파', 'tb', 'T2', 1, 0],
       ['es5a', 73, '통타', 'tb', 'T1', 1, 0],
       ['es5c', 262, '켄타우로스 돌진', 'big', 'T1', 1, 0],
-      ['es5d', 640, '심판의 계뢰', 'big', null, 0, 2]
+      ['es5d', 640, '심판의 계뢰', 'big', null, 1, 6]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],

@@ -265,7 +265,7 @@
     EV: [
       ['ga3a', 30, '물장구', 'aoe', null, 1, 0],
       ['ga3b', 0, '유체 강타', 'tb', 'T1', 1, 0],
-      ['ga3c', 60, '폭포수', 'aoe', null, 1, 0]
+      ['ga3c', 60, '폭포수', 'aoe', null, 2, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Arm of the Father', WK('Alexander_-_The_Arm_of_the_Father'), '전류 가장자리 · 단계별 기술 · 순서 · 회오리 단계(윤활유 · 하수로 · 자석) · 마지막 단계 35%(아마)'],
@@ -592,9 +592,9 @@
     EV: [
       ['gs3a', 20, '물장구', 'aoe', null, 1, 0],
       ['gs3b', 0, '유체 강타', 'big', null, 1, 0],
-      ['gs3c', 50, '고통의 손길', 'aoe', null, 1, 0],
-      ['gs3d', 0, '극심한 오수', 'aoe', null, 1, 0],
-      ['gs3e', 0, '폭포수', 'big', null, 1, 0]
+      ['gs3c', 50, '고통의 손길', 'aoe', null, 2, 3],
+      ['gs3d', 0, '극심한 오수', 'aoe', null, 0, 4],
+      ['gs3e', 0, '폭포수', 'big', null, 0, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Arm of the Father (Savage)', WK('Alexander_-_The_Arm_of_the_Father_(Savage)'), '전류(3초 기절 · 15초 마비) · 짙은 고리 · 단계별 기술표와 순서 · 지목 두 방법 · 작별/기도/균등화 · 6웨이브 · 마지막 단계 순서(액체 손 · 액체 감옥 · 응고체)'],

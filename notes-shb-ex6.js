@@ -486,8 +486,8 @@
     ],
     EV: [
       ['wol1', 10, '공포 촉발', 'big', null, 0, 1],
-      ['wol1', 200, '파국', 'tb', 'T1', 1, 1],
-      ['wol2', 480, '궁극의 협력기', 'big', null, 0, 1]
+      ['wol1', 200, '파국', 'tb', 'T1', 3, 5],
+      ['wol2', 480, '궁극의 협력기', 'big', null, 1, 5]
     ],
     SRC: [
       ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 몹 이름 · 디버프 이름 · 콘텐츠 이름'],
