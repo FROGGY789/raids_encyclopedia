@@ -2730,8 +2730,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (on && !g) { const pw = pawns[r]; g = MKG[r + col] = gem(col); g.userData.y = pw.topY + 3; pw.g.add(g); }
           Object.keys(MKG).forEach(k => { if (k.startsWith(r + '#')) MKG[k].visible = on && k === r + col; });
           const pw = pawns[r], n = on && cnt[r] ? String(cnt[r]) : ''; // 겹침 숫자: 보석 옆에 작게
-          if (pw.stk && pw.stk.userData.n !== n) { pw.g.remove(pw.stk); pw.stk = null; }
-          if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n; pw.stk.position.set(7, pw.topY + 5, 4); pw.g.add(pw.stk); pw.stk.updateWorldMatrix(true, false); } });
+          if (pw.stk && pw.stk.userData.n !== n + col) { pw.g.remove(pw.stk); pw.stk = null; }
+          if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n + col; pw.stk.position.set(7, pw.topY + 5, 4); pw.g.add(pw.stk); pw.stk.updateWorldMatrix(true, false); } });
         // 쫄 · 보스 머리 위 징(17-d P3): mk:['에테르 쫄'] | {'민달팽이#2':2} + mkc → 이름표 위에 보석(색) + 옆에 숫자 · 다음 단계 mk 에 없으면 사라짐
         const um = new Map(); mk.forEach(k => { if (pawns[k]) return; const e = unitBy(k); if (e) um.set(e, k); });
         unitsE.forEach(e => { const k = um.get(e); let S = MKU.get(e); if (k == null && !S) return; if (!S) MKU.set(e, S = { gems: {}, stk: null });
