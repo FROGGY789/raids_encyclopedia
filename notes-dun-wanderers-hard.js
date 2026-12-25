@@ -152,7 +152,7 @@
               { s: '부채꼴 터짐', mk: [] },
               { s: '범위 벗어나기', cast: '부패 가스', by: MJ, mk: ['D2'], mkc: GAS, mv: { D2: [22, -22] } },
               { s: '파티에서 떨어지기', mk: ['H1'], mkc: GAS, mv: { H1: [-44, 30] } },
-              { s: '가스 터짐', mk: [], mv: { H1: MHOME.H1 }, mvAfter: true }
+              { s: '가스 터짐', mk: [], mv: { H1: MHOME.H1, D2: MHOME.D2 }, mvAfter: true }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             fx: [['d', '부패 가스', '보스', '터질 때 주변 범위', '파티에서 떨어지기']],
