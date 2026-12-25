@@ -32,7 +32,7 @@
   const HOME = { T1: [0, -34], D1: [18, 8], H1: [-14, 36], D2: [14, 36] };
   const ENTRY = stack([0, 70], RN, 0.8);
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   /* ═════ 선잠의 샘 몹 · 눈이 예쁜 잉크 돈 ═════ */
   const FUX = [-30, -36], ANX = [26, -40];
@@ -51,12 +51,12 @@
   /* ═════ 그리올 ═════ */
   const GRB = (o = {}) => B(GR, BXY, BC[GR], Object.assign({ r: 16 }, o));
   const SWD = ANG(BXY, HOME.D1);
-  const SWOUT = { D1: [-20, 22] };
+  const SWOUT = { D1: [-24, 16], D2: [6, 44] };
   const SA = [0, 72, 144, 216, 288];
   const SPX = SA.map(a => P(a, 74));
   const SPU = (i, o = {}) => B(NM(SP, i), SPX[i], BC[SP], Object.assign({ r: 8, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
   const CATCH = { T1: P(0, 44), D1: P(72, 44), D2: P(144, 44), H1: P(216, 44) };
-  const CATCH_P = { T1: CATCH.T1, D1: CATCH.D1, D2: CATCH.D2, H1: [[-40, 50], CATCH.H1] };
+  const CATCH_P = { T1: CATCH.T1, D1: [[-12, 28], [18, 26], [40, 8], CATCH.D1], D2: CATCH.D2, H1: [[-40, 50], CATCH.H1] };
   const HOMEC = { T1: [0, -30], D1: [26, 6], H1: [-20, 40], D2: [20, 42] };
   const RTU = (r, i) => B(NM(RT, i), [HOMEC[r][0] + 5, HOMEC[r][1] + 5], BC[RT], Object.assign({ r: 6, plain: 1, sq: 1, gq: 3, out: 'fade' }, r !== 'D1' ? { nl: 1 } : {}));
   const SW2 = ANG(C0, HOMEC.D2);
@@ -68,19 +68,20 @@
   const BACK = { T1: [0, -36], D1: [26, -32], H1: [-26, -32], D2: [12, -44] };
   const BACK_P = { T1: BACK.T1, D1: [[36, -4], BACK.D1], H1: [[-36, 8], BACK.H1], D2: [[38, 16], [32, -32], BACK.D2] };
   // 외나무다리 환상곡: 보스 북쪽 끝 · 가운데 구덩이 · 좁은 길(예시)
-  const FAR = [0, -76];
+  const FAR = [0, -72];
   const ROUTE = [[0, 66], [0, 42], [-40, 42], [-40, 4], [32, 4], [32, -34], [0, -34], [0, -52]];
   const PATHS = (sq, gq) => ROUTE.slice(0, -1).map((p, i) => BD(p, ROUTE[i + 1], 11, sq, 'safe', gq));
   const WALK = { T1: ROUTE.slice(1).concat([[-10, -56]]), D1: ROUTE.slice(1).concat([[10, -56]]), H1: ROUTE.slice(1).concat([[-16, -60]]), D2: ROUTE.slice(1).concat([[16, -60]]) };
   const IN = { T1: [-12, -58], D1: [12, -58], H1: [-18, -62], D2: [18, -62] };
   const LYX = [18, -86];
-  const POST = { T1: [0, -52], D1: [18, -60], H1: [-14, -40], D2: [14, -40] };
+  const POST = HOME;
+  const POST_P = { T1: HOME.T1, D1: [[28, -20], HOME.D1], H1: [[-30, -10], HOME.H1], D2: [[36, -10], HOME.D2] };
   // 공포의 환영: 벌레독 살포 H1 · D2 · 부식성 담즙 = D1 쪽 앞 부채꼴 · 꿈틀대는 촉수 = 대각선 X
   const SH = { H1: [-14, 36], D2: [14, 36] };
   const SHOUT = { H1: [-46, 26], D2: [46, 30] };
   const BILE_DIR = ANG(BXY, HOME.D1);
   const BEHIND = { T1: [-20, -40], D1: [-30, -30], H1: [-46, 26], D2: [-40, -10] };
-  const BEHIND_P = { T1: BEHIND.T1, D1: [[36, -8], [14, -44], BEHIND.D1], H1: BEHIND.H1, D2: [[0, 40], [-44, 10], BEHIND.D2] };
+  const BEHIND_P = { T1: BEHIND.T1, D1: [[34, -8], [12, -44], BEHIND.D1], H1: BEHIND.H1, D2: [[0, 40], [-44, 10], BEHIND.D2] };
   const XD = [45, 135, 225, 315];
   const GAP = { T1: P(0, 36, BXY), D1: P(90, 38, BXY), H1: P(180, 46, BXY), D2: P(270, 38, BXY) };
 
@@ -156,7 +157,7 @@
               ...GA.map(xy => ZC(xy, 18, 3, 'warn', 4)), ...GA.map(xy => ZC(xy, 18, 5, 'bad', 5, { c: WATER })),
               ...GB.map(xy => DN(xy, 10, 18, 3, 'warn', 5, { c: '#7ac8f0' })), ...GB.map(xy => ZC(xy, 18, 6, 'warn', 6)), ...GB.map(xy => ZC(xy, 18, 7, 'bad', 7, { c: WATER })),
               ZC(STK.D2, 16, 8, 'warn', 8, { c: STACK, on: 'D2' }), ZC(STK.D2, 16, 9, 'bad', 9, { c: STACK })],
-            start: HFOUT,
+            start: Object.assign({}, HOME, HFOUT),
             steps: [
               '[달려들기 전조] 가운데에 작은 원: 보스가 그 자리로 뛰어드니 모두 원 밖에 있습니다.',
               '[달려들기] 보스가 가운데로 뛰어듦: 원 밖에 있으면 맞지 않습니다.',
@@ -169,7 +170,7 @@
               '[달려들기] 보스가 D2 자리로 뛰어듦: 모여 있으면 피해를 나눠 받습니다.'
             ],
             seq: [
-              { s: '가운데 예고', cast: '달려들기', by: A1, mv: HOME, mk: [] },
+              { s: '가운데 예고', cast: '달려들기', by: A1, mv: Object.assign({}, HOME, { D1: [28, 2] }), mk: [] },
               { s: '뛰어듦', bm: { [A1]: { to: C0, leap: 1 } } },
               { s: '고리 위로', cast: '수맥 난타', by: A1, tint: FLASH, mv: ONB_P, mk: RN, mkc: CUT },
               { s: '기다리기', tint: FLASH, mk: [] },
@@ -196,14 +197,14 @@
             steps: [
               homeLine(GR),
               '[할퀴기] T1에게 강공격: T1은 방어 기술을 씁니다.',
-              '[징벌 전조] 무작위 1명(예: D1) 쪽으로 60도 부채꼴: D1은 부채꼴 밖(서쪽)으로 나갑니다.',
+              '[징벌 전조] 무작위 1명(예: D1) 쪽으로 60도 부채꼴: D1은 부채꼴 밖(서쪽)으로 나가고, 가까이 있는 D2도 조금 비켜섭니다.',
               '[징벌] 부채꼴 터짐: 벗어났다면 맞지 않습니다.',
               '[쓰러진다아아] 파티 전체 피해: H1은 미리 회복을 준비합니다.'
             ],
             seq: [
               homeScene(GR),
               { s: '탱커 강공격', cast: '할퀴기', by: GR, mk: ['T1'], mkc: RED },
-              { s: '부채꼴 밖으로', cast: '징벌', by: GR, face: { [GR]: SWD }, mv: { D1: [[10, 30], SWOUT.D1] }, mk: ['D1'], mkc: RED },
+              { s: '부채꼴 밖으로', cast: '징벌', by: GR, face: { [GR]: SWD }, mv: { D1: [[-2, 24], SWOUT.D1], D2: SWOUT.D2 }, mk: ['D1'], mkc: RED },
               { s: '부채꼴 터짐', face: { [GR]: SWD }, mk: [] },
               { s: '전체 공격', cast: '쓰러진다아아', by: GR, face: { [GR]: 'T1' }, tint: FLASH, mk: ['H1'], mkc: CUT }
             ],
@@ -213,7 +214,7 @@
           { h: '양분 소환 = 그리올 묘목 5개가 선으로 보스에게 → 4명이 하나씩 묘목과 보스 사이에 서서 가로채기 → 양분 헌상 = 성장 중', cast: '양분 소환',
             cap: '양분 소환 = 보스가 가운데로 가서 그리올 묘목 5개를 부르고 선으로 이음 → 4명이 각자 다른 선 위(묘목과 보스 사이)에 서서 선을 가로채기 · 양분 헌상 = 선을 받은 쪽이 성장 중(주는 피해 증가 · 받는 피해 감소, 두 번째부터 장성) · 남은 1개는 보스가 받음 · 보스가 성장을 5번 받으면 다음 쓰러진다아아에 전멸 → 선이 남지 않게 가로채기',
             d: [GRB(), ...SA.map((_, i) => SPU(i, { sq: 1, gq: 4, out: 'fade' }))],
-            start: HOME,
+            start: Object.assign({}, HOME, SWOUT),
             steps: [
               `[양분 소환] 보스가 가운데로 가서 ${SP} 5개를 부름: 묘목마다 보스에게 선이 이어집니다.`,
               '[양분 소환 대비] 4명이 각자 다른 선 위로: T1 북 · D1 동 · D2 남동 · H1 남서 묘목과 보스 사이에 섭니다.',
@@ -281,7 +282,7 @@
 
           { h: '물요정의 음률 = 시선 공격 → 등 돌리기 · 개구리의 음률 = 1명 쪽 표시 없는 앞 부채꼴 → 보스 뒤로', cast: '개구리의 음률',
             cap: '물요정의 음률 = 보스를 보고 있으면 물요정으로 변하는 시선 공격 → 보스에게서 등을 돌리기 · 개구리의 음률 = 보스가 무작위 1명 쪽으로 몸을 돌려 표시 없이 앞쪽 넓은 부채꼴 · 맞으면 두꺼비로 변함 → 시전이 보이면 보스 뒤로',
-            d: [A2B(), CN(BXY, TOAD_DIR, 120, 76, 5, 'bad', 5, { c: GREEN })],
+            d: [A2B(), CN(BXY, TOAD_DIR, 150, 86, 5, 'bad', 5, { c: GREEN })],
             start: HOME,
             steps: [
               '[물요정의 음률] 시선 공격 시전: T1 · H1 · D1 · D2 모두 보스에게서 등을 돌립니다.',
@@ -303,7 +304,7 @@
 
           { h: '외나무다리 환상곡 = 모두 입구로 밀려나고 가운데가 꺼짐 → 좁은 길을 걸어 건너기 → 보호막 안에서 몽환의 현악기 부수기 → 피날레 끊기', cast: '외나무다리 환상곡',
             cap: '외나무다리 환상곡 = 보스가 안쪽 끝으로 가서 모두를 입구 쪽으로 밀어냄 → 가운데가 꺼지고 구불구불한 좁은 길 하나만 남음 · 떨어지면 처음 자리로 돌아가고 추락 환각(잠시 기절) · 돌진 · 순간 이동 기술로는 건널 수 없음 → 길을 따라 걸어 건너기 · 보스는 보호막을 두르고 몽환의 현악기와 함께 피날레 시전 · 피날레가 끝나면 보호막 밖에 있는 사람은 모두 쓰러짐 → 보호막 안에 들어가 현악기를 부수면 시전이 끊기고 보스가 잠시 기절',
-            d: [A2B(), ZC(C0, 66, 2, 'shade', 6, { c: PIT }), ...PATHS(2, 6), ZC(FAR, 30, 2, 'buf', 6, { c: '#9ad0ff' }),
+            d: [A2B(), ZC(C0, 66, 2, 'shade', 6, { c: PIT }), ...PATHS(2, 6), ZC(FAR, 28, 2, 'buf', 6, { c: '#9ad0ff' }),
               B(LY, LYX, BC[LY], { r: 8, sq: 2, gq: 5 })],
             start: BACK,
             steps: [
@@ -315,12 +316,12 @@
               '[피날레] 끊긴 뒤: 경기장이 원래대로 돌아오니 T1이 보스를 다시 잡습니다.'
             ],
             seq: [
-              { s: '안쪽 끝 · 밀려남', cast: '외나무다리 환상곡', by: A2, bm: { [A2]: FAR }, kb: { from: FAR, dir: 180, d: 200, wall: 80, arrow: true }, mk: [] },
+              { s: '안쪽 끝 · 밀려남', cast: '외나무다리 환상곡', by: A2, bm: { [A2]: { to: FAR, leap: 1 } }, kb: { from: FAR, dir: 180, d: 200, wall: 80, arrow: true }, mk: [] },
               { s: '구덩이 · 보호막', cast: '피날레', by: A2, mv: { T1: [-6, 66], D1: [6, 66], H1: [-4, 74], D2: [4, 74] }, mk: [LY], mkc: GOLD },
               { s: '길 건너기', mv: WALK, dur: 4, mk: RN, mkc: GREEN },
               { s: '현악기 공격', mv: IN, tg: { T1: LY, D1: LY, H1: LY, D2: LY }, mk: [LY], mkc: GOLD },
               { s: '현악기 부서짐', tg: { T1: A2, D1: A2, H1: null, D2: A2 }, mk: [A2], mkc: GOLD },
-              { s: '원래 경기장', mv: POST, mk: [] }
+              { s: '원래 경기장', bm: { [A2]: { to: BXY, leap: 1 } }, mv: POST_P, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             sw: { 2: '돌진 · 순간 이동 기술을 쓰면 길에서 벗어나 떨어집니다. 떨어지면 처음 자리로 돌아가고 기절까지 하니, 걸어서 건너는 것이 가장 빠릅니다.' },
@@ -330,11 +331,11 @@
           { h: '자기 변이 환상곡 = 공포의 환영으로 변신 · 벌레독 살포 = 원 · 부식성 담즙 = 표시 없는 앞 부채꼴 → 뒤로 · 꿈틀대는 촉수 = X자 직선 → 촉수 사이로', cast: '자기 변이 환상곡',
             cap: '자기 변이 환상곡 = 보스가 공포의 환영으로 변신 · 벌레독 살포 = 무작위 파티원 발밑에 원 → 벗어나기 · 부식성 담즙 = 무작위 1명 쪽으로 몸을 돌려 표시 없이 앞쪽 부채꼴을 계속 뿜음 → 보스 뒤로 · 꿈틀대는 촉수 = 촉수를 들어 올려 X자 모양 네 방향 직선(표시 없음, 맞으면 타박상) → 촉수가 없는 쪽(사이)으로 · 몇 번 공격한 뒤 원래 모습으로 돌아옴 · 전투가 길어져 두 번째로 쓰면 작은 개구리로 변함',
             d: [A2B(), ...['H1', 'D2'].map(r => ZC(SH[r], 26, 2, 'warn', 2)), ...['H1', 'D2'].map(r => ZC(SH[r], 26, 3, 'bad', 3, { c: BILE })),
-              CN(BXY, BILE_DIR, 100, 80, 4, 'bad', 5, { c: BILE }),
+              CN(BXY, BILE_DIR, 120, 86, 4, 'bad', 5, { c: BILE }),
               ...XD.map(a => BD(BXY, P(a, 110, BXY), 26, 7, 'bad', 7, { c: '#5a4a7a' }))],
             start: POST,
             steps: [
-              `[자기 변이 환상곡] ${A2}가 공포의 환영으로 변신: 모두 기본 자리에서 다음 공격을 봅니다.`,
+              `[자기 변이 환상곡] ${A2}이 공포의 환영으로 변신: 모두 기본 자리에서 다음 공격을 봅니다.`,
               '[벌레독 살포 전조] 무작위 2명(예: H1 · D2) 발밑에 원: H1 · D2는 원 밖으로 나갑니다.',
               '[벌레독 살포] 원 터짐: 벗어났다면 맞지 않습니다.',
               '[부식성 담즙] 1명(예: D1) 쪽으로 몸을 돌려 표시 없이 앞쪽 부채꼴을 계속 뿜음: D1 · D2 · T1은 보스 뒤(북쪽과 서쪽)로 돕니다.',
@@ -349,7 +350,7 @@
               { s: '원 터짐', mk: [] },
               { s: '보스 뒤로', cast: '부식성 담즙', by: A2, face: { [A2]: BILE_DIR }, mv: BEHIND_P, mk: ['D1'], mkc: RED },
               { s: '담즙 계속', face: { [A2]: BILE_DIR }, mk: RN, mkc: CUT },
-              { s: '촉수 사이로', cast: '꿈틀대는 촉수', by: A2, face: { [A2]: 0 }, mv: GAP, mk: RN, mkc: CUT },
+              { s: '촉수 사이로', cast: '꿈틀대는 촉수', by: A2, face: { [A2]: 0 }, mv: Object.assign({}, GAP, { D1: [[-4, -38], [28, -36], GAP.D1] }), mk: RN, mkc: CUT },
               { s: 'X자 터짐', face: { [A2]: 0 }, mk: [] },
               { s: '원래 모습', recolor: { [A2]: { c: '', lb: A2 } }, mv: HOME, face: { [A2]: 'T1' }, tg: { T1: A2, D1: A2, D2: A2 } }
             ],

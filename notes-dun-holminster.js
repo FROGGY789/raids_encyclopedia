@@ -32,7 +32,7 @@
   const HOME = { T1: [0, -34], D1: [18, 8], H1: [-14, 36], D2: [14, 36] };
   const ENTRY = stack([0, 70], RN, 0.8);
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   /* ═════ 면죄된 불화 ═════ */
   const FDB = (o = {}) => B(FD, BXY, BC[FD], Object.assign({ r: 14 }, o));
@@ -49,7 +49,7 @@
   // 손가락 으깨기: 보스 → 남동쪽 안전 지대 쪽 직선(가장자리까지 돌진)
   const TS_END = TOWARD(BXY, POCKET, 100);
   const DASH_TO = TOWARD(BXY, POCKET, 86);
-  const ASIDE = { T1: [22, 52], D1: [28, 46], H1: [18, 58], D2: [26, 60] };
+  const ASIDE = { T1: [22, 52], D1: [16, 40], H1: [18, 58], D2: [26, 60] };
   // 삼각목마: 가장자리 보스 → 가운데 쪽 90도 부채꼴 · 빛 발사 = 구슬에서 남북 직선(예시)
   const WH_DIR = ANG(DASH_TO, C0);
   const SIDE = { T1: P(20, 34, DASH_TO), D1: P(12, 44, DASH_TO), H1: P(28, 46, DASH_TO), D2: P(18, 56, DASH_TO) };
@@ -68,14 +68,14 @@
   const STK = { H1: [-38, 38], T1: [-34, 31], D1: [-31, 42], D2: [-44, 32] };
   const STK_P = { H1: STK.H1, T1: [[-26, -10], [-24, 20], STK.T1], D1: [[16, 24], [-10, 48], STK.D1], D2: STK.D2 };
   const AFTER = { T1: [-30, -32], D1: [30, -32], H1: [30, 33], D2: [40, 38] };
-  const AFTER_P = { T1: [[-58, 20], [-60, -10], AFTER.T1], D1: [[-12, 62], [22, 60], [62, 24], AFTER.D1], H1: [[-14, 62], [20, 62], AFTER.H1], D2: [[-12, 66], [30, 66], AFTER.D2] };
+  const AFTER_P = { T1: [[-68, 24], [-70, -6], [-56, -28], AFTER.T1], D1: [[-16, 64], [0, 71], [24, 62], [68, 24], [70, -6], [56, -28], AFTER.D1], H1: [[-16, 64], [0, 71], [22, 60], AFTER.H1], D2: [[-16, 66], [2, 74], [30, 64], AFTER.D2] };
 
   /* ═════ 필리아 ═════ */
   const PHB = (o = {}) => B(PH, BXY, BC[PH], Object.assign({ r: 16 }, o));
   const HOMEP = { T1: [0, -36], D1: [22, 10], H1: [-16, 40], D2: [16, 40] };
-  const homeSceneP = { s: '기본 자리', mv: HOMEP, tg: { T1: PH, D1: PH, D2: PH } };
+  const homeSceneP = { s: '기본 자리', walkIn: 'avoid', mv: HOMEP, tg: { T1: PH, D1: PH, D2: PH } };
   // 진자: T1 = 북서쪽 끝 · 나머지 = 남쪽 끝 · 가운데 거리 감쇠
-  const PEND = { T1: [-46, -62], D1: [10, 84], H1: [-12, 84], D2: [0, 92] };
+  const PEND = { T1: [-43, -57], D1: [10, 84], H1: [-12, 84], D2: [0, 92] };
   const PEND_P = { T1: [[-30, -40], PEND.T1], D1: [[30, 40], PEND.D1], H1: PEND.H1, D2: PEND.D2 };
   // 사슬 구속 · 에테르 섭취: D2 쪽 120도 부채꼴
   const AE_DIR = ANG(BXY, HOMEP.D2);
@@ -153,7 +153,7 @@
               BD(BXY, TS_END, 30, 3, 'warn', 5), BD(BXY, TS_END, 30, 6, 'bad', 6, { c: GOLD }),
               CN(DASH_TO, WH_DIR, 90, 130, 7, 'warn', 7), CN(DASH_TO, WH_DIR, 90, 130, 8, 'bad', 8, { c: LIGHT }),
               ...OX.map((_, i) => SHOT(i, 7, 'warn', 7)), ...OX.map((_, i) => SHOT(i, 8, 'bad', 8, { c: LIGHT }))],
-            start: GOUT,
+            start: Object.assign({}, HOME, GOUT),
             steps: [
               `[빛올가미] ${ORB} 4개가 나타남: 구슬마다 가로 · 세로 십자 모양 직선이 예고되어 경기장 대부분을 덮습니다.`,
               '[이단자의 창 전조] 십자 사이에 남는 작은 안전 지대(예: 남동쪽 귀퉁이)로 T1 · H1 · D1 · D2 모두 갑니다.',
@@ -223,8 +223,8 @@
 
           { h: '구마 의식 = 1명 쉐어 + 성수 = 가운데 둘레 원 4개 → 원 밖에서 모이기 · 다섯 곳 모두 고통 장판으로 남음 → 벗어나기', cast: '구마 의식',
             cap: '구마 의식 = 파티원 1명에게 쉐어 표식 · 성수 = 경기장 가운데 둘레에 원 4개 → 원이 없는 곳에서 대상자에게 모이기 · 원 4개와 쉐어 자리 모두 장판으로 남아 밟으면 고통(지속 피해) → 장판에서 벗어나기',
-            d: [TSB(), ...HW.map(xy => ZC(xy, HWR, 1, 'warn', 2)), ...HW.map(xy => ZC(xy, HWR, 3, 'bad', 5, { c: BLOOD })),
-              ZC(STK.H1, 16, 1, 'warn', 2, { c: STACK, on: 'H1' }), ZC(STK.H1, 16, 3, 'bad', 5, { c: BLOOD })],
+            d: [TSB(), ...HW.map(xy => ZC(xy, HWR, 1, 'warn', 2)), ...HW.map(xy => ZC(xy, HWR, 3, 'bad', 4, { c: BLOOD })),
+              ZC(STK.H1, 16, 1, 'warn', 2, { c: STACK, on: 'H1' }), ZC(STK.H1, 16, 3, 'bad', 4, { c: BLOOD })],
             start: DIA,
             steps: [
               '[구마 의식 · 성수 전조] 1명(예: H1)에게 쉐어 표식 · 가운데 둘레에 원 4개: 원이 없는 곳(예: 남서쪽)으로 H1이 갑니다.',
@@ -323,9 +323,9 @@
               { s: '서쪽 터짐', face: { [PH]: 0 }, mk: [] },
               { s: '서쪽으로', cast: '오른쪽 잡아채기', by: PH, face: { [PH]: 0 }, mv: WEST_P, mk: RN, mkc: CUT },
               { s: '동쪽 터짐', face: { [PH]: 0 }, mk: [] },
-              { s: '흩어지기', cast: '공포의 생매장', by: PH, mv: SPREAD, mk: RN, mkc: RED },
+              { s: '흩어지기', cast: '공포의 생매장', by: PH, mv: Object.assign({}, SPREAD, { D1: [[-28, 24], [0, 34], [32, 20], SPREAD.D1] }), mk: RN, mkc: RED },
               { s: '원 터짐', mk: [] },
-              { s: '직선 위로', cast: '빛 속으로', by: PH, mv: LINEUP, mk: ['H1'], mkc: STACK },
+              { s: '직선 위로', cast: '빛 속으로', by: PH, mv: Object.assign({}, LINEUP, { T1: [[-36, -8], [-20, 20], LINEUP.T1] }), mk: ['H1'], mkc: STACK },
               { s: '쉐어 터짐', mk: RN, mkc: STACK }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -348,8 +348,8 @@
               `[${PH}] 매질이 끝나고 장판이 사라지면: T1이 보스를 다시 잡고 모두 공격합니다.`
             ],
             seq: [
-              { s: '가운데로 · 장판', cast: '공포의 매질', by: PH, bm: { [PH]: C0 }, face: { [PH]: 0 }, mv: SPREAD, tg: { T1: null, D1: null, D2: null } },
-              { s: '보스 옆으로', face: { [PH]: 0 }, mv: SIDE1, mk: RN, mkc: CUT },
+              { s: '가운데로 · 장판', cast: '공포의 매질', by: PH, bm: { [PH]: C0 }, face: { [PH]: 0 }, mv: Object.assign({}, SPREAD, { T1: [[-26, 20], [-40, -10], SPREAD.T1], D2: [[-30, 44], SPREAD.D2] }), tg: { T1: null, D1: null, D2: null } },
+              { s: '보스 옆으로', face: { [PH]: 0 }, mv: Object.assign({}, SIDE1, { T1: [[0, -44], SIDE1.T1], D2: [[-20, 50], [30, 48], SIDE1.D2] }), mk: RN, mkc: CUT },
               { s: '앞쪽 원', face: { [PH]: 0 }, mk: [] },
               { s: '뒤쪽 부채꼴', cast: '아홉 갈래 채찍', by: PH, face: { [PH]: 0 } },
               { s: '함께 돌기', face: { [PH]: 90 }, mv: SIDE2_P, mk: RN, mkc: CUT },

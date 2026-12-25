@@ -33,7 +33,7 @@
   const RED = '#d24545', CUT = '#3d7ad0', LAVA = '#e0662a', WIND = '#7ab0d0', FIRE = '#e05a2a', WATER = '#3a8ae0', GOLD = '#d0a040', PUR = '#8a4ab0';
   const FLASH = { c: '#f66', a: 0.2 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 오오타케마루: 100톤즈 휘두르기 = 큰 원(예시 반지름 36)
   const SWR = 36;
@@ -53,16 +53,16 @@
   const BEHIND = { T1: [-10, 14], D1: [10, 14], H1: [-18, 30], D2: [18, 30] };
   const SIDES = { T1: [-32, -14], D1: [32, -4], H1: [-36, 14], D2: [36, 14] };
   // 바람의 속삭임: 쫄 4마리 · 회오리 2개 · 구름 2개(예시) · 파티는 남쪽 가장자리
-  const TKX = [[-40, -36], [40, -36], [-50, 8], [50, 8]];
-  const TWX = [[-44, -10], [44, -10]], TWX2 = [[-46, -14], [46, -6]];
-  const CLX = [[-50, 34], [24, -42]];
-  const EDGE = { T1: [-12, 42], D1: [6, 46], H1: [-4, 56], D2: [14, 52] };
-  const PULL = [-12, 18];
-  const GRAB = { T1: [-14, 36], D1: [6, 46], H1: [-4, 56], D2: [14, 52] };
-  const REJOIN = { T1: [-12, 44], D1: [8, 50], H1: [-4, 58], D2: [18, 54] };
-  const DASH0 = [34, -10], DASH = [-34, -10];
-  const GALE = [40, -42];
-  const FLEE = { T1: [-36, 34], D1: [-22, 46], H1: [-44, 20], D2: [-10, 54] };
+  const TKX = [[-34, -44], [44, -34], [-58, 12], [58, 14]];
+  const TWX = [[-52, -10], [52, -10]], TWX2 = [[-54, -16], [54, -4]];
+  const CLX = [[-50, 38], [20, -46]];
+  const EDGE = { T1: [-14, 46], D1: [6, 48], H1: [-6, 60], D2: [16, 58] };
+  const PULL = [-14, 22];
+  const GRAB = { T1: [-14, 46], D1: [8, 40], H1: [-6, 60], D2: [16, 56] };
+  const REJOIN = { T1: [-14, 52], D1: [8, 52], H1: [-4, 64], D2: [20, 60] };
+  const DASH0 = [32, -10], DASH = [-32, -10];
+  const GALE = [38, -40];
+  const FLEE = { T1: [-34, 38], D1: [-20, 50], H1: [-30, 62], D2: [-8, 62] };
 
   // 현무: 가운데 + 둘레 육각형 발판 6개(예시)
   const HEXR = 22, HEXD = 48;
@@ -78,7 +78,7 @@
   // 명계의 검은 파도: 결계 3개(예시) · 빛나는 발판 = 북쪽 · 남쪽
   const CGX = [R1(P(30, 26)), R1(P(150, 26)), R1(P(270, 26))];
   const GLOWX = [R1(P(0, HEXD)), R1(P(180, HEXD))];
-  const OFF = { T1: [26, -40], D1: [28, 40], H1: [-44, 8], D2: [-42, -10] };
+  const OFF = { T1: [26, -40], D1: [[32, -46], [50, -10], [28, 36]], H1: [[-26, 40], [-46, 10]], D2: [[-2, 74], [-34, 52], [-58, 16], [-42, -14]] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표 · 외침', LogMessage: '화면 알림', PlaceName: '지명', Quest: '퀘스트 이름', Status: '상태 이름' };
   const SRC = [['공개 위키 · 던전 문서', "https://ffxiv.consolegameswiki.com/wiki/Hells'_Lid"],
@@ -239,7 +239,7 @@
             seqMap: [1, 2, 3],
             kp: ['방향 바뀜 = 옆으로'] },
 
-          { h: '바람의 속삭임 = 선풍 정령 4마리 + 움직이는 회오리 · 구름 → 구름 피해 가장자리에 모이기 · 탱커가 정령을 모아 광역 처치', cast: '바람의 속삭임',
+          { h: '바람의 속삭임 = 선풍 정령 4마리 + 움직이는 회오리 · 구름 → 구름을 피해 가장자리에 모이기 · 탱커가 정령을 모아 광역 처치', cast: '바람의 속삭임',
             cap: '바람의 속삭임 = 선풍 정령 4마리를 부르고 움직이는 회오리와 구름을 곳곳에 놓음 · 구름에 닿으면 터지며 밀려남 → 파티는 구름을 피해 가장자리 근처에 모이고, 탱커가 선풍 정령을 한곳에 모아 광역 공격으로 처치',
             d: [BOSS(KM),
               ...TKX.map((xy, i) => B(NM(TK, i), xy, BC[TK], Object.assign({ r: 9, sq: 1, gq: 4 }, i ? { nl: 1 } : {}))),
@@ -247,7 +247,7 @@
               ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], Object.assign({ r: 7, sq: 1 }, i ? { nl: 1 } : {})))],
             start: SIDES,
             steps: [
-              `[바람의 속삭임] ${TK} 4마리를 부름: 움직이는 ${TW}와 ${CL}(예: 각각 둘)를 곳곳에 놓습니다.`,
+              `[바람의 속삭임] ${TK} 4마리를 부름: 움직이는 ${TW}와 ${CL}(예: 각각 둘)을 곳곳에 놓습니다.`,
               `[${CL}] 닿으면 터짐: 모두 ${CL}에 닿지 않게 돌아서 가장자리(예: 남쪽) 근처에 모입니다.`,
               `[${TK}] T1이 4마리를 한곳에 모음: 정령이 모두 T1 앞으로 따라옵니다.`,
               `[${TK}] 광역 공격으로 처치: D1 · D2 · T1이 모인 정령을 한꺼번에 공격합니다.`
@@ -255,7 +255,7 @@
             seq: [
               { s: '정령 · 회오리 · 구름', cast: '바람의 속삭임', by: KM, mk: [TK, NM(TK, 1), NM(TK, 2), NM(TK, 3)], mkc: WIND },
               { s: '가장자리에 모이기', mv: { T1: [[-30, 30], EDGE.T1], D1: [[30, 30], EDGE.D1], H1: [[-28, 40], EDGE.H1], D2: [[40, 32], EDGE.D2] }, bm: { [TW]: TWX2[0], [NM(TW, 1)]: TWX2[1] }, mk: [CL, NM(CL, 1)], mkc: CUT },
-              { s: '정령 모으기', mv: GRAB, bm: Object.fromEntries(TKX.map((xy, i) => [NM(TK, i), [PULL[0] + (i % 2 ? 5 : -5), PULL[1] + (i < 2 ? -5 : 5)]]).concat([[TW, TWX[0]], [NM(TW, 1), TWX[1]]])), tg: { T1: TK }, mk: ['T1'], mkc: CUT },
+              { s: '정령 모으기', mv: GRAB, bm: Object.fromEntries(TKX.map((xy, i) => [NM(TK, i), [PULL[0] + (i % 2 ? 8 : -8), PULL[1] + (i < 2 ? -8 : 8)]]).concat([[TW, TWX[0]], [NM(TW, 1), TWX[1]]])), tg: { T1: TK }, mk: ['T1'], mkc: CUT },
               { s: '광역 처치', tg: { T1: TK, D1: NM(TK, 1), D2: NM(TK, 2) }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4],
@@ -268,7 +268,7 @@
               ...TWX.map((xy, i) => B(NM(TW, i), xy, BC[TW], Object.assign({ r: 8, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}))),
               ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], Object.assign({ r: 7, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}))),
               BD(TWX[0], TWX[1], 30, 1, 'warn', 2, { c: FIRE }), BD(TWX[0], TWX[1], 30, 3, 'bad', 3, { c: FIRE }),
-              ZC(GALE, 60, 4, 'warn', 4, { falloff: 0.2 }), ZC(GALE, 60, 5, 'bad', 5, { c: RED, falloff: 0.2 }),
+              ZC(GALE, 44, 4, 'warn', 4, { falloff: 0.2 }), ZC(GALE, 44, 5, 'bad', 5, { c: RED, falloff: 0.2 }),
               CN(BXY, 0, 180, 60, 7, 'warn', 7), CN(BXY, 0, 180, 60, 8, 'bad', 8, { c: RED })],
             start: GRAB,
             steps: [
@@ -287,7 +287,7 @@
               { s: '돌진', bm: { [KM]: DASH }, mk: [] },
               { s: '멀리', cast: '낫바람', by: KM, mv: FLEE, mk: RN, mkc: CUT },
               { s: '낫바람 터짐', mk: [] },
-              { s: '가운데로', bm: { [KM]: BXY }, mv: HOME, face: { [KM]: 'T1' }, tg: { T1: KM, D1: KM, D2: KM } },
+              { s: '가운데로', bm: { [KM]: BXY }, mv: Object.assign({}, HOME, { T1: [[-54, 6], [-50, -30], [-24, -38], HOME.T1] }), face: { [KM]: 'T1' }, tg: { T1: KM, D1: KM, D2: KM } },
               { s: '뒤쪽으로', cast: '족제비 칼날', by: KM, face: { [KM]: 0 }, mv: { T1: [[-22, -12], BEHIND.T1], D1: BEHIND.D1, H1: BEHIND.H1, D2: BEHIND.D2 }, mk: RN, mkc: CUT },
               { s: '반원 터짐', face: { [KM]: 0 }, mk: [] }
             ],
@@ -311,7 +311,7 @@
               '[뱀 지팡이] T1에게 강한 공격: H1은 T1의 HP를 회복합니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: GHOME, tg: { T1: GB, D1: GB, D2: GB } },
+              { s: '기본 자리', walkIn: 'avoid', mv: GHOME, tg: { T1: GB, D1: GB, D2: GB } },
               { s: '대사', mk: ['T1'], mkc: CUT },
               { s: '탱커 강공격', cast: '뱀 지팡이', by: GB, mk: ['T1', 'H1'], mkc: { T1: RED, H1: CUT }, beam: { from: 'H1', to: 'T1', c: '#5ad07a', w: 2 } }
             ],
@@ -358,15 +358,15 @@
           { h: '어지러운 파도 = 보스가 뛰었다 내려앉음 → 발판에 화살표와 파란 구슬 · 구슬이 터지면 화살표 따라 물 → 물이 지나가지 않는 발판으로', cast: '어지러운 파도',
             cap: '보스가 뛰어올랐다 내려앉으면 육각형 발판에 화살표와 파란 구슬이 나타남 · 구슬이 터지면 물이 화살표를 따라 흐름 · 맞으면 피해와 받는 피해량 증가 → 물이 지나가지 않는 발판 위에 서기',
             d: [...HEXS, B(GB, C0, BC[GB], { r: 14 }),
-              ...ORBX.map((xy, i) => B(NM(ORB, i), xy, BC[ORB], Object.assign({ r: 6, sq: 2, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))),
+              ...ORBX.map((xy, i) => B(NM(ORB, i), xy, BC[ORB], Object.assign({ r: 10, sq: 2, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))),
               { t: '화살표 ↑', xy: [ORBX[0][0], ORBX[0][1] - 16], sq: 2, gq: 4 }, { t: '화살표 ↓', xy: [ORBX[1][0], ORBX[1][1] + 16], sq: 2, gq: 4 },
               ...FLOWA.map(([a, b]) => BD(a, b, 30, 2, 'warn', 3, { c: WATER })), ...FLOWA.map(([a, b]) => BD(a, b, 30, 4, 'bad', 4, { c: WATER }))],
             start: { T1: DIAG.T1, D1: DIAG.D1, H1: DIAG.H1, D2: WASTE },
             steps: [
               '[어지러운 파도] 보스가 뛰어올랐다 내려앉음: 곧 발판 위에 표시가 나타납니다.',
-              `[어지러운 파도] 육각형 발판에 화살표와 ${ORB}(예: 둘)가 나타남: 화살표 방향이 물이 흐를 길입니다.`,
+              `[어지러운 파도] 육각형 발판에 화살표와 ${ORB}(예: 둘)이 나타남: 화살표 방향이 물이 흐를 길입니다.`,
               '[어지러운 파도 대비] 물이 지나가지 않는 발판(예: 북쪽 · 남쪽)으로: T1 · D1은 북쪽, H1 · D2는 남쪽 발판에 섭니다.',
-              `[어지러운 파도] ${ORB}가 터지며 물이 화살표를 따라 흐름: 물길 밖 발판에 있으면 맞지 않습니다. 맞으면 피해와 「받는 피해량 증가」를 받습니다.`
+              `[어지러운 파도] ${ORB}이 터지며 물이 화살표를 따라 흐름: 물길 밖 발판에 있으면 맞지 않습니다. 맞으면 피해와 「받는 피해량 증가」를 받습니다.`
             ],
             seq: [
               { s: '뛰었다 내려앉음', cast: '어지러운 파도', by: GB, bm: { [GB]: { to: [0, 1], leap: 1 } }, mk: [GB], mkc: WATER },
