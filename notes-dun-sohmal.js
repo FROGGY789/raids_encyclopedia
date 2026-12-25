@@ -38,13 +38,13 @@
   // 마이스: 빨간 산의 피 2 · 파란 산의 진물 2(자리는 예시)
   const BLX = [[-48, -26], [48, 32]], RHX = [[48, -26], [-48, 32]];
   const MCONE = dirTo(BXY, HOME.D2);
-  const MDODGE = { H1: [-38, 16], D2: [44, 10] };
+  const MDODGE = { D1: [26, -14], H1: [-38, 16], D2: [46, 2] };
   const MY1 = BLX[0], MY2 = RHX[0];
   const STK = { T1: [8, 28], D1: [20, 28], H1: [10, 40], D2: [16, 36] };
   const MEND = { T1: [30, -4], D1: [20, 28], H1: [-22, 72], D2: [16, 36] };
   const CYX = [-6, 12];
   const MKILL = { T1: [-6, -6], D1: [10, 18], H1: [-22, 40], D2: [8, 36] };
-  const MBACK = { T1: [30, -4], D1: [30, -6], H1: [-6, 34], D2: [14, 30] };
+  const MBACK = { T1: [30, -4], D1: [22, -34], H1: [-6, 34], D2: [14, 30] };
   // 티오만: 혼돈 폭풍 중심(예시) · 4줄 8방향
   const CB = [30, 24], RAYS = [0, 45, 90, 135];
   const RAYB = RAYS.map(a => [add(CB, P(a, 100)), add(CB, P(a + 180, 100))]);
@@ -56,8 +56,8 @@
   const LWX = [-30, -16], RWX = [30, -16];
   const WL = { T1: [-44, -30], D1: [-30, 4], H1: [-20, 38], D2: [-12, 30] };
   const HF = [-50, 52], HFX = [HF, add(HF, [10, 8]), add(HF, [-8, 10]), add(HF, [2, -10])];
-  const WR = { T1: [44, -30], D1: [30, 4], H1: [-12, 26], D2: [14, 30] };
-  const WEND = { T1: [0, -34], D1: [16, 8], H1: [-12, 26], D2: [14, 30] };
+  const WR = { T1: [44, -30], D1: [30, 4], H1: [-28, 28], D2: [14, 30] };
+  const WEND = { T1: [0, -34], D1: [16, 8], H1: [-28, 28], D2: [14, 30] };
   const EDGE3 = { H1: [-44, 72], D1: [44, 72], D2: [0, 84] };
   const IN3 = { H1: [-16, 20], D1: [18, 10], D2: [2, 30] };
 
@@ -94,7 +94,7 @@
               homeScene(RK),
               { s: '각자 밖으로', cast: '산성비', by: RK, mv: OUT, mvAfter: true },
               { s: '원 터짐', mk: RN, mkc: CUT },
-              { s: '방 전체', cast: '방출', by: RK, mk: ['H1'], mkc: GRN, mv: HOME }
+              { s: '방 전체', cast: '방출', by: RK, mk: ['H1'], mkc: GRN, mv: HOME, tint: { c: ACID, a: 0.16 } }
             ],
             seqMap: [1, 2, 3, 4],
             kp: ['산성비 = 각자 밖으로', '방출 = 맞은 뒤 회복'] },
@@ -105,7 +105,7 @@
               ZC(BXY, DEV, 4, 'warn', 4), ZC(BXY, DEV, 5, 'bad', 5, { c: ACID })],
             start: HOME,
             steps: [
-              `[달콤한 향기] ${HN}를 불러냄(예: 2마리): 피해는 주지 않고 보스 쪽으로 천천히 이동합니다. D1 · D2가 바로 공격합니다.`,
+              `[달콤한 향기] ${HN}을 불러냄(예: 2마리): 피해는 주지 않고 보스 쪽으로 천천히 이동합니다. D1 · D2가 바로 공격합니다.`,
               `[${HN}] 처치: 보스에게 닿기 전에 처치합니다.`,
               '[향기의 덫 전조] 한 명(예: H1)에게 표식: 잠시 뒤 향기의 덫이 이어집니다.',
               '[향기의 덫] H1을 보스 쪽으로 끌어당겨 2초간 기절: 끌려가지 않은 T1 · D1 · D2는 보스 주변 원 밖으로 나갑니다.',
@@ -134,7 +134,7 @@
             start: ENTRY, walkIn: false,
             steps: [
               homeLine(MY),
-              '[날카로운 비늘 전조] 무작위 파티원(예: D2) 방향으로 큰 부채꼴: D2와 그 방향에 있는 H1은 예고 범위 밖으로 피합니다.',
+              '[날카로운 비늘 전조] 무작위 파티원(예: D2) 방향으로 큰 부채꼴: D2와 그 방향에 있는 D1 · H1은 예고 범위 밖으로 피합니다.',
               '[날카로운 비늘] 부채꼴 터짐: 밖으로 나왔다면 맞지 않습니다.'
             ],
             seq: [
@@ -151,7 +151,7 @@
               ...BLX.map((xy, i) => B(NM(BL, i), xy, BC[BL], { r: 7, sq: 1, plain: 1 })), ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], { r: 7, sq: 1, plain: 1 })),
               ZC(STK.D2, 12, 3, 'bad', 3, { c: RED, on: 'D2', dl: 0.5 }),
               ZC(STK.H1, 14, 4, 'warn', 4, { c: PUR, on: 'H1' }), ZC(MEND.H1, 14, 5, 'bad', 5, { c: PUR, on: 'H1', dl: 0.5 })],
-            start: { T1: HOME.T1, D1: HOME.D1, H1: MDODGE.H1, D2: MDODGE.D2 },
+            start: { T1: HOME.T1, D1: MDODGE.D1, H1: MDODGE.H1, D2: MDODGE.D2 },
             steps: [
               `[태고의 포효] 파티 전체에 작은 피해 · 빨간 ${BL} 2마리와 파란 ${RH} 2마리가 나옴: H1이 회복하고 광분 질주에 대비합니다.`,
               `[광분 질주] 빨간 ${BL} 위로 뛰어든 경우: 한 명(예: D2)에게 빨간 쉐어 표식이 붙습니다.`,
@@ -160,7 +160,7 @@
               '[광분 질주] 보라색 원: H1은 다른 인원에게서 떨어집니다.'
             ],
             seq: [
-              { s: '덩어리 4개', cast: '태고의 포효', by: MY, mk: ['H1'], mkc: GRN, mv: { H1: HOME.H1, D2: HOME.D2 } },
+              { s: '덩어리 4개', cast: '태고의 포효', by: MY, mk: ['H1'], mkc: GRN, mv: { D1: HOME.D1, H1: HOME.H1, D2: HOME.D2 } },
               { s: '빨강 위로', cast: '광분 질주', by: MY, bm: { [MY]: { to: add(MY1, [6, 4]), leap: 1 } }, mk: ['D2'], mkc: RED, mv: { T1: [-26, 0] }, tg: { T1: MY, D1: MY, D2: MY } },
               { s: '쉐어 · 모이기', mk: ['D2'], mkc: RED, mv: STK },
               { s: '파랑 위로', cast: '광분 질주', by: MY, bm: { [MY]: { to: add(MY2, [-6, 4]), leap: 1 } }, mk: ['H1'], mkc: PUR, mv: { T1: MEND.T1 } },
@@ -209,14 +209,14 @@
             seq: [
               homeScene(TM),
               { s: '전방 부채꼴', cast: '심연의 파괴자', by: TM, mk: ['T1'], mkc: RED },
-              { s: '전체 공격', cast: '어둠의 별', by: TM, mk: ['H1'], mkc: GRN }
+              { s: '전체 공격', cast: '어둠의 별', by: TM, mk: ['H1'], mkc: GRN, tint: { c: STAR, a: 0.18 } }
             ],
             seqMap: [1, 2, 3],
             kp: ['심연의 파괴자 = 정면을 파티 반대쪽으로', '어둠의 별 = 체력 관리'] },
 
           { h: '혼돈 폭풍 = 무작위 지점 중심 여러 방향 직선 → 예고 밖으로', cast: '혼돈 폭풍',
             cap: '방 안 무작위 지점을 중심으로 여러 방향의 직선 장판 → 직선 예고 범위 밖으로',
-            d: [BOSS(TM), ...RAYB.map(([a, b]) => BD(a, b, 10, 1, 'warn', 1)), ...RAYB.map(([a, b]) => BD(a, b, 10, 2, 'bad', 2, { c: STAR }))],
+            d: [BOSS(TM), ...RAYB.map(([a, b]) => BD(a, b, 10, 1, 'warn', 1, { clip: 1 })), ...RAYB.map(([a, b]) => BD(a, b, 10, 2, 'bad', 2, { c: STAR, clip: 1 }))],
             start: HOME,
             steps: [
               '[혼돈 폭풍 전조] 무작위 지점(예: 남동쪽)을 중심으로 여러 방향의 직선: 줄 위에 선 D1 · D2는 예고 범위 밖으로 피합니다.',

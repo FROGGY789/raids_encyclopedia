@@ -111,7 +111,7 @@
         cards: [
           { h: '기본 자리 · 전직 선장의 경호원 = 꽤 약함 → 나오는 즉시 처치', cast: '',
             cap: '전직 선장의 경호원이 나타남 · 꽤 약함 → 나타나는 즉시 처치',
-            d: [BOSS(MD), ...GDX.map((xy, i) => B(NM(GD, i), xy, BC[GD], { r: 8, sq: 2, gq: 3, out: 'fade' }))],
+            d: [BOSS(MD), ...GDX.map((xy, i) => B(NM(GD, i), xy, BC[GD], { r: 8, sq: 2, gq: 3 }))],
             start: HOME,
             steps: [
               homeLine(MD),
@@ -158,7 +158,7 @@
             ],
             seq: [
               { s: '도망', bm: { [MD]: [0, -90] }, hide: { on: [MD], t: 0.6 }, mk: [] },
-              { s: '쫄 무리', mk: [AD], mkc: RED, mv: MID, bm: { [AD]: [-10, 0], [NM(AD, 1)]: [10, 0], [NM(AD, 2)]: [-6, 14], [NM(AD, 3)]: [8, 14] } },
+              { s: '쫄 무리', mk: [AD], mkc: RED, mv: MID, bm: { [AD]: [-15, -4], [NM(AD, 1)]: [15, -4], [NM(AD, 2)]: [-10, 15], [NM(AD, 3)]: [11, 15] } },
               { s: '광역 공격', mk: [], tg: { T1: AD, D1: AD, D2: NM(AD, 1) } },
               { s: '리미트 브레이크', mk: ['D2'], mkc: LB, tint: { c: LB, a: 0.16 } }
             ],
@@ -173,13 +173,13 @@
           { h: '공격 우선순위 = 크라켄 + 촉수뿐 → 크라켄 · 다리가 있으면 → 다리 먼저 · 촉수 = 무시 · 크라켄 + 다리 6개 = 생존 집중', cast: '',
             cap: '크라켄과 촉수만 있으면 크라켄을 공격 · 크라켄의 다리도 있으면 다리를 먼저 처치 · 크라켄의 촉수는 무시 · 크라켄과 다리 6개가 함께 있을 때는 생존에 집중',
             d: [B(KR, KXY, BC[KR], { r: 16 }), ...TEX.map((xy, i) => B(NM(TE, i), xy, BC[TE], { r: 7 })),
-              ...ARX2.map((xy, i) => B(NM(AR, i), xy, BC[AR], { r: 8, sq: 2, gq: 3, out: 'fade' })),
+              ...ARX2.map((xy, i) => B(NM(AR, i), xy, BC[AR], { r: 8, sq: 2, gq: 3 })),
               ...ARX6.map((xy, i) => B(NM(AR, i + 2), xy, BC[AR], { r: 8, sq: 4 }))],
             start: HOME,
             steps: [
               `[${KR}] 크라켄과 크라켄의 촉수만 있을 때: 크라켄을 공격하고 촉수는 무시합니다.`,
               `[${AR}] 나타남: 크라켄의 다리를 먼저 처치하고, 촉수는 계속 무시합니다.`,
-              `[${AR}] 처치: 다시 ${KR}를 공격합니다.`,
+              `[${AR}] 처치: 다시 ${KR}을 공격합니다.`,
               `[${AR}] 크라켄과 다리 6개가 함께 있을 때: 무리하지 않고 생존에 집중합니다.`
             ],
             seq: [
@@ -211,7 +211,7 @@
           { h: '다른 방법 = 보스 근처 구석의 다리 하나 처치 → 원거리 딜러는 다른 다리가 닿지 않는 구멍 근처에서 크라켄 머리 공격', cast: '',
             cap: '다른 공략법 · 보스 근처 구석의 크라켄의 다리 하나를 처치 → 원거리 딜러는 다른 다리가 닿지 않는 구멍 근처로 가서 크라켄 머리를 공격',
             d: [B(KR, KXY, BC[KR], { r: 16 }), ...TEX.map((xy, i) => B(NM(TE, i), xy, BC[TE], { r: 7 })),
-              ...ARX6.map((xy, i) => B(NM(AR, i + 2), xy, BC[AR], Object.assign({ r: 8 }, i === 0 ? { gq: 1, out: 'fade' } : {}))),
+              ...ARX6.map((xy, i) => B(NM(AR, i + 2), xy, BC[AR], Object.assign({ r: 8 }, i === 0 ? { gq: 1 } : {}))),
               ZC(HOLE, 12, 0, 'shade', 0, { c: '#2a2a3a' }), { t: '구멍', xy: [HOLE[0] + 20, HOLE[1]] }],
             start: { T1: [0, -16], D1: [16, 0], H1: [-12, 18], D2: [10, 22] },
             steps: [

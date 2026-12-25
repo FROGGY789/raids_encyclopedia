@@ -78,8 +78,8 @@
               homeScene(GO),
               { s: '탱커 강공격', cast: '할퀴기', by: GO, mk: ['T1'], mkc: RED },
               { s: '정면 피하기', cast: '화염 숨결', by: GO, mk: [], mv: { D1: [22, 14] } },
-              { s: '보스 뒤쪽으로', cast: '징벌', by: GO, mv: { T1: [[-26, -16], [-8, 16]], D1: [10, 14], H1: [-14, 36], D2: [14, 36] } },
-              { s: '부채꼴 터짐', mk: RN, mkc: CUT }
+              { s: '보스 뒤쪽으로', cast: '징벌', by: GO, face: { [GO]: 0 }, mk: [], mv: { T1: [[-26, -16], [-8, 16]], D1: [10, 14], H1: [-14, 36], D2: [14, 36] } },
+              { s: '부채꼴 터짐', face: { [GO]: 0 }, mk: RN, mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5],
             kp: ['징벌 = 보스 뒤쪽으로', '화염 숨결 = 정면 피하기'] },
@@ -97,9 +97,9 @@
             ],
             seq: [
               { s: '보스는 구석', bm: { [GO]: GXY }, mv: GHOME, tg: { T1: GO, D1: GO, D2: GO } },
-              { s: '쫄 · 힐러 공격', mk: [AD, NM(AD, 1)], mkc: RED, mv: { D1: [-36, 74], D2: [50, 82] }, tg: { D1: AD, D2: NM(AD, 1) }, bm: { [AD]: [-20, 66], [NM(AD, 1)]: [22, 66] } },
-              { s: '비켜서 공격', mk: [], mv: { D1: [-34, 80], D2: [52, 84] } },
-              { s: '단말마', cast: '단말마', by: AD, mk: [GO], mkc: CUT }
+              { s: '쫄 · 힐러 공격', mk: [AD, NM(AD, 1)], mkc: RED, mv: { D1: [-36, 74], D2: [46, 74] }, tg: { D1: AD, D2: NM(AD, 1) }, bm: { [AD]: [-20, 66], [NM(AD, 1)]: [22, 66] } },
+              { s: '비켜서 공격', face: { [AD]: 0 }, mk: [], mv: { D1: [-34, 80], D2: [48, 76] } },
+              { s: '단말마', cast: '단말마', by: AD, face: { [AD]: 0 }, mk: [GO], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4],
             sw: { 1: '쫄은 힐러를 노리고 힐러 근처에서 죽으므로, 보스를 구석에 두고 힐러를 멀리 세우면 단말마가 보스에게 닿지 않습니다.' },
@@ -140,9 +140,9 @@
               '[뇌격탄] 이번 차례(예: D1)가 쏨: 보스가 기절해 시전이 끊깁니다. 다음 세게 짓밟기는 다른 담당이 맡습니다.'
             ],
             seq: [
-              { s: '방어 태세', cast: '초경화', by: CF, mk: [CF], mkc: RED },
+              { s: '방어 태세', cast: '초경화', by: CF, recolor: { [CF]: { c: SHELL } }, mk: [CF], mkc: RED },
               { s: '쏘지 않기', mk: [CF], mkc: SHELL, beam: { from: CF, to: CA, c: SHELL } },
-              { s: '다시 포격', mk: [], beam: RN.map(r => ({ from: r, to: CF, c: GUN })) },
+              { s: '다시 포격', recolor: { [CF]: { c: BC[CF] } }, mk: [], beam: RN.map(r => ({ from: r, to: CF, c: GUN })) },
               { s: '기절 담당', cast: '세게 짓밟기', by: CF, mk: ['D1', 'D2'], mkc: STUN },
               { s: 'D1 뇌격탄', mk: ['D1'], mkc: STUN, beam: { from: 'D1', to: CF, c: STUN } }
             ],
@@ -153,7 +153,7 @@
           { h: '회전 돌진 = 몸에 불을 붙이고 대포 쪽으로 → 걸어서 피하기 · 쫄 = 서로 상대 쪽을 쏴서 정리 · 아군 NPC가 모두 쓰러지면 전멸', cast: '',
             cap: '보스가 몸에 불을 붙이고 회전하며 대포 쪽으로 돌진 → 대포 조작을 멈추고 걸어서 피하기 · 쫄이 나타남 · 대포는 너무 가까운 대상은 맞히지 못함 → 서로 상대 쪽을 쏴서 정리 · 아군 NPC가 모두 쓰러지면 막을 수 없는 세게 짓밟기로 파티 즉시 전멸 → NPC가 죽지 않게',
             d: [B(CF, CFXY, BC[CF], { r: 16 }), ...NPCS, ...CANS, BD(CFXY, CAX.H1, 30, 1, 'warn', 1, { c: FIRE }), BD(CFXY, CAX.H1, 30, 2, 'bad', 2, { c: FIRE }),
-              B(AD, add(CAX.H1, [18, -4]), BC[AD], { r: 8, sq: 3, gq: 4, out: 'fade' }), ZC(add(CAX.H1, [18, -4]), 14, 4, 'buf', 4, { c: GUN })],
+              B(AD, add(CAX.H1, [18, -4]), BC[AD], { r: 8, sq: 3, gq: 4 }), ZC(add(CAX.H1, [18, -4]), 14, 4, 'buf', 4, { c: GUN })],
             start: AT_CA,
             steps: [
               '[회전 돌진 전조] 보스가 몸에 불을 붙이고 회전하며 대포 쪽(예: H1의 대포)으로 돌진: H1은 대포 조작을 멈추고 걸어서 피합니다.',
@@ -194,12 +194,12 @@
             ],
             seq: [
               { s: '보스 옆쪽', face: { [GV]: 180 }, mv: SIDE, tg: { T1: GV, D1: GV, D2: GV } },
-              { s: '정면에서 비키기', mk: [GV], mkc: RED },
-              { s: '돌진', mk: [], bm: { [GV]: GV2 }, mv: SIDE2 },
-              { s: '꼬리 듦', mk: [GV], mkc: RED },
-              { s: '꼬리 공격', mk: RN, mkc: CUT },
-              { s: '일어섬', mk: [GV], mkc: RED },
-              { s: '전방 베기', mk: RN, mkc: CUT }
+              { s: '정면에서 비키기', face: { [GV]: 180 }, mk: [GV], mkc: RED },
+              { s: '돌진', face: { [GV]: 180 }, mk: [], bm: { [GV]: GV2 }, mv: SIDE2 },
+              { s: '꼬리 듦', face: { [GV]: 180 }, mk: [GV], mkc: RED },
+              { s: '꼬리 공격', face: { [GV]: 180 }, mk: RN, mkc: CUT },
+              { s: '일어섬', face: { [GV]: 180 }, mk: [GV], mkc: RED },
+              { s: '전방 베기', face: { [GV]: 180 }, mk: RN, mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             fx: [['d', '허약', '기루베가노스의 모든 공격', '마법 회복 효과 감소', '맞지 않기']],
