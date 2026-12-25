@@ -28,20 +28,20 @@
   const RED = '#d24545', CUT = '#3d7ad0', GOLD = '#d0a040', LAVA = '#e0622a', WATER = '#3a7ab0', PINK = '#d05a9a';
   const FLASH = { c: '#ffffff', a: 0.25 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 아미키리: 카미키리 1마리(예시) · 점액 방울 대상 H1(예시) · 다리 위치(예시)
   const KKX = [-40, 6];
   const AMG = [-14, 12];
-  const LEGX = [8, 26];
-  const GLOB = { T1: [-14, -12], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
-  const ATLEG = { T1: [-14, -12], D1: [24, 34], H1: [-14, 34], D2: [12, 42] };
+  const LEGX = [5, 22];
+  const GLOB = { T1: [-18, -16], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
+  const ATLEG = { T1: [-18, -16], D1: [24, 34], H1: [-14, 34], D2: [12, 42] };
 
   // 홍옥 공주: 방 바깥쪽 상자 4개 · 사람마다 하나씩(예시)
   const BOXA = { T1: 315, D1: 45, D2: 135, H1: 225 };
   const BOXX = [P(315, 60), P(45, 60), P(135, 60), P(225, 60)];
   const ATBOX = Object.fromEntries(RN.map(r => [r, P(BOXA[r], 50)]));
-  const RHOME = { T1: [0, -24], D1: [22, 6], H1: [-20, 30], D2: [16, 30] };
+  const RHOME = { T1: [0, -28], D1: [22, 6], H1: [-20, 30], D2: [16, 30] };
   const VOLC = [48, -4];
   const RUN = { D1: [[34, 8], [38, -8], [26, -14]], H1: [[-34, 20], [-40, 0], [-30, -14]] };
 
@@ -125,7 +125,7 @@
         cards: [
           { h: '준비 · 기본 자리 · 회오리차기 = 예고 있는 탱커 강공격 · 상자 4개 = 각자 자기 상자 정하기', cast: '회오리차기',
             cap: '회오리차기 = 주 대상에게 예고 표시가 있는 강공격 → 방어 기술 · 방 바깥쪽 상자 4개는 유혹 때 쓰므로 각자 자기 상자를 정해 두기',
-            d: [BOSS(RP), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 7, sq: 3, nl: i ? 1 : 0 }))],
+            d: [BOSS(RP), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 9, sq: 3, md: '화물 상자', paint: 1, nl: i ? 1 : 0 }))],
             start: ENTRY,
             steps: [
               homeLine(RP),
@@ -143,7 +143,7 @@
 
           { h: '유혹 = 방 가운데에서 시전 · 맞으면 보스 쪽으로 걸어감 → 시전 중에 내 상자에 닿아 「노화」 · 이어서 태풍차기 = 보스 주변 큰 원', cast: '유혹',
             cap: '보스가 방 가운데로 가서 유혹 시전 · 맞으면 「유혹」 상태가 되어 보스 쪽으로 천천히 걸어감 → 시전 중에 정해 둔 상자에 닿아 「노화」 상태가 되면 피함 · 유혹 직후 태풍차기(보스 주변 큰 원형 범위) · 유혹에 걸린 사람은 끌려가 맞음 → 원 밖 상자 자리에 머물기',
-            d: [BOSS(RP), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 7, nl: i ? 1 : 0 })),
+            d: [BOSS(RP), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 9, md: '화물 상자', paint: 1, nl: i ? 1 : 0 })),
               ZC(C0, 34, 4, 'warn', 4), ZC(C0, 34, 5, 'bad', 5, { c: PINK })],
             start: HOME,
             steps: [
@@ -167,7 +167,7 @@
 
           { h: '해저 화산 = 큰 원형 범위 + 2명에게 따라다니는 장판 → 계속 빠져나가기 · 상자에 닿지 않게', cast: '해저 화산',
             cap: '해저 화산 = 큰 원형 범위와 함께 두 명에게 따라다니는 장판 표식 · 대상자는 장판이 생길 때마다 계속 빠져나가기 · 이때 상자에 닿지 않게 주의',
-            d: [B(RP, C0, BC[RP], { r: 14 }), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 7, nl: i ? 1 : 0 })),
+            d: [B(RP, C0, BC[RP], { r: 14 }), ...BOXX.map((xy, i) => B(NM(BOX, i), xy, BC[BOX], { r: 9, md: '화물 상자', paint: 1, nl: i ? 1 : 0 })),
               ZC(VOLC, 18, 2, 'warn', 2), ZC(VOLC, 18, 3, 'bad', 3, { c: LAVA }),
               ZC(RHOME.D1, 9, 4, 'bad', 4, { c: LAVA, chase: 'D1', trail: true }), ZC(RHOME.H1, 9, 4, 'bad', 4, { c: LAVA, chase: 'H1', trail: true })],
             start: ATBOX,
@@ -218,8 +218,8 @@
 
           { h: '짙은 안개 = 전체 피해 · 방에 물 · 보스 숨음 → 재앙거품 3개 처치 · 출렁이는 물결 피하기 → 보스가 물결에서 나와 검은 파도', cast: '짙은 안개',
             cap: '짙은 안개 = 파티 전체 피해 · 방에 물이 차며 보스가 사라짐 · 재앙거품 3개가 나타나 처치될 때까지 「물독」을 겹쳐 걺 → 빠르게 처치 · 숨은 보스는 크게 출렁이는 물결로 보이며 방을 돌아다님 · 물결 위에 서면 피해 · 거품을 모두 처치하면 보스가 물결에서 나타나자마자 검은 파도 → 가까이 있는 사람에게 피해와 「받는 피해량 증가」 · 물결에서 떨어져 있기',
-            d: [BOSS(SY), ZC(C0, 92, 1, 'shade', 5, { c: WATER }),
-              ...CHX.map((xy, i) => B(NM(CH, i), xy, BC[CH], { r: 10, sq: 2, gq: 5, nl: i ? 1 : 0 })),
+            d: [BOSS(SY), ZC(C0, 99, 1, 'shade', 5, { c: WATER }),
+              ...CHX.map((xy, i) => B(NM(CH, i), xy, BC[CH], { r: 10, sq: 2, gq: 5, md: '물 구체', paint: { c: '#d8f2ff', k: 0.55 }, nl: i ? 1 : 0 })),
               ZC(RIPA, 14, 3, 'bad', 3, { c: WATER }), ZC(RIPB, 14, 4, 'bad', 5, { c: WATER }),
               ZC(RIPB, 22, 6, 'bad', 6, { c: '#1a2a5a' })],
             start: HOME,
@@ -251,7 +251,7 @@
               BD(NJX, ATCH.D2, 8, 1, 'warn', 4, { aim: 'D2' }), BD(NKX, ATCH.H1, 8, 2, 'warn', 6, { aim: 'H1' })],
             start: ATCH,
             steps: [
-              `[${NJ}] ${NJ} · ${NK} 2마리가 나타남: ${NJ}는 무작위 딜러(예: D2)를 겨냥한 직선 돌진(기습 깨물기)을 준비합니다.`,
+              `[${NJ}] ${NJ} · ${NK} 2마리가 나타남: ${NJ}은 무작위 딜러(예: D2)를 겨냥한 직선 돌진(기습 깨물기)을 준비합니다.`,
               `[${NK}] 힐러(H1)를 겨냥한 직선 돌진: ${NJ}보다 강하고 시전이 더 깁니다.`,
               `[${NJ}] 시전이 짧은 쪽부터 공격: T1 · D1이 붙고 D2는 멀리서 칩니다.`,
               `[${NJ}] 처치: 돌진하기 전에 쓰러뜨립니다.`,
@@ -260,9 +260,9 @@
               `[${SY}] 다시 공격: 모두 보스 곁으로 돌아갑니다.`
             ],
             seq: [
-              { s: '상어 2마리', cast: '기습 깨물기', by: NJ, mk: ['D2'], mkc: RED, mv: SHOME, tg: { T1: SY, D1: SY, D2: SY } },
+              { s: '상어 2마리', cast: '기습 깨물기', by: NJ, mk: ['D2'], mkc: RED, mv: Object.assign({}, SHOME, { T1: [[4, 0], [10, -26], SHOME.T1] }), tg: { T1: SY, D1: SY, D2: SY } },
               { s: '힐러 겨냥', cast: '기습 깨물기', by: NK, mk: ['H1'], mkc: RED },
-              { s: '나인 공격', mk: [], mv: ATNJ, tg: { T1: NJ, D1: NJ, D2: NJ } },
+              { s: '나인 공격', mk: [], mv: Object.assign({}, ATNJ, { D1: [[24, 16], [-10, -10], ATNJ.D1] }), tg: { T1: NJ, D1: NJ, D2: NJ } },
               { s: '나인 처치', mk: [NJ], mkc: GOLD },
               { s: '상궁 공격', mk: [], mv: ATNK, tg: { T1: NK, D1: NK, D2: NK } },
               { s: '상궁 처치', mk: [NK], mkc: GOLD },

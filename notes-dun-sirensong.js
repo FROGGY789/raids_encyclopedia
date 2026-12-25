@@ -28,15 +28,15 @@
   const RED = '#d24545', CUT = '#3d7ad0', WATER = '#3a9ad0', STACK = '#e0a040', DARK = '#5a3a7a', TEAR = '#7ab0e0';
   const FLASH = { c: '#f66', a: 0.16 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 루가트: 무형의 갈채 = 보스 앞 반원(예시) · 물탄환 모이기 자리 · 격렬한 진동 원 5개(예시)
   const BEHIND = { T1: [-10, 16], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
-  const GATH = { T1: [-10, 22], D1: [2, 28], H1: [-8, 32], D2: [4, 36] };
+  const GATH = { T1: [-12, 20], D1: [4, 26], H1: [-8, 32], D2: [2, 40] };
   const OSC = [BXY].concat([0, 90, 180, 270].map(a => add(BXY, P(a, 36))));
   const OSCR = [22, 16, 16, 16, 16];
   const OSAFE = { T1: [-42, 30], H1: [-48, 42], D1: [42, 30], D2: [48, 42] };
-  const GATH2 = { T1: [-4, 22], D1: [10, 24], H1: [-2, 30], D2: [6, 30] };
+  const GATH2 = { T1: [-5, 22], D1: [16, 21], H1: [-4, 36], D2: [6, 29] };
   // 간수장: 그림자 영역(예시) · 분신 4개(예시)
   const SHX = [-36, 20], SHR = 38;
   const GEND = { T1: HOME.T1, D1: HOME.D1, H1: [26, 40], D2: [40, 60] };
@@ -104,9 +104,9 @@
               { s: '끌어당김', cast: '소용돌이', by: LG, kb: [{ from: BXY, d: -14, arrow: true }], dur: 1.8 },
               { s: '원 밖으로', cast: '격렬한 진동', by: LG, mv: OSAFE },
               { s: '원 터짐', mk: RN, mkc: CUT },
-              { s: '가운데로', mk: [], mv: HOME, tg: { T1: LG, D1: LG, D2: LG } },
+              { s: '가운데로', mk: [], mv: Object.assign({}, HOME, { T1: [[-34, -14], HOME.T1] }), tg: { T1: LG, D1: LG, D2: LG } },
               { s: '밀려남', cast: '높은 밀물', by: LG, kb: [{ from: BXY, d: 40, arrow: true }], dur: 1.8 },
-              { s: 'D2에게 모이기', cast: '물탄환', by: LG, mk: ['D2'], mkc: STACK, mv: GATH2 },
+              { s: 'D2에게 모이기', cast: '물탄환', by: LG, mk: ['D2'], mkc: STACK, mv: Object.assign({}, GATH2, { T1: [[-28, -14], GATH2.T1] }) },
               { s: '나눠 맞기', mk: RN, mkc: STACK }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
