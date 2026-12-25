@@ -17,7 +17,7 @@ def fetch(name, u):
         with open(fn, 'wb') as f: f.write(b)
     return fn
 MAPS = {'shroud': 'f1f3/00', 'grid': 'f1t1/00', 'ruby': 'e3f1/00', 'mor': 'l1f1/01', 'ilm': 'n4f4/00', 'cry': 'n4t1/00'}
-ICONS = [*range(27901, 27926), 27961, 27962, *range(27966, 27976), 20601, 20626, 20646, 20650, 25975, 26535, 30544, 30550, 25988, 25989, 25990, 25992, 26039, 53150, 26286, 26038, 26637, 26636, 30662, 55508, 26683, 26448, 55558, 4072, 4126, 4246, 4327]
+ICONS = [*range(27901, 27926), 27961, 27962, *range(27966, 27976), 20601, 20626, 20646, 20650, 25975, 26535, 30544, 30550, 25988, 25989, 25990, 25992, 26039, 53150, 26286, 26038, 26637, 26636, 30662, 55508, 26683, 26448, 55558, 4072, 4126, 4246, 4327, 36467, 55422, 30661, 30696, 30697]
 # 이름: (파일, 가운데 x · y · 폭 — 224px 로 줄였을 때 값), 4:3 으로 자름
 C = {'cochma':('Demi-Cochma.png',100,70,130),'lamia':('Eureka Orthos5.png',120,64,165),'merac':('Meracydian Clone.png',100,71,125),
  'cair':('Palace of the Dead (Cairn of Passage).png',112,63,166),'lant':('Heaven-on-high progression1.jpg',98,60,150),'cbd':('Banded Coffer.png',100,115,130),'doga':('Eureka Orthos4.png',112,63,166),'dread':('Eureka Orthos2.png',112,63,166),'cand':('Votive Candelabra.png',115,63,166),'hall':('Heaven-on-high traps and floor effects4.jpg',112,63,166),'hoard':('Accursed Hoard signal.jpg',112,63,166),'hoardpt':('Accursed Hoard PT.png',118,63,166),
