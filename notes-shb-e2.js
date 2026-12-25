@@ -27,19 +27,36 @@
   const WK = n => 'https://ffxiv.consolegameswiki.com/wiki/' + n;
   const CB = f => 'https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/05-shb/raid/' + f;
 
-  // 경기장 밖으로 넘치는 장판 자르기(1층과 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH, rect) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 (한 번 찍은 징은 끝까지) */
@@ -198,7 +215,7 @@
               { s: '표식만 남음', cast: '다크 파이가', by: VW, mk: ['H1', 'H2', 'D3', 'D4'], mkc: '#e05a8a' },
               { s: '시간 끝 → 구석', mv: { H1: [-55, 84], H2: [55, 84], D3: [-55, -84], D4: [55, -84] } },
               { s: '지연 쉐어', cast: '지연술', by: VW, mv: BASE, mk: ['D2'], mkc: '#e0c040' },
-              { s: '모임', mv: STACK('D2') },
+              { s: '모임', mv: STACK('D2'), mk: ['D2'], mkc: '#e0c040' },
               { s: '쉐어', cast: '다크 홀리', by: VW, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
@@ -219,7 +236,7 @@
             ],
             seq: [
               { s: '지연 둘', cast: '지연술', by: VW, mk: ['H1', 'H2', 'D3', 'D4', 'T2'], mkc: { T2: '#e0c040', '*': '#e05a8a' } },
-              { s: '구석 · 모임', mv: { H1: [-55, 84], H2: [55, 84], D3: [-55, -84], D4: [55, -84], T2: [18, 28], T1: [24, 4], D1: [0, 40], D2: [38, 34] } },
+              { s: '구석 · 모임', mk: ['H1', 'H2', 'D3', 'D4', 'T2'], mkc: { T2: '#e0c040', '*': '#e05a8a' }, mv: { H1: [-55, 84], H2: [55, 84], D3: [-55, -84], D4: [55, -84], T2: [18, 28], T1: [24, 4], D1: [0, 40], D2: [38, 34] } },
               { s: '같이 터짐', cast: '다크 홀리', by: VW, mk: [], face: 'T1' }
             ],
             seqMap: [1, 2, 3],
@@ -234,7 +251,7 @@
           { h: '엔트로피 · 공허한 악의(손 넉백) · 파멸의 보이드 절단', en: 'Entropy · Empty Hate · Doomvoid Guillotine', cast: '공허한 악의',
             d: [ARENA, ...MARKS(), BOSS(),
               XB(HAND, [-86, 0], HC, { r: 12, sq: 2, gq: 3, out: 'fade' }),
-              GUIL(4, 'warn', 4), GUIL(5, 'bad', 5), ...NYX(LINE5.map(y => [0, y]), 5, 5, 0, { dl: 0.6 })],
+              GUIL(4, 'warn', 4), GUIL(5, 'bad', 5), ...NYX(LINE5.map(y => [0, y]), 5, undefined, 0, { dl: 0.6 })],
             cap: '엔트로피 = 피할 수 없는 전체 피해 · 공허한 악의 = 손이 서쪽(또는 동쪽) 끝에 나타나 반대쪽으로 크게 밀어냄(넉백 방지 가능) → 손 바로 앞에 서면 밀려도 발판 안 · 손 방향은 무작위(그림은 서쪽)',
             start: BASE,
             steps: [
@@ -258,7 +275,7 @@
 
           { h: '닉스 + 공허한 악의(손 넉백) · 파멸의 보이드 베기 · 그림자 불꽃', en: 'Nyx · Empty Hate · Doomvoid Slicer · Shadowflame', cast: '파멸의 보이드 베기',
             d: [ARENA, ...MARKS(), BOSS(),
-              ...NYX(LINE5.map(y => [0, y]), 1, 1),
+              ...NYX(LINE5.map(y => [0, y]), undefined, 1),
               XB(HAND, [86, 0], HC, { r: 12, sq: 1, gq: 2, out: 'fade' }),
               DQ([0, 0], 25, 300, 3, 'warn', 3), DQ([0, 0], 25, 300, 4, 'bad', 4),
               ...NYX([[0, -75], [75, 0], [0, 75], [-75, 0]], 4, 5, 5, { dl: 0.6 })],
@@ -305,7 +322,7 @@
               { s: '탑 → 한 명씩', cast: '응징의 빛줄기', by: VW, mv: TW, mk: [] },
               { s: '탑 터짐', cast: '응징의 빛줄기', by: VW, tint: FLASH },
               { s: '지연 파이가', cast: '지연술', by: VW, mv: BASE, mk: ['T2', 'D1', 'D3', 'D4'], mkc: '#e05a8a' },
-              { s: '홀리 먼저 → 모임', cast: '다크 홀리', by: VW, mv: STACK('H2'), mk: ['H2'], mkc: '#e0c040' },
+              { s: '홀리 먼저 → 모임', cast: '다크 홀리', by: VW, mv: STACK('H2'), mk: ['H2', 'T2', 'D1', 'D3', 'D4'], mkc: { H2: '#e0c040', '*': '#e05a8a' } },
               { s: '파이가 → 흩어짐', cast: '다크 파이가', by: VW, mv: { T2: [55, -84], D1: [-55, -84], D3: [-55, 84], D4: [55, 84], T1: [0, -26] }, mk: [], face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
@@ -362,8 +379,8 @@
               { s: '지연 시선', cast: '지연술', by: VW, mv: { D3: [-14, 62] }, mk: ['H2'], mkc: '#9a50d0', pface: { '*': null } },
               { s: '직선 예고 → 옆으로', cast: '파멸의 보이드 절단', by: VW, mv: SIDE5, face: 0 },
               { s: '직선 → 닉스', cast: '파멸의 보이드 절단', by: VW, face: 0 },
-              { s: '닉스 → 발밑', bm: FLY(LINE5), mv: UNDER },
-              { s: '도넛 · 시선', cast: '파멸의 보이드 베기', by: VW, pface: { '*': 'away:H2', H2: null }, face: 'T1' }
+              { s: '닉스 → 발밑', bm: FLY(LINE5), mv: UNDER, mk: ['H2'], mkc: '#9a50d0' },
+              { s: '도넛 · 시선', cast: '파멸의 보이드 베기', by: VW, mk: ['H2'], mkc: '#9a50d0', pface: { '*': 'away:H2', H2: null }, face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             roles: [['', ''], ['', ''], ['', ''], ['지연 시선 예', ''], ['', ''], ['', ''], ['시선 예', ''], ['', '']],
@@ -371,7 +388,7 @@
             sw: { 6: '베기 때는 발밑 밖이 모두 위험해서 시선 대상도 발밑에 있음. 나머지는 대상에게 등을 돌린 채 섬.' },
             kp: ['보라 눈 = 등 돌리기', '이후 반복'] }
         ] }
-    ]), [75, 100]),
+    ])),
     GL: [
       ['파멸의 보이드 절단', '어디?', '보스 옆 · 닉스 줄 사이.'],
       ['파멸의 보이드 베기', '어디?', '보스 발밑 → 닉스가 오면 대각선.'],
@@ -612,7 +629,7 @@
               { s: '지연 시선', cast: '지연술', by: VW, mv: BASE, mk: ['H1'], mkc: '#9a50d0' },
               { s: '탑 → 황천 둘은 옆', cast: '응징의 빛줄기', by: VW, mv: Object.assign({}, TW, { D1: [-22, 0], D3: [-52, -58] }), mk: [] },
               { s: '황천 → HP 1', cast: '황천의 바람', by: VW, mk: ['D1', 'D3'], mkc: '#c04040' },
-              { s: '둘도 탑 · 시선', cast: '응징의 빛줄기', by: VW, mv: { D1: TW.D1, D3: TW.D3 }, mk: [], pface: { '*': 'away:H1', H1: null }, tint: FLASH },
+              { s: '둘도 탑 · 시선', cast: '응징의 빛줄기', by: VW, mv: { D1: TW.D1, D3: TW.D3 }, mk: ['H1'], mkc: '#9a50d0', pface: { '*': 'away:H1', H1: null }, tint: FLASH },
               { s: '탱커 둘', cast: '그림자 불꽃', by: VW, mv: BASE, mk: ['T1', 'T2'], mkc: '#d24545', pface: { '*': null }, face: 'T1' },
               { s: '전체 피해', cast: '엔트로피', by: VW, tint: FLASH, mk: [] }
             ],
@@ -685,7 +702,7 @@
               { s: '지연 쉐어', cast: '지연술', by: VW, mv: BASE, mk: ['D4'], mkc: '#e0c040' },
               { s: '두 번째 지연 플레어', cast: '지연술', by: VW, mk: ['T2', 'H2', 'D2'], mkc: '#f0a040' },
               { s: '첫 플레어 → 자리', cast: '플레어', by: VW, mv: { H1: [-62, 0], T2: [-42, -16], D2: [-54, -30], H2: [-46, 20], D3: [-56, 34], D4: [-34, 6], T1: [60, -88], D1: [60, 88] }, mk: ['T1', 'H1', 'D1'], mkc: '#f0a040', face: 'T2', aggro: 'T2' },
-              { s: '쉐어 → 모임', cast: '다크 홀리', by: VW, mv: Object.assign(STACK('D4', [-36, 30]), { T1: [-20, -24] }), mk: ['D4'], mkc: '#e0c040' }
+              { s: '쉐어 → 모임', cast: '다크 홀리', by: VW, mv: STACK('D4', [-36, 30]), mk: ['D4'], mkc: '#e0c040' }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8, 9],
             roles: [['탱버 · 첫 플레어 예', '경감'], ['탱버 · 두 번째 플레어 예', '경감'], ['첫 플레어 예(서쪽 끝)', ''], ['두 번째 플레어 예', ''], ['첫 플레어 예(구석)', ''], ['두 번째 플레어 예', ''], ['', ''], ['쉐어 예', '']],
@@ -698,7 +715,7 @@
               ON('T2', [-60, -88], 50, 3, 'warn', 3, { falloff: 0.2 }), ON('H2', [62, 0], 50, 3, 'warn', 3, { falloff: 0.2 }), ON('D2', [-60, 88], 50, 3, 'warn', 3, { falloff: 0.2 }),
               ...[['T1', [0, -88]], ['D3', [-55, 86]], ['D4', [55, 86]]].map(([r, p]) => ON(r, p, 40, 4, 'bad', 4))],
             cap: '지연 시선 둘(12초) · 지연 파이가 셋(7초) · 두 번째 플레어와 시선이 같은 때에 터짐 → 시선 둘은 비어 있는 구석(북동 · 남동)으로, 나머지는 서쪽을 보고 등을 돌림 · 이어서 파이가 셋은 가장자리로 · 대상 · 자리는 예시',
-            start: Object.assign(STACK('D4', [-36, 30]), { T1: [-20, -24] }),
+            start: STACK('D4', [-36, 30]),
             steps: [
               '[지연술] 둘(예: H1 · D1)에게 지연 그림자 시선.',
               '[지연술] 셋(예: T1 · D3 · D4)에게 지연 다크 파이가(짧은 시간).',
@@ -708,7 +725,7 @@
             seq: [
               { s: '지연 시선 둘', cast: '지연술', by: VW, mv: BASE, mk: ['H1', 'D1'], mkc: '#9a50d0', face: 'T1' },
               { s: '지연 파이가 셋', cast: '지연술', by: VW, mk: ['T1', 'D3', 'D4'], mkc: '#e05a8a' },
-              { s: '플레어 · 시선', cast: '플레어', by: VW, mv: { H2: [62, 0], T1: [42, -16], D3: [54, -30], D4: [46, 20], T2: [-60, -88], D2: [-60, 88], H1: [60, -90], D1: [60, 90] }, mk: ['T2', 'H2', 'D2'], mkc: '#f0a040', pface: { '*': 270, H1: null, D1: null }, tint: FLASH, aggro: 'T1' },
+              { s: '플레어 · 시선', cast: '플레어', by: VW, mv: { H2: [62, 0], T1: [42, -16], D3: [54, -30], D4: [46, 20], T2: [-60, -88], D2: [-60, 88], H1: [60, -90], D1: [60, 90] }, mk: ['T2', 'H2', 'D2', 'H1', 'D1'], mkc: { H1: '#9a50d0', D1: '#9a50d0', '*': '#f0a040' }, pface: { '*': 270, H1: null, D1: null }, tint: FLASH, aggro: 'T1' },
               { s: '파이가 → 가장자리', cast: '다크 파이가', by: VW, mv: { T1: [0, -88], D3: [-55, 86], D4: [55, 86], T2: [-26, 8], H1: [-38, -14], H2: [24, 8], D1: [-10, 30], D2: [12, 30] }, mk: [], pface: { '*': null }, face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4],
@@ -811,7 +828,7 @@
             sw: { 3: '복수는 살육 뒤 곧바로 절단이라, 보스 앞뒤 닉스 사이로 빠지려 하면 늦음. 보스 옆 쪽 틈으로 나감.' },
             kp: ['복수 = 베기 먼저', '살육 뒤 바로 옆으로'] }
         ] }
-    ]), [75, 100]),
+    ])),
     GL: [
       ['파멸의 보이드 살육', '어디?', '시계 자리 → 반 칸 돌아 닉스 피하기.'],
       ['공허한 적의 · 악의', '어디?', '주황 줄 = 반대쪽 끝 · 보라 줄 = 손 앞.'],

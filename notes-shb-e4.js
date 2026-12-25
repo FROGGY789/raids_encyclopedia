@@ -42,11 +42,37 @@
   const MARKS = [{ m: 'A', xy: [0, -75] }, { m: 'B', xy: [75, 0] }, { m: 'C', xy: [0, 75] }, { m: 'D', xy: [-75, 0] }, { m: '1', xy: [-75, -75] }, { m: '2', xy: [75, -75] }, { m: '3', xy: [75, 75] }, { m: '4', xy: [-75, 75] }];
   const D0 = (bxy, o) => [AR, ...GRID, BOSS(bxy, o), ...MARKS];
   const D2 = () => [AR, ...GRID, TMU(), ...MARKS];
-  // 경기장 밖으로 넘치는 원은 안쪽 0.5 도넛(clip:1)으로 바꿔 가장자리에서 자름
-  const CUT = (PH) => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || !o.xy) return; const p = o.xy;
-      if (Math.abs(p[0]) + o.r - AR.w <= 3 && Math.abs(p[1]) + o.r - AR.h <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   // 바위 그늘(지진파): 타이탄 → 바위 방향 뒤쪽 · [t 거리, s 옆] 목록 → 자리
   const SHADE = (boss, rock, list) => { const a = rad(ang(boss, rock)), u = [Math.sin(a), -Math.cos(a)], p = [Math.cos(a), Math.sin(a)]; return list.map(([t, s]) => [r1(rock[0] + u[0] * t + p[0] * s), r1(rock[1] + u[1] * t + p[1] * s)]); };
   const RING = (c, d, a0 = 0) => R8.map((_, i) => PT(a0 + i * 45, d, c));
@@ -146,7 +172,7 @@
               { s: '숨기', mv: HIDE, face: 'T1', mk: [] },
               { s: '지진파', cast: '지진파', by: TT, tint: FLASH, mk: [] },
               { s: '붙음', cast: '대지 붕괴', by: TT, mv: IN8([25, -80], 180), mk: [] },
-              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [25, -80], leap: 1 } }, kb: { from: TT, d: 150, who: [], arrow: true }, mk: [] }
+              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [25, -80], leap: 1 } }, kb: { from: TT, d: 150, who: [], resist: R8 }, mk: [] }
             ],
             roles: [['타이탄을 북서로', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 3: '바위 그늘 밖에 서 있으면 큰 피해 + 받는 피해량 증가 · 주는 피해량 감소.', 5: '넉백 방지 없이 착지 자리에서 멀리 있으면 발판 밖으로 밀려 떨어짐.' },
@@ -200,7 +226,7 @@
               { s: '터짐', cast: '폭산', by: TT, mk: [] },
               { s: '외침', cast: '대지의 외침', by: TT, tint: FLASH, mk: [] },
               { s: '붙음', cast: '대지 붕괴', by: TT, mv: IN8([-80, -25], 90), mk: [] },
-              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [-80, -25], leap: 1 } }, kb: { from: TT, d: 150, who: [], arrow: true }, mk: [] }
+              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [-80, -25], leap: 1 } }, kb: { from: TT, d: 150, who: [], resist: R8 }, mk: [] }
             ],
             roles: RL(),
             sw: { 2: '큰 바위 쪽이나 작은 바위 바로 옆에 있으면 폭산에 맞음.', 5: '넉백 방지 없이 착지 자리에서 멀면 동쪽 밖으로 떨어짐.' },
@@ -245,7 +271,7 @@
               { s: '서쪽', cast: '폭산', by: TT, mk: [] },
               { s: '가운데 · 동쪽', cast: '폭산', by: TT, mv: { T1: [-64, -60], T2: [-88, -60], D1: [-64, -25], D2: [-88, -25], H1: [-64, 10], H2: [-88, 10], D3: [-64, 45], D4: [-88, 45] }, mk: [] },
               { s: '붙음', cast: '대지 붕괴', by: TT, mv: IN8([-25, -80], 180), mk: [] },
-              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [-25, -80], leap: 1 } }, kb: { from: TT, d: 150, who: [], arrow: true }, mk: [] }
+              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: [-25, -80], leap: 1 } }, kb: { from: TT, d: 150, who: [], resist: R8 }, mk: [] }
             ],
             roles: RL(),
             sw: { 2: '서쪽으로 너무 일찍 가면 서쪽 갈래 폭산에 맞음.' },
@@ -345,8 +371,8 @@
   /* =========================== 영웅 =========================== */
   // 칸 목록 · 자리
   const TP = (c, r, dx = 0, dy = 0) => [TX(c) + dx, TX(r) + dy];
-  const PUL = (list, sq, gq) => list.map(([c, r]) => ZC(TXY(c, r), 25, sq, 'bad', gq || sq));
-  const FOR = (c, r, sq, gq) => ZC(TXY(c, r), 25, sq, 'safe', gq || sq);
+  const PUL = (list, sq, gq) => TILES(list, sq, 'bad', gq || sq);
+  const FOR = (c, r, sq, gq) => TILE(c, r, sq, 'safe', gq || sq);
   const WOW = (c, r, sq, gq) => BQ([TX(c), TX(r) - 75], [TX(c), TX(r) + 75], 150, sq, 'bad', gq || sq); // 대륙의 무게 = 그 칸 + 둘레 칸(3 × 3)
   const GAOL = (r, xy, sq, gq) => Object.assign(ON(r, xy, 12, sq, 'buf', gq), { c: BRN });
   const MK = (o) => { const mk = [], mkc = {}; Object.entries(o).forEach(([col, rs]) => rs.forEach(r => { mk.push(r); mkc[r] = col; })); return { mk, mkc }; };
@@ -381,7 +407,7 @@
   const WEST8 = at(R8, [[-86, 62], [-70, 62], [-54, 62], [-38, 62], [-86, 82], [-70, 82], [-54, 82], [-38, 82]]);
   // 거대 타이탄
   const IMP = [0, -50];
-  const DF_PRE = { D3: PT(90, 60, IMP), H1: PT(315, 60, IMP), D2: PT(292, 78, IMP), T1: PT(270, 60, IMP), T2: PT(248, 78, IMP), H2: PT(225, 60, IMP), D1: PT(202, 78, IMP), D4: PT(180, 60, IMP) };
+  const DF_PRE = { D3: PT(90, 60, IMP), T2: PT(300, 58, IMP), H1: PT(282, 58, IMP), D2: PT(264, 58, IMP), D4: PT(246, 58, IMP), T1: PT(228, 58, IMP), H2: PT(273, 82, IMP), D1: PT(255, 82, IMP) };
   const DF_POST = { D3: [80, 80], T1: [-80, 80], T2: [-80, -80], H1: [-80, -14], H2: [-60, 4], D1: [-80, 22], D2: [-44, -14], D4: [-44, 22] };
   const FIST_E = { T1: [30, -40], T2: [50, -40], H1: [70, -40], H2: [30, -10], D1: [50, -10], D2: [70, -10], D3: [40, 20], D4: [60, 20] };
   const FIST_W = { T1: TP(0, 0, -10), T2: TP(0, 0, 10), H1: TP(1, 1, -10), H2: TP(1, 1, 10), D1: TP(0, 2, -10), D2: TP(0, 2, 10), D3: TP(1, 3, -10), D4: TP(1, 3, 10) };
@@ -460,7 +486,7 @@
               { s: '여파 3', cast: '여파', by: TT, mv: S22, face: 'T1', mk: R8, mkc: ORA },
               { s: '고동', cast: '대지의 고동', by: TT, mk: R8, mkc: ORA },
               { s: '외침', cast: '대지의 외침', by: TT, tint: FLASH, mv: IN8(WH0, 0), face: 'T1', mk: [] },
-              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: WH0, leap: 1 } }, kb: { from: TT, d: 150, who: [], arrow: true }, mk: [] }
+              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: WH0, leap: 1 } }, kb: { from: TT, d: 150, who: [], resist: R8 }, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 3: '남동 모서리를 너무 일찍 떠나면 두 번째 여파에 맞음.', 5: '한 명이라도 다른 칸에 있으면 혼자 맞아 죽음.', 7: '넉백 방지 없이 착지 자리에서 멀면 발판 밖으로 떨어짐.' },
@@ -549,7 +575,7 @@
               { s: '둘째', cast: '암석 붕괴', by: TT, aggro: 'T2', face: 'T2', mk: ['T2'], mkc: RED },
               { s: '셋째', cast: '암석 붕괴', by: TT, aggro: 'T1', face: 'T1', mk: ['T1'], mkc: RED },
               { s: '붙음', cast: '대지 붕괴', by: TT, mv: IN8(GT0, 90), mk: [] },
-              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: GT0, leap: 1 } }, kb: { from: TT, d: 150, who: [], arrow: true }, mk: [] }
+              { s: '넉백', cast: '대지 붕괴', by: TT, bm: { [TT]: { to: GT0, leap: 1 } }, kb: { from: TT, d: 150, who: [], resist: R8 }, mk: [] }
             ],
             roles: [['탱버 1 · 3', '도발'], ['탱버 2', '도발'], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 2: '교대하지 않으면 받는 물리 피해량 증가가 겹쳐 죽음.', 5: '넉백 방지 없이 착지 자리에서 멀면 동쪽 밖으로 떨어짐.' },
@@ -630,9 +656,9 @@
             cap: '대지의 두 주먹 = 거대 타이탄 앞(북쪽 가운데)에 두 주먹이 떨어져 반지름 10m 피해 + 둘레 넉백(넉백 방지 가능) · 대륙의 무게 = 한 명에게 파란 표시 → 그 사람 칸과 둘레 3 × 3 칸이 터짐(받는 마법 피해량 증가) → 파랑은 정해 둔 쪽(예시: 동쪽)으로 밀려 모서리에 섬 · 나머지는 반대쪽 · 대지의 고통 = 적개심 1 · 2위에게 예고 없는 반지름 10m 탱버 → 탱커 둘은 다른 모서리로 밀린 뒤 서로 떨어짐 · 거석 붕괴 = 쉐어 표시지만 탱커 둘만 맞는 탱버 · 넉백 거리 · 대상은 예시',
             start: FIST_W,
             steps: [
-              '[대륙의 무게] D3에 파란 표시(예시): D3는 북쪽 가운데의 동쪽 · 나머지는 서쪽에 서서 두 주먹을 기다림.',
-              '[대지의 두 주먹] 북쪽 가운데에 주먹이 떨어지며 넉백: D3는 동쪽 · 나머지는 서쪽으로 밀려남.',
-              '[대륙의 무게] D3가 남동 모서리에서 터뜨림(3 × 3): T1 · T2는 서쪽 모서리 둘로 나뉨 · 나머지는 서쪽 가운데.',
+              '[대륙의 무게] D3에 파란 표시(예시): D3은 북쪽 가운데의 동쪽 · 나머지는 서쪽에 서서 두 주먹을 기다림.',
+              '[대지의 두 주먹] 북쪽 가운데에 주먹이 떨어지며 넉백: D3은 동쪽 · 나머지는 서쪽으로 밀려남.',
+              '[대륙의 무게] D3이 남동 모서리에서 터뜨림(3 × 3): T1 · T2는 서쪽 모서리 둘로 나뉨 · 나머지는 서쪽 가운데.',
               '[대지의 고통] T1 · T2에게 반지름 10m 탱버: 서로 멀리 떨어져 있고 방어 기술.',
               '[거석 붕괴] T1 · T2가 함께 맞는 탱버(쉐어 표시): 나머지는 동쪽으로 비킴.'
             ],
@@ -641,7 +667,7 @@
               { s: '두 주먹', cast: '대지의 두 주먹', by: TM, kb: { from: IMP, d: 200, arrow: true }, mk: ['D3'], mkc: BLU },
               { s: '무게', cast: '대륙의 무게', by: TM, mv: DF_POST, mk: ['D3'], mkc: BLU },
               { s: '고통', cast: '대지의 고통', by: TM, mk: ['T1', 'T2'], mkc: RED },
-              { s: '거석', cast: '거석 붕괴', by: TM, mv: { T1: [-82, -30], T2: [-82, -14], H1: [-26, -40], H2: [-26, -10], D1: [-26, 20], D2: [-8, -25], D4: [-8, 5], D3: [20, 30] }, mk: ['T1'], mkc: YEL }
+              { s: '거석', cast: '거석 붕괴', by: TM, mv: { T1: [-82, -30], T2: [-66, -30], H1: [-26, -40], H2: [-26, -10], D1: [-26, 20], D2: [-8, -25], D4: [-8, 5], D3: [20, 30] }, mk: ['T1'], mkc: YEL }
             ],
             roles: [['탱버 · 모서리', ''], ['탱버 · 모서리', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['파랑(예시)', '남동 모서리'], ['', '']],
             sw: { 2: '파랑이 발판 가운데에서 터뜨리면 3 × 3 칸에 파티가 맞음.', 3: '탱커 둘이 붙어 있으면 탱버를 겹쳐 맞음.' },
@@ -652,10 +678,10 @@
             cap: '지각 융기 = 대각선 두 사분면에 표시 → 그 위에 선 사람과 함께 솟아오름(피해 없음) → 발판이 네 조각 · 서포터는 서쪽 절반 · 딜러는 동쪽 절반 · 첫 파랑 둘(서포터 하나 · 딜러 하나)은 솟지 않는 사분면의 먼 모서리 · 나머지는 셋씩 솟는 사분면 → 아래 사분면 하나는 여파 두 칸 · 다른 하나는 한 칸 → 두 번째 파랑 둘은 위에서 먼 모서리 · 노랑 둘은 여파가 한 칸인 아래 사분면(세 칸에 한 명씩) · 주황 둘은 여파가 두 칸인 아래 사분면(한 칸에 둘 · 남은 칸에 앞 파랑) · 대지의 분노로 원래대로 · 대상 · 사분면 · 여파 칸은 예시',
             start: DF_POST,
             steps: [
-              '[지각 융기] 북서 · 남동 사분면에 표시(예시) · 파랑 H2 · D4: H2는 남서 · D4는 북동 먼 모서리 · T1 · T2 · H1은 북서 · D1 · D2 · D3는 남동 표시 위로.',
+              '[지각 융기] 북서 · 남동 사분면에 표시(예시) · 파랑 H2 · D4: H2는 남서 · D4는 북동 먼 모서리 · T1 · T2 · H1은 북서 · D1 · D2 · D3은 남동 표시 위로.',
               '[대륙의 무게] 북서 · 남동이 솟은 뒤 H2 · D4가 아래 사분면 모서리에서 터뜨림: 위에 선 여섯은 무사.',
-              '[여파] 아래 북동에 두 칸 · 남서에 한 칸 표시 · 파랑 H1 · D3 · 노랑 T1 · D1 · 주황 T2 · D2(예시): H1 · D3는 위 먼 모서리 · T1 · D1은 남서로 · T2 · D2는 북동으로 내려감.',
-              '[대륙의 무게] H1 · D3가 위 사분면 모서리에서 터뜨림: 같은 사분면에 아무도 없음.',
+              '[여파] 아래 북동에 두 칸 · 남서에 한 칸 표시 · 파랑 H1 · D3 · 노랑 T1 · D1 · 주황 T2 · D2(예시): H1 · D3은 위 먼 모서리 · T1 · D1은 남서로 · T2 · D2는 북동으로 내려감.',
+              '[대륙의 무게] H1 · D3이 위 사분면 모서리에서 터뜨림: 같은 사분면에 아무도 없음.',
               '[울림 · 고동] 노랑 T1 · D1은 남서 각자 칸 · 주황 T2 · D2는 북동 한 칸에서 함께: 앞 파랑 H2 · D4는 남은 칸.',
               '[여파] 표시한 세 칸이 터짐: 모두 표시 없는 칸이라 무사.',
               '[대지의 분노] 전체 피해 · 솟은 사분면이 내려와 원래대로: 광역 치유.'
@@ -707,8 +733,8 @@
             cap: '대지의 두 주먹 · 대륙의 무게 · 대지의 고통은 앞과 같게 · 이어서 대지의 주먹 두 번 + 사악한 대지(늘 가운데 네 칸 중 하나) → 첫 주먹 = 표시 칸이 터질 때 · 두 번째 주먹 = 첫 여파 때 → 두 번째 주먹이 표시 칸 쪽 절반이 아니면 첫 주먹만 피했다가 표시 칸 안으로 들어감 · 표시 칸 쪽이면 표시 칸에서 두 칸 떨어져 두 주먹을 피한 뒤 세 번째 터짐을 피함 · 칸 · 주먹 순서는 예시',
             start: { T1: [20, -36], T2: [46, -36], H1: [72, -88], H2: [-6, -36], D1: [44, -74], D2: [72, -30], D3: [20, -64], D4: [-6, -64] },
             steps: [
-              '[대지의 두 주먹] 파랑 D3 · 나머지는 앞과 같은 자리에서 넉백: D3는 동쪽 · 나머지는 서쪽으로 밀려남.',
-              '[대륙의 무게] D3는 남동 모서리 · 탱커 둘은 서쪽 모서리 둘 · 나머지는 서쪽 가운데: 3 × 3에 아무도 없음.',
+              '[대지의 두 주먹] 파랑 D3 · 나머지는 앞과 같은 자리에서 넉백: D3은 동쪽 · 나머지는 서쪽으로 밀려남.',
+              '[대륙의 무게] D3은 남동 모서리 · 탱커 둘은 서쪽 모서리 둘 · 나머지는 서쪽 가운데: 3 × 3에 아무도 없음.',
               '[대지의 고통] T1 · T2에게 탱버: 서로 멀리 떨어져 방어 기술.',
               '[사악한 대지] 가운데 북서 칸에 표시 · 왼팔 → 오른팔 순서로 빛남(예시): 두 번째 주먹(동쪽)이 표시 칸 반대쪽 → 동쪽 끝 세로줄에서 기다림.',
               '[대지의 주먹] 첫 주먹(서쪽 절반) + 표시 칸이 터짐: 동쪽 끝 줄 칸이라 무사.',
@@ -729,7 +755,7 @@
             kp: ['둘째 주먹 = 표시 칸 반대면', '표시 칸 안으로'] },
 
           { h: '지각 융기 2 (1) = 주황 넷 · 둘로 나뉘어 솟은 두 사분면 → 화강암 감옥 → 여덟 명 모두 노랑', en: 'Tectonic Uplift #2 · Force ×4 · Rock Throw · Pulse ×8', cast: '대지의 울림',
-            d: [...D2(), QUAD('NE', 1, 'buf', 5, { c: '#7a8aa0' }), QUAD('SW', 1, 'buf', 5, { c: '#7a8aa0' }), FOR(2, 1, 2),
+            d: [...D2(), QUAD('NE', 1, 'buf', 5, { c: '#7a8aa0', gq: undefined }), QUAD('SW', 1, 'buf', 5, { c: '#7a8aa0', gq: undefined }), FOR(2, 1, 2),
               ...PUL([[2, 0], [3, 0], [2, 1], [3, 1], [0, 2], [1, 2], [0, 3], [1, 3]], 4), GAOL('H1', [80, -80], 4, 4), GAOL('H2', [-80, 80], 4, 4)],
             cap: '지각 융기 시전과 함께 주황 넷(탱커 · 힐러 · 딜러 둘) → 두 경파티로 나뉘어 주황 쪽은 한 솟는 사분면 · 나머지는 반대 사분면 → 화강암 감옥 = 힐러 둘 · 힐러는 가운데에서 먼 모서리 칸(옆 칸에서 감옥을 칠 수 있게) · 대지의 울림 = 갇힌 힐러까지 여덟 명 모두 노랑 → 솟은 두 사분면의 여덟 칸에 한 명씩 · 탱커 · 근접은 자기 칸에서 감옥을 부숨 · 사분면 · 대상은 예시',
             start: { T1: [-60, -60], T2: [-82, -14], H1: [60, -86], H2: [-82, 30], D1: [-82, 10], D2: [-60, 40], D3: [80, 80], D4: [-60, -10] },
@@ -793,8 +819,8 @@
               '[대지의 분노] 전체 피해 · 부서진 사분면이 원래대로: 광역 치유.'
             ],
             seq: [
-              { s: '파쇄 1', cast: '지각판 파쇄', by: TM, mv: { H1: [-14, -40], T1: [-44, -30], T2: [-44, -12] }, mk: [] },
-              { s: '거석', cast: '거석 붕괴', by: TM, mv: { T2: [-40, -16], H1: [10, 10], H2: [-40, 40], D1: [14, 40], D2: [34, 50], D3: [-10, 60], D4: [30, 76] }, mk: ['T1'], mkc: YEL },
+              { s: '파쇄 1', cast: '지각판 파쇄', by: TM, mv: { H1: [-14, -40], T1: [-44, -30], T2: [-60, -30] }, mk: [] },
+              { s: '거석', cast: '거석 붕괴', by: TM, mv: { H1: [10, 10], H2: [-40, 40], D1: [14, 40], D2: [34, 50], D3: [-10, 60], D4: [30, 76] }, mk: ['T1'], mkc: YEL },
               { s: '표시', mv: { D4: [-80, 80], T2: [57, 57], H2: [90, 57], D2: [57, 90], D3: [90, 90], T1: TP(2, 2), H1: TP(3, 2), D1: TP(2, 3) }, ...MK({ [BLU]: ['D4'], [YEL]: ['T1', 'H1', 'D1'], [ORA]: ['T2', 'H2', 'D2', 'D3'] }) },
               { s: '파쇄 2', cast: '지각판 파쇄', by: TM, ...MK({ [BLU]: ['D4'], [YEL]: ['T1', 'H1', 'D1'], [ORA]: ['T2', 'H2', 'D2', 'D3'] }) },
               { s: '무게', cast: '대륙의 무게', by: TM, ...MK({ [BLU]: ['D4'], [YEL]: ['T1', 'H1', 'D1'], [ORA]: ['T2', 'H2', 'D2', 'D3'] }) },
@@ -862,7 +888,7 @@
               { s: '첫째', cast: '암석 붕괴', by: TT, face: 'T1', mk: ['T1'], mkc: RED },
               { s: '둘째', cast: '암석 붕괴', by: TT, aggro: 'T2', face: 'T2', mk: ['T2'], mkc: RED },
               { s: '셋째', cast: '암석 붕괴', by: TT, aggro: 'T1', face: 'T1', mk: ['T1'], mkc: RED },
-              { s: '거석', cast: '거석 붕괴', by: TM, mv: { T2: [-30, -16] }, mk: ['T1'], mkc: YEL },
+              { s: '거석', cast: '거석 붕괴', by: TM, mv: { T2: [-44, 0] }, mk: ['T1'], mkc: YEL },
               { s: '외침 · 격진', cast: '격진', by: TM, tint: FLASH, mv: { T2: [-14, -28], D3: [-60, 10] }, mk: [] },
               { s: '격노', cast: '대지의 분노', by: TM, tint: { c: '#d24545', a: 0.22 }, mk: [] }
             ],
