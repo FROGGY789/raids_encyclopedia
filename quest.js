@@ -293,8 +293,8 @@
     return `<div class="lost"><b class="lh">📦 잃어버렸다면</b><span>${body}</span></div>`;
   }
   // 특수필드 페이지가 있는 시리즈 → 특수필드의 그 탭으로 (field.js TABS 키)
-  //   보즈야(bozja) · 팬텀(phantom, 초승달 섬)은 field.js 「보즈야 · 초승달」 탭이 준비되면 여기에 넣는다
-  const FIELD = { eureka: ['eureka', '🌀', '에우레카'] };
+  //   팬텀(phantom, 초승달 섬)은 field.js 「초승달」 탭이 준비되면 여기에 넣는다
+  const FIELD = { eureka: ['eureka', '🌀', '에우레카'], bozja: ['bz', '⚔️', '보즈야'] };
   const fieldGo = k => FIELD[k] && can('field') && can('field.' + FIELD[k][0]); // 특수필드 · 그 탭 권한이 숨김이면 알약도 숨김
   const fmtG = n => Number(n || 0).toLocaleString('ko-KR');
   /* ---------- 무기 외형 미리보기: 고른 직업의 단계별 무기 아이콘 ---------- */
