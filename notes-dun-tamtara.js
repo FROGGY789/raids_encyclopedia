@@ -150,7 +150,7 @@
           { h: '쫄 소환 = 절대왕의 시종 먼저 → 무적 해제 · 흡혈의 손길', cast: '흡혈의 손길',
             cap: '절대왕의 시종이 보스와 연결되면 보스 무적 · 묘소 거미전갈 유충과 해골 병사도 소환 · 시종을 우선 처치',
             d: [BOSS(GAL), B(IMP, P(300, 66), BC[IMP], { r: 10, sq: 1, gq: 4 }), ZC(BXY, 20, 1, 'buf', 4, { c: '#e0b040' }),
-              B(MITE, P(60, 80), BC[MITE], { r: 10, sq: 2 }), B(SKEL, P(30, 84), BC[SKEL], { r: 10, sq: 2 })],
+              B(MITE, P(60, 80), BC[MITE], { r: 10, sq: 2, gq: 5 }), B(SKEL, P(30, 84), BC[SKEL], { r: 10, sq: 2, gq: 5 })],
             start: HOME,
             steps: [
               '[절대왕의 시종] 등장: 시종이 보스와 연결되고, 연결되어 있는 동안 보스는 무적입니다.',
@@ -164,9 +164,10 @@
               { s: '쫄 소환', bm: { [MITE]: [20, -44], [SKEL]: [-20, -46] }, tg: { T1: MITE }, beam: { from: IMP, to: GAL, c: '#e0b040' } },
               { s: '시종 먼저', mv: { D1: P(300, 44), D2: P(270, 40) }, tg: { D1: IMP, D2: IMP }, beam: { from: IMP, to: GAL, c: '#e0b040' } },
               { s: '무적 해제', tg: { D1: GAL, D2: GAL } },
-              { s: '흡혈의 손길', cast: '흡혈의 손길', by: GAL, mv: { D1: HOME.D1, D2: HOME.D2 } }
+              { s: '남은 쫄', mv: { D1: P(45, 42), D2: P(300, 50) }, tg: { T1: MITE, D1: MITE, D2: SKEL } },
+              { s: '흡혈의 손길', cast: '흡혈의 손길', by: GAL, mv: { D1: HOME.D1, D2: HOME.D2 }, tg: { T1: GAL } }
             ],
-            seqMap: [1, 2, 3, 4, 5],
+            seqMap: [1, 2, 3, 4, 6],
             fx: [['e', '무적', '절대왕 갈반스', '시종과 연결되어 있는 동안', '시종 처치']],
             kp: ['시종 먼저 = 무적 해제', '흡혈의 손길 = T1 힐 관리'] }
         ] }
