@@ -63,6 +63,8 @@
     if (k === 'gath.dmc' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.wx' && 'gath.timed' in P) return P['gath.timed']; // 워커를 다시 올리기 전에는 「시간제 채집」 권한을 따라가요
     if (k === 'gath.intu' && 'gath.fish' in P) return P['gath.fish']; // 워커를 다시 올리기 전에는 「도감 (낚시)」 권한을 따라가요
+    if (k === 'gath.craft') return 'gath.timed' in P ? P['gath.timed'] : 'v'; // 워커를 다시 올리기 전에는 「시간제 채집」 권한을 따라가요
+    if (k === 'gath.craftsync') return 'h'; // 워커를 다시 올리기 전: 제작 도우미 리스트는 이 브라우저에만 저장
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
     if (k === 'book.macro' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
@@ -205,6 +207,7 @@
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jbell'],
     ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.dmc', '.jgt .seg [data-tab="dmc"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
+    ['gath.craft', '.jgp [data-pg="craft"]', '', el => [el.closest('.jgp')]], // 제작 도우미를 숨기면 고를 게 하나뿐이라 전환 줄째 숨김
     ['gath.intu', '.jgt .seg [data-tab="intu"],.jgt .fz-igo,.jgi-flo'],
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
@@ -999,6 +1002,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     achGet: () => api('GET', '/api/ach'), achSave: d => api('PUT', '/api/ach', d),
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
+    // 제작 도우미 리스트 (본인 것만 · 권한 gath.craftsync)
+    craftGet: () => api('GET', '/api/craftlist'), craftSave: d => api('PUT', '/api/craftlist', d),
     // 매크로 책 100칸 × 2 (본인 것만 · 권한 book.sync)
     macroGet: () => api('GET', '/api/macro'), macroSave: d => api('PUT', '/api/macro', d),
     // 수첩 체크: 제작수첩 · 수집 도감 · 카드첩 (본인 것만 · 권한 book.sync)

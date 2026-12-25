@@ -815,7 +815,7 @@
 .jqs .cnav{gap:6px}.jqs .cav{width:38px;height:38px}.jqs .cd{width:30px;height:30px;font-size:12px;padding-top:1px;line-height:30px;padding-bottom:0}.jqs .cdots{justify-content:flex-start;gap:5px}
 .jqs .slh{gap:10px;margin-bottom:12px}.jqs .bn{width:40px;height:40px;border-radius:13px;font-size:18px;padding:.5px 0 0}.jqs .slh h4{font-size:18px;line-height:26px;min-height:40px}.jqs .slh p{font-size:13.5px;line-height:21px}
 .jqs .qsl .box{padding:12px 12px;font-size:13.5px;line-height:21px}.jqs .qsl .mi{width:28px;height:28px;border-radius:8px}.jqs .qsl .mh{padding:8px 0}.jqs .qsl .go{height:40px;padding:1.5px 18px 0}.jqs .hw-r.op .hx-i{padding-left:34px}}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .jqs-host{--card:rgba(32,30,42,.88);--ln:rgba(255,255,255,.09);--tx:#eceaf3;--sub:#a09cb0;--in:#25232f}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .jqs-host{--bg:#17151f;--card:rgba(32,30,42,.88);--ln:rgba(255,255,255,.09);--tx:#eceaf3;--sub:#a09cb0;--in:#25232f}
 :root:not([data-theme="light"]) .jqs .tab.on,:root:not([data-theme="light"]) .jqs .go,:root:not([data-theme="light"]) .jqs .vw .ind{background:#eceaf3;color:#1d1a2b}:root:not([data-theme="light"]) .jqs .vw button.on{color:#1d1a2b}
 :root:not([data-theme="light"]) .jqs .xy,:root:not([data-theme="light"]) .jqs .more,:root:not([data-theme="light"]) .jqs .c,:root:not([data-theme="light"]) .jqs .seg i,:root:not([data-theme="light"]) .jqs .cd,:root:not([data-theme="light"]) .jqs .bn,:root:not([data-theme="light"]) .jqs .cbn{background:#34313f}
 :root:not([data-theme="light"]) .jqs .cd.ok{background:#1f3a29;color:#7fd296}:root:not([data-theme="light"]) .jqs .cd.now{background:#26304f;color:#9db4ff}
@@ -841,9 +841,12 @@
     addEventListener('keydown', onKey);
     addEventListener('resize', onResize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
-    draw();
+    atTribe(); draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
   }
   function unmount() { xUnmount(); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (carRO) { carRO.disconnect(); carRO = null; } shown = null; host = null; root = null; }
+  // 다른 화면에서 우호부족으로 바로 오기: 탭만 열어 주고, 어느 부족인지는 tribe.js 가 읽고 비움
+  function atTribe() { const a = window.JamOpenAt; if (!a || a.k !== 'quest' || a.tab !== 'tribe' || !can('quest.tribe') || S.tab === 'tribe') return false; S.tab = 'tribe'; save(); return true; }
+  addEventListener('jam:openat', () => { if (root && root.isConnected && atTribe()) draw(); });
   window.JamQuest = { mount, unmount };
 })();
