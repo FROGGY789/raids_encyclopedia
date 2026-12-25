@@ -39,9 +39,9 @@
   const BOSS = md => Object.assign({ b: PD, xy: M(0, -25), r: 19, c: PDC }, md ? { md } : {});
   const D0 = md => [...GND, BOSS(md), ...MARKS];
   const BR = (sq, gq, only) => [-16.9, 16.9].map((x, i) => Object.assign({ b: NM(BRN, i), xy: M(x, -7.5), r: 14.4, c: '#e8e4f8', nl: 1 }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {})).filter((o, i) => only == null || only === i);
-  // 가운데 발판 밖으로 넘치는 원은 가장자리에서 자름 (옆 발판 위의 원은 그대로)
+  // 가운데 발판 밖으로 넘치는 원은 가장자리에서 자름 · 옆 발판 위의 원은 발판 모양대로 자름
   const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => ZC(xy, r, sq, k, gq, Object.assign({ clip: 1 }, o));
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => (c.d || []).forEach(o => { if (!o || o.z !== 'c' || o.clip != null || !o.xy || Math.abs(o.xy[0]) > W) return;
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => (c.d || []).forEach(o => { if (!o || o.z !== 'c' || o.clip != null || !o.xy) return; if (Math.abs(o.xy[0]) > W) { o.clip = 'plat'; return; }
     if (Math.abs(o.xy[0]) + o.r > W + 1 || Math.abs(o.xy[1]) + o.r > HH + 1) o.clip = 1; }))); return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
@@ -655,7 +655,7 @@
             kp: ['광선 때 첫 결속 · 통로 때 둘째', '4인 = 틈 두 줄에 둘씩'] },
 
           { h: '날개 분리 2 + 착지 = 탱커 · 힐러 서쪽 · 딜러 동쪽 발판 → 셋 쉐어 → 거미줄 끊기 → 멜튼', en: 'Dividing Wings 2 · Steel Web · Touchdown · Meltdown', cast: '날개 분리',
-            d: [...D0(), ...BR(), ...RODS([[-25, -8.7], [25, -8.7]], 1, 2), TE(RODN, 'T2', [-25, -8.7], W2L.T2, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D3', [25, -8.7], W2R.D3, 1, 2, '#ffb020'), CQ([-25, -8.7], 225, 120, 10, 2, 'bad', 2, { ok: ['T2'], clip: 103 }), CQ([25, -8.7], 135, 120, 10, 2, 'bad', 2, { ok: ['D3'], clip: 103 }), ON('T1', W2L.T1, 6, 2, 'buf', 2, { c: ORA }), ON('D1', W2R.D1, 6, 2, 'buf', 2, { c: ORA }), BIG([0, 0], 20, 2), ...TRI('T1', 'H1', 'H2', W2L, 3, 3), ...TRI('D1', 'D2', 'D4', W2R, 3, 3), ...COC(['T1', 'H1', 'H2', 'D1', 'D2', 'D4'], S(W2L, W2R), 3, 3), ...MLT(4), ON('T1', [-1.6, -10.8], 4, 5, 'buf', 5, { c: TBC })],
+            d: [...D0(), ...BR(), ...RODS([[-25, -8.7], [25, -8.7]], 1, 2), TE(RODN, 'T2', [-25, -8.7], W2L.T2, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D3', [25, -8.7], W2R.D3, 1, 2, '#ffb020'), CQ([-25, -8.7], 225, 120, 10, 2, 'bad', 2, { ok: ['T2'], clip: 'plat' }), CQ([25, -8.7], 135, 120, 10, 2, 'bad', 2, { ok: ['D3'], clip: 'plat' }), ON('T1', W2L.T1, 6, 2, 'buf', 2, { c: ORA }), ON('D1', W2R.D1, 6, 2, 'buf', 2, { c: ORA }), BIG([0, 0], 20, 2), ...TRI('T1', 'H1', 'H2', W2L, 3, 3), ...TRI('D1', 'D2', 'D4', W2R, 3, 3), ...COC(['T1', 'H1', 'H2', 'D1', 'D2', 'D4'], S(W2L, W2R), 3, 3), ...MLT(4), ON('T1', [-1.6, -10.8], 4, 5, 'buf', 5, { c: TBC })],
             cap: '이번 지팡이는 옆 발판 남쪽에 하나씩 · 착지까지 겹쳐 옆 발판에서 모두 처리 · 줄 대상은 역할과 상관없이 자기 줄이 이어진 발판으로(그림은 T2 · D3 예시) → 부채꼴을 남쪽 바깥으로 빼고, 쉐어 셋은 북쪽에서 살짝 벌어짐 · 끝나면 줄 대상이 거미줄 셋을 끊고 가운데로 돌아와 멜튼 · 영혼 장악',
             start: 0,
             steps: [
