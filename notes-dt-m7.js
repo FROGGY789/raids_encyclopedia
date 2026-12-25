@@ -34,10 +34,41 @@
   const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
   const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || !o.gq || o.gq === o.sq) return;
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
-    const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
+    const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; return [LAST(z.a || z.xy), z.b].some(q => Array.isArray(q) && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14); });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.env || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
 
@@ -55,6 +86,9 @@
   const FIRE = [[[-107, -104], [107, -104]], [[107, 104], [-107, 104]], [[-104, 107], [-104, -107]], [[104, -107], [104, 107]]].map(([a, b]) => ({ z: 'band', a, b, w: 7, k: 'bad', c: '#ff6a1a', env: 1 }));
   const WLS = [[0, -115, 50, 8], [115, 0, 8, 50], [0, 115, 50, 8], [-115, 0, 8, 50]].map(([x, y, w, d]) => ({ plat: 'box', xy: [x, y], w, d, h: 10, c: '#6a5048' }));
   const D3A = (o = {}) => [SQ1, ...FIRE, ...WLS, Object.assign({ b: AB, xy: C0, r: 11, c: ABC }, o), ...MKS];
+
+  // 네오 봄버리안 스페셜: 날아가 내려앉는 북쪽 옥상(거리를 줄여 남쪽 끝만 보임)
+  const ROOF = { plat: 'box', xy: [0, -160], w: 125, d: 70, h: 1 };
 
   /* ---- 공통 자리 ---- */
   const HOME = { T1: [0, -28], T2: [20, -26], D1: [-26, 14], D2: [26, 14], H1: [-34, 38], H2: [34, 38], D3: [-12, 46], D4: [12, 46] };
@@ -84,7 +118,7 @@
   const BUD = (pts, sq, gq, o = {}) => pts.map((p, i) => Object.assign({ b: NM(BD, i), xy: p, r: 6.5, c: BDC, sq, gq, nl: i ? 1 : 0, out: 'fade' }, o));
   const CRS = (p, a, sq, k = 'bad') => [BQ(P(a, 260, p), P(a + 180, 260, p), 50, sq, k), BQ(P(a + 90, 260, p), P(a - 90, 260, p), 50, sq, k)];
   // 가시 울타리: 씨앗 자리마다 여덟 갈래 너비 4m
-  const FEN = (pts, m, sq, k = 'bad', L = 260) => pts.flatMap(p => [0, 45, 90, 135].map(a => BQ(P(a, L, p), P(a + 180, L, p), 4 * m, sq, k, sq, { c: k === 'bad' ? '#5ac04a' : undefined })));
+  const FEN = (pts, m, sq, k = 'bad', L = 260) => pts.flatMap(p => [0, 45, 90, 135].map(a => BQ(P(a, L, p), P(a + 180, L, p), 4 * m, sq, k)));
   const SRCS = (savage) => [
     ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 범위 · 몹 이름 · 디버프 이름 · 콘텐츠 이름'],
     ['영문 위키(consolegameswiki) · AAC Cruiserweight M3' + (savage ? ' (Savage)' : ''), 'https://ffxiv.consolegameswiki.com/wiki/AAC_Cruiserweight_M3' + (savage ? '_(Savage)' : ''), savage ? '보상 · 기본 정보' : '기술 설명 · 순서 · 처리'],
@@ -227,7 +261,7 @@
             kp: ['모이기 → 부채꼴 틈'] },
 
           { h: '새싹 넷: 십자 돌풍 셋 + 고리 돌풍 하나', en: 'Crossing Crosswinds + Winding Wildwinds', cast: '십자 돌풍',
-            d: [...D1(), ...BUD(BP, 1), ...[0, 1, 2].flatMap(i => CRS(BP[i], 0, 2, 'warn')), DN(BP[3], 25, 300, 2, 'warn'), ...[0, 1, 2].flatMap(i => CRS(BP[i], 0, 3)), DN(BP[3], 25, 300, 3)],
+            d: [...D1({ xy: [0, 34] }), ...BUD(BP, 1), ...[0, 1, 2].flatMap(i => CRS(BP[i], 0, 2, 'warn')), DN(BP[3], 25, 300, 2, 'warn'), ...[0, 1, 2].flatMap(i => CRS(BP[i], 0, 3)), DN(BP[3], 25, 300, 3)],
             cap: '포자 주머니 자리에서 새싹 어보미네이터 넷이 자라남 → 셋은 너비 10m 십자 직선(십자 돌풍), 하나는 5m 안쪽만 안전한 도넛(고리 돌풍) → 고리를 쓰는 새싹 발밑이 모두 안전 · 둘 다 끊을 수 있음 · 그림은 서쪽이 고리인 예시',
             start: 0,
             steps: [
@@ -236,7 +270,7 @@
               '[십자 돌풍 + 고리 돌풍] 함께 터짐: 고리 새싹 5m 안에서 무사.'
             ],
             seq: [
-              { s: '새싹 넷', mv: { T1: [-16, -40], T2: [40, -16], D1: [-34, 14], D2: [16, 36], H1: [-34, 38], H2: [34, 26], D3: [-12, 46], D4: [10, 50] }, tg: { T1: NM(BD, 0), T2: NM(BD, 1), D1: NM(BD, 3), D2: NM(BD, 2), D3: NM(BD, 2), D4: NM(BD, 2), H1: NM(BD, 3), H2: NM(BD, 1) }, face: 'T1' },
+              { s: '새싹 넷', bm: { [AB]: { to: C0 } }, mv: { T1: [-16, -40], T2: [40, -16], D1: [-34, 14], D2: [16, 36], H1: [-34, 38], H2: [34, 26], D3: [-12, 46], D4: [10, 50] }, tg: { T1: NM(BD, 0), T2: NM(BD, 1), D1: NM(BD, 3), D2: NM(BD, 2), D3: NM(BD, 2), D4: NM(BD, 2), H1: NM(BD, 3), H2: NM(BD, 1) }, face: 'T1' },
               { s: '고리 밑으로', cast: '고리 돌풍', by: NM(BD, 3), mv: RING(BP[3]), face: 'T1' },
               { s: '함께 터짐', cast: '십자 돌풍', by: BD, face: 'T1' }
             ],
@@ -245,15 +279,15 @@
             kp: ['고리 새싹 발밑'] },
 
           { h: '석화의 파동 = 새싹 뒤에 숨기(쓰러진 새싹도 됨)', en: 'Quarry Swamp', cast: '석화의 파동',
-            d: [...D1(), ...BUD(HID4, 1), HIDZ(1, 'warn'), HIDZ(2)],
+            d: [...D1(), ...BUD(BP), HIDZ(1, 'warn'), HIDZ(2)],
             cap: '석화의 파동 = 보스에게서 보이는 사람이 모두 돌이 됨(석화의 저주 · 이때 맞으면 전투불능) → 새싹이 보스를 가려 주는 뒤쪽이 안전 · 살아 있든 쓰러져 있든 상관없음 · 살아 있던 새싹은 돌이 되어 한 대에 부서짐',
             start: 0,
             steps: [
-              '[석화의 파동] 보스가 시전을 시작함: 새싹을 사이에 두고 보스 반대쪽으로 숨음.',
+              '[석화의 파동] 탱커가 새싹을 보스 남쪽으로 모으고 보스가 시전을 시작함: 새싹을 사이에 두고 보스 반대쪽으로 숨음.',
               '[석화의 파동] 보이는 사람은 모두 돌이 됨: 새싹 뒤에서 무사 → 돌이 된 새싹을 쳐서 정리.'
             ],
             seq: [
-              { s: '뒤로 숨기', cast: '석화의 파동', by: AB, mv: HIDP, face: 180 },
+              { s: '뒤로 숨기', cast: '석화의 파동', by: AB, mv: HIDP, bm: Object.fromEntries([1, 3, 2, 0].map((k, i) => [NM(BD, i), { to: HID4[k] }])), face: 180 },
               { s: '석화', cast: '석화의 파동', by: AB, face: 180, tint: { c: '#b8bcc2', a: 0.2 } }
             ],
             roles: [['새싹을 한곳으로', ''], ['새싹을 한곳으로', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -280,7 +314,7 @@
             kp: ['언제나 맞은편'] },
 
           { h: '네오 봄버리안 스페셜 = 북쪽 끝에서 옥상으로 날아가기', en: 'Neo Bombarian Special', cast: '네오 봄버리안 스페셜',
-            d: [...D1(), ZC([0, -88], 13, 1, 'buf', 1, { c: GRN })],
+            d: [...D1({ xy: C0 }), ROOF, ZC([0, -88], 13, 1, 'buf', 1, { c: GRN })],
             cap: '네오 봄버리안 스페셜 = 전체 피해 + 58m 넉백 → 북쪽 끝에 서야 북쪽 옥상에 내려앉음 · 다른 쪽이나 안쪽에서 밀리면 떨어짐 · 넉백 방지 기술은 쓰지 않음',
             start: 0,
             steps: [
@@ -289,7 +323,7 @@
             ],
             seq: [
               { s: '북쪽 끝으로', cast: '네오 봄버리안 스페셜', by: AB, mv: GO(R8, [[-5, -94], [5, -94], [-15, -94], [15, -94], [-10, -84], [10, -84], [0, -82], [0, -72]]), face: 0 },
-              { s: '날아감', cast: '네오 봄버리안 스페셜', by: AB, face: 0, tint: FLASH, kb: { dir: 0, d: 58, who: R8, arrow: true } }
+              { s: '날아감', cast: '네오 봄버리안 스페셜', by: AB, face: 0, tint: FLASH, kb: { dir: 0, d: 66, wall: false, who: R8, arrow: true } }
             ],
             roles: [['', '경감'], ['', '경감'], ['', '광역 치유'], ['', '광역 치유'], ['', '경감'], ['', '경감'], ['', ''], ['', '']],
             sw: { 0: '넉백 방지 기술을 켜 두면 못 날아가 그대로 떨어짐.' },
@@ -334,7 +368,7 @@
             kp: ['정면 비우기 · 6m 간격'] },
 
           { h: '비열한 불꽃 = 탱커가 구석으로 → 가시 확산', en: 'Abominable Blink → Revenge of the Vines', cast: '비열한 불꽃',
-            d: [...D2('W'), ON('T1', FLW.T1, 96, 1, 'shade', 1, { c: '#ff9a50' }), ON('T1', FLW.T1, 96, 2, 'bad', 2, { ok: ['T1'], c: TBC, clip: 1 })],
+            d: [...D2('W'), ON('T1', FLW.T1, 96, 1, 'shade', 1, { c: '#ff9a50', clip: 1 }), ON('T1', FLW.T1, 96, 2, 'bad', 2, { ok: ['T1'], c: TBC, clip: 1 })],
             cap: '비열한 불꽃 = 탱커 한 명에게 멀수록 약해지는 큰 폭발 표시 → 보스에게 닿는 구석으로 빼고 나머지는 멀리 → 이어서 전체 피해(가시 확산)',
             start: 0,
             steps: [
@@ -409,11 +443,11 @@
             kp: ['빛나는 무기만'] },
 
           { h: '덩굴 후려갈기기 → 남은 무기로 휘두르기', en: 'Lashing Lariat → Brutish Swing', cast: '덩굴 후려갈기기',
-            d: [...D3A({ xy: W3.N, md: '팔오른' }), ...BUD([[-82, -24], [-70, 62], [24, 76], [84, 30]], 1, 1), LAR('N', 1, 1, 'warn'), LAR('N', 1, 2), TE(AB, '벽', W3.S, W3.E, 3, 3, RED), BLADE(O3.E, M, 3, 'warn'), BLADE(O3.E, M, 4)],
+            d: [...D3A({ xy: W3.N, md: '팔오른' }), ...BUD(SC4, 1, 1), LAR('N', 1, 1, 'warn'), LAR('N', 1, 2), TE(AB, '벽', W3.S, W3.E, 3, 3, RED), BLADE(O3.E, M, 3, 'warn'), BLADE(O3.E, M, 4)],
             cap: '방금 쓴 무기는 사라지고 빈손이 빛남 → 그 손 쪽으로 바닥 40m 가운데 27m 를 훑으며 맞은편 벽으로 돌진 → 남은 무기를 든 손 쪽 13m 가 안전 → 옆 벽으로 옮겨 남은 무기로 휘두름 · 그림은 북쪽 벽 · 오른팔(서쪽) → 동쪽 벽 · 칼 예시',
             start: 0,
             steps: [
-              '[덩굴 후려갈기기] 보스의 빈 오른손이 빛남(예시): 남은 칼을 든 손 쪽인 동쪽으로.',
+              '[덩굴 후려갈기기] 주머니 자리에서 새싹 넷이 자라나고 보스의 빈 오른손이 빛남(예시): 남은 칼을 든 손 쪽인 동쪽으로.',
               '[덩굴 후려갈기기] 서쪽 27m 를 훑으며 남쪽 벽까지 돌진: 동쪽 13m 띠에서 무사.',
               '[비열한 휘두르기] 이어서 옆 벽(예시 동쪽)으로 선: 남은 무기가 칼이니 그 벽에 바짝.',
               '[비열한 휘두르기] 도넛이 터짐: 벽에서 7m 안에서 무사.'
@@ -444,7 +478,7 @@
             kp: ['여덟이 함께'] },
 
           { h: '석화의 파동 → 비열한 내리치기 ×6', en: 'Quarry Swamp → Brutal Impact', cast: '석화의 파동',
-            d: [...D3A(), ...BUD(HID4, 1, 2, { md: '쓰러짐' }), HIDZ(1, 'warn'), HIDZ(2)],
+            d: [...D3A(), ...BUD(HID4, 1, 3, { md: '쓰러짐' }), HIDZ(1, 'warn'), HIDZ(2)],
             cap: '1페이즈와 같은 석화의 파동 → 앞에서 쓰러뜨린 새싹 뒤에 숨음 → 이번 비열한 내리치기는 여섯 번 · 새싹이 남아 있는 자리는 예시',
             start: 0,
             steps: [
@@ -461,7 +495,7 @@
             kp: ['쓰러진 새싹 뒤', '여섯 번'] },
 
           { h: '쌍격 두 번째: 노려보기 → 후려갈기기 → 휘두르기 → 강하', en: 'Stoneringer 2 (Glower Power)', cast: '비열한 노려보기',
-            d: [...D3A({ xy: W3.N, md: '쌍격' }), GLOW('N', M, 1, 'warn'), GLOW('N', M, 2), ...SPZ(GLN, 30, 2), LAR('N', -1, 3, 'warn'), LAR('N', -1, 4), CLUB(O3.W, M, 5), ...TW(C0, 40, 5, 6)],
+            d: [...D3A({ md: '쌍격' }), GLOW('N', M, 1, 'warn'), GLOW('N', M, 2), ...SPZ(GLN, 30, 2), LAR('N', -1, 3, 'warn'), LAR('N', -1, 4), CLUB(O3.W, M, 5), ...TW(C0, 40, 5, 6)],
             cap: '두 번째 쌍격부터는 첫 벽에서 휘두르는 대신 비열한 노려보기 + 뇌격 → 덩굴 후려갈기기 → 옆 벽에서 남은 무기로 휘두르기 + 가시 확산 → 비열한 강하 → 뒤로는 처음 묶음과 번갈아 되풀이 · 방향은 예시',
             start: 0,
             steps: [
@@ -473,7 +507,7 @@
               '[비열한 강하] 가운데 큰 탑: 모두 들어가 나눠 맞음.'
             ],
             seq: [
-              { s: '직선 비우기', cast: '비열한 노려보기', by: AB, form: { [AB]: '쌍격' }, mv: GLN, face: 180, mk: R8, mkc: ORA },
+              { s: '직선 비우기', cast: '비열한 노려보기', by: AB, form: { [AB]: '쌍격' }, bm: { [AB]: { to: W3.N, leap: 1 } }, mv: GLN, face: 180, mk: R8, mkc: ORA },
               { s: '직선 + 원', cast: '뇌격', by: AB, face: 180, mk: R8, mkc: ORA },
               { s: '빛나는 팔 반대', cast: '덩굴 후려갈기기', by: AB, form: { [AB]: '팔왼' }, mv: MAP(L_SAFE, v => [-v[0], v[1]]), face: 180, mk: [] },
               { s: '돌진', cast: '덩굴 후려갈기기', by: AB, bm: { [AB]: { to: W3.S } }, face: 180 },
@@ -649,14 +683,14 @@
             kp: ['가까운 넷 · 먼 넷'] },
 
           { h: '씨앗 뿌리기: 추적 넷은 외곽으로 · 씨앗 넷은 대각 작은 원', en: 'Sinister Seeds', cast: '씨앗 뿌리기',
-            d: [...D1(), ...PUD(PD.slice(0, 1), 1, 'warn'), ...PUD(PD.slice(0, 1), 2), ...PUD(PD.slice(1, 2), 2, 'warn'), ...PUD(PD.slice(1, 2), 3), ...PUD(PD.slice(2, 4), 3, 'bad', { dl: 0.8 }), ...PUD(PD.slice(4), 3, 'warn'), ...PUD(PD.slice(4), 4), ...SPZ(SD, 30, 4)],
+            d: [...D1(), ...PUD(PD.slice(0, 1), 1, 'warn'), ...PUD(PD.slice(0, 1), 2), ...PUD(PD.slice(1, 2), 2, 'warn'), ...PUD(PD.slice(1, 2), 3), ...PUD(PD.slice(2, 4), 3, 'warn'), ...PUD(PD.slice(2, 4), 4), ...PUD(PD.slice(4), 4, 'bad', { dl: 0.8 }), ...SPZ(SD, 30, 4)],
             cap: '가까운 넷과 먼 넷 가운데 한쪽 = 발밑에 네 번 생기는 반지름 7m 추적 장판 · 다른 쪽 = 잠시 뒤 반지름 6m 로 터지는 씨앗 → 추적은 외곽을 타고 · 씨앗은 바닥 대각의 작은 원 무늬 위 · 그림은 가까운 넷(탱커 · 근접)이 추적인 예시 · 반대면 힐러 · 원거리가 양옆 변에 추적을 놓고 T1 · T2 는 북쪽, D1 · D2 는 남쪽 대각에 씨앗',
             start: 0,
             steps: [
               '[씨앗 뿌리기] 추적 첫 장판이 탱커 · 근접 발밑에: 북서쪽 모서리로 빠지고, 머리 위에 씨앗이 뜬 넷은 자기 대각으로.',
               '[추적 1] 첫 장판이 터짐: T1 · D1 은 서쪽 변, T2 · D2 는 북쪽 변으로 갈라짐.',
-              '[추적 2 · 3] 둘째 · 셋째가 이어서 터짐: 변을 따라 넷째까지 놓고, D3 은 북서쪽 장판이 사라지길 기다림.',
-              '[추적 4 + 씨앗] 넷째 장판과 씨앗 넷이 함께 터짐: 씨앗은 대각 네 곳에 하나씩, 추적조는 안쪽으로.'
+              '[추적 2] 둘째가 터지고 셋째 예고: 변을 따라 넷째까지 놓고, D3 은 북서쪽 장판이 사라지길 기다림.',
+              '[추적 3 · 4 + 씨앗] 셋째 장판과 씨앗 넷이 함께, 곧이어 넷째 장판이 터짐: 씨앗은 대각 네 곳에 하나씩, 추적조는 안쪽으로.'
             ],
             seq: [
               { s: '첫 장판', cast: '씨앗 뿌리기', by: AB, mv: { T1: [-62, -50], D1: [-70, -58], T2: [-50, -62], D2: [-58, -70], H1: [-44, 44], H2: [44, 44], D4: [44, -44], D3: [-34, 14] }, face: 'T1', mk: ['H1', 'H2', 'D3', 'D4'], mkc: ORA },
@@ -669,7 +703,7 @@
             kp: ['추적 = 외곽 · 씨앗 = 대각'] },
 
           { h: '가시 울타리 + 충격(4 · 4) → 가시 성장 = 남쪽으로', en: 'Tendrils of Terror + Impact → Roots of Evil', cast: '가시 울타리',
-            d: [...D1(), ...FEN(SDL, M, 1, 'warn'), ZC([-29, 0], 30, 1, 'buf', 2, { c: ORA }), ZC([29, 0], 30, 1, 'buf', 2, { c: ORA }), ...FEN(SDL, M, 2), ...ROOT(PD, 3, 'warn'), ...BUD(SC4, 3, 4), ...ROOT(PD, 4)],
+            d: [...D1(), ...FEN(SDL, M, 1, 'warn'), ZC([-29, 0], 30, 1, 'buf', 2, { c: ORA }), ZC([29, 0], 30, 1, 'buf', 2, { c: ORA }), ...FEN(SDL, M, 2), ...ROOT(PD, 3, 'warn'), ...BUD(SC4, 3), ...ROOT(PD, 4)],
             cap: '씨앗 자리마다 여덟 방향으로 너비 4m 직선(가시 울타리) + 두 힐러에게 넷씩 나눠 맞는 6m 원(충격) → 보스 서쪽 · 동쪽 작은 빈칸에 홀수조 · 짝수조 → 바로 추적 장판 자리가 반지름 12m 로 다시 터짐(가시 성장) → 모두 남쪽 네모 무늬로',
             start: 0,
             steps: [
@@ -689,7 +723,7 @@
             kp: ['서 = 홀수 · 동 = 짝수', '끝나면 남쪽'] },
 
           { h: '새싹 넷: 돌풍 셋을 끊고 하나만 피하기 → 석화의 파동', en: 'Winding Wildwinds / Crossing Crosswinds → Quarry Swamp', cast: '십자 돌풍',
-            d: [...D1(), ...BUD(HID4, 1), DN(HID4[1], 25, 300, 1, 'warn'), DN(HID4[1], 25, 300, 2), HIDZ(3, 'warn'), HIDZ(4)],
+            d: [...D1(), ...BUD([1, 3, 2, 0].map(k => HID4[k])), DN(HID4[1], 25, 300, 1, 'warn'), DN(HID4[1], 25, 300, 2), HIDZ(3, 'warn'), HIDZ(4)],
             cap: '새싹 둘 = 십자 돌풍(너비 10m 십자), 둘 = 고리 돌풍(5m 안쪽만 안전) → 적 목록 첫째 T1 · 셋째 T2 · 넷째 D3 이 시전을 끊고 남은 하나만 피함(그림은 고리가 남은 예시) → 이어서 석화의 파동 = 새싹 뒤에 숨기 → 늦게 잡으면 대폭풍으로 전멸',
             start: 0,
             steps: [
@@ -699,8 +733,8 @@
               '[석화의 파동] 보이는 사람은 모두 돌이 됨: 새싹 뒤에서 무사 → 돌이 된 새싹을 곧바로 정리.'
             ],
             seq: [
-              { s: '셋 끊기', cast: '고리 돌풍', by: NM(BD, 1), mv: A2R, face: 180, tg: { T1: NM(BD, 0), T2: NM(BD, 2), D3: NM(BD, 3), D1: NM(BD, 1), D2: NM(BD, 1), D4: NM(BD, 1) }, mk: ['T1', 'T2', 'D3'], mkc: SKY },
-              { s: '하나 피하기', cast: '고리 돌풍', by: NM(BD, 1), face: 180, mk: [] },
+              { s: '셋 끊기', cast: '고리 돌풍', by: BD, mv: A2R, face: 180, tg: { T1: NM(BD, 3), T2: NM(BD, 2), D3: NM(BD, 1), D1: BD, D2: BD, D4: BD }, mk: ['T1', 'T2', 'D3'], mkc: SKY },
+              { s: '하나 피하기', cast: '고리 돌풍', by: BD, face: 180, mk: [] },
               { s: '뒤로 숨기', cast: '석화의 파동', by: AB, mv: HIDP, face: 180 },
               { s: '석화', cast: '석화의 파동', by: AB, face: 180, tint: { c: '#b8bcc2', a: 0.2 } }
             ],
@@ -742,7 +776,7 @@
               '[가시 폭풍 + 가시 쇄도] 각자에게 부채꼴, 발밑에 6m 원: 서로 겹치지 않아 무사.'
             ],
             seq: [
-              { s: '모이기', cast: '가시 타격', by: AB, form: { [AB]: '' }, mv: RING([0, 34]), face: 180, mk: ['H1'], mkc: ORA },
+              { s: '모이기', cast: '가시 타격', by: AB, form: { [AB]: '' }, mv: RING([0, 34]), face: 0, mk: ['H1'], mkc: ORA },
               { s: '내리침', cast: '가시 타격', by: AB, face: 0, bm: { [AB]: { to: [0, 34], leap: 1 } }, mk: ['H1'], mkc: ORA },
               { s: '여덟 방향', cast: '가시 폭풍', by: AB, mv: MAP(CLK(52), v => [v[0], v[1] + 34]), face: 0, mk: [] },
               { s: '부채꼴', cast: '가시 폭풍', by: AB, face: 0 }
@@ -752,7 +786,7 @@
             kp: ['모이기 → 여덟 방향'] },
 
           { h: '네오 봄버리안 스페셜 = 북쪽 끝에서 옥상으로 날아가기', en: 'Neo Bombarian Special', cast: '네오 봄버리안 스페셜',
-            d: [...D1(), ZC([0, -88], 13, 1, 'buf', 1, { c: GRN })],
+            d: [...D1({ xy: [0, 34] }), ROOF, ZC([0, -88], 13, 1, 'buf', 1, { c: GRN })],
             cap: '네오 봄버리안 스페셜 = 강한 전체 피해 + 58m 넉백 → 북쪽 끝(북쪽 줄무늬 바깥)에 서야 옥상에 닿음 · 안쪽에서 밀리면 떨어짐 · 넉백 방지 기술은 쓰지 않음',
             start: 0,
             steps: [
@@ -760,8 +794,8 @@
               '[네오 봄버리안 스페셜] 강한 전체 피해와 함께 북쪽으로 58m 날아감: 건너편 옥상에 내려앉음(그림은 거리를 줄임).'
             ],
             seq: [
-              { s: '북쪽 끝으로', cast: '네오 봄버리안 스페셜', by: AB, mv: GO(R8, [[-5, -94], [5, -94], [-15, -94], [15, -94], [-10, -84], [10, -84], [0, -82], [0, -72]]), face: 0 },
-              { s: '날아감', cast: '네오 봄버리안 스페셜', by: AB, face: 0, tint: FLASH, kb: { dir: 0, d: 58, who: R8, arrow: true } }
+              { s: '북쪽 끝으로', cast: '네오 봄버리안 스페셜', by: AB, bm: { [AB]: { to: C0 } }, mv: GO(R8, [[-5, -94], [5, -94], [-15, -94], [15, -94], [-10, -84], [10, -84], [0, -82], [0, -72]]), face: 0 },
+              { s: '날아감', cast: '네오 봄버리안 스페셜', by: AB, face: 0, tint: FLASH, kb: { dir: 0, d: 66, wall: false, who: R8, arrow: true } }
             ],
             roles: [['', '경감'], ['', '경감'], ['', '보호막 · 치유'], ['', '보호막 · 치유'], ['', '경감'], ['', '경감'], ['', '경감'], ['', '']],
             kp: ['북쪽 끝 · 넉백 방지 금지'] }
@@ -808,17 +842,17 @@
             kp: ['탱 → 근 → 힐 → 원'] },
 
           { h: '가시 데스매치 + 비열한 불꽃: 이어진 탱커는 보스 곁', en: 'Thorny Deathmatch + Abominable Blink', cast: '가시 데스매치',
-            d: [...D2('W'), TE(AB, 'T1', W2.W, [-30, 40], 1, 3, GRN), ON('T2', [-42, 93], 60, 2, 'warn', 2, { c: '#ff9a50' }), ON('T2', [-42, 93], 60, 3, 'bad', 3, { ok: ['T2'], falloff: 1, clip: 1, c: TBC })],
+            d: [...D2('W'), TE(AB, 'T1', W2.W, [-30, 40], 1, 3, GRN), ON('T2', [-42, 93], 96, 2, 'warn', 2, { c: '#ff9a50' }), ON('T2', [-42, 93], 96, 3, 'bad', 3, { ok: ['T2'], falloff: 1, clip: 1, c: TBC })],
             cap: '가시 데스매치 = 적개심 첫째와 보스를 가시로 이음 → 멀어질수록 가시 데스매치 단계가 올라 3초마다 큰 피해 → 이어진 T1 은 보스 앞을 지킴 · 비열한 불꽃 = 탱커 한 명에게 멀수록 약한 큰 폭발 → 표시된 탱커는 보스 왼쪽 구석, 나머지는 반대편',
             start: 0,
             steps: [
               '[가시 데스매치] 적개심 첫째인 T1 이 보스와 이어짐: 보스 바로 앞에 머묾.',
               '[비열한 불꽃] T2 에게 표시(예시): 보스 왼쪽(남) 구석으로, 나머지는 북쪽으로.',
-              '[비열한 불꽃] 크게 터짐: 표시된 탱커만 크게 맞고 나머지는 작게 맞음.'
+              '[비열한 불꽃] 크게 터짐: 표시된 탱커만 크게 맞고 24m 떨어진 나머지는 작게 맞음.'
             ],
             seq: [
               { s: '가시로 이음', cast: '가시 데스매치', by: AB, mv: { T1: [-34, 34], T2: [-20, 56], D1: [-20, 20], D2: [-30, 10], H1: [-6, 0], H2: [6, 10], D3: [6, -8], D4: [-20, -8] }, face: 90 },
-              { s: '구석으로', cast: '비열한 불꽃', by: AB, mv: { T1: [-32, 30], T2: [-42, 93], D1: [-20, 14], D2: [-34, 12], H1: [-18, -8], H2: [-2, -4], D3: [8, -14], D4: [-10, -22] }, face: 90, mk: ['T2'], mkc: TBC },
+              { s: '구석으로', cast: '비열한 불꽃', by: AB, mv: { T1: [-32, 30], T2: [-42, 93], D1: [2, -4], D2: [-30, -8], H1: [-20, -24], H2: [-4, -22], D3: [12, -20], D4: [24, -8] }, face: 90, mk: ['T2'], mkc: TBC },
               { s: '터짐', cast: '비열한 불꽃', by: AB, face: 90, mk: ['T2'], mkc: TBC }
             ],
             roles: [['보스 곁 고정', '경감'], ['표시 = 왼쪽 구석', '경감'], ['반대편', 'T1 회복'], ['반대편', 'T2 회복'], ['', ''], ['', ''], ['반대편', ''], ['반대편', '']],
@@ -851,7 +885,7 @@
         wake: '가시로 이어진 채 씨앗을 네 번 놓는 구간.',
         cards: [
           { h: '가시 데스매치: 건물 + 비열한 불꽃: D3 · D4 가 벽을 맡기', en: 'Demolition Deathmatch + Abominable Blink', cast: '가시 데스매치: 건물',
-            d: [...D2('E'), TE(AB, 'T1', W2.E, [34, -50], 1, 3, GRN), TE('벽', 'D3', [0, -106], [-20, -88], 1, 3, GRN), TE('벽', 'D4', [-56, 50], [-42, 40], 1, 3, GRN), ON('T2', [42, -93], 60, 3, 'bad', 3, { ok: ['T2'], falloff: 1, clip: 1, c: TBC })],
+            d: [...D2('E'), TE(AB, 'T1', W2.E, [34, -50], 1, 3, GRN), TE('벽', 'D3', [0, -106], [-20, -88], 1, 3, GRN), TE('벽', 'D4', [-56, 50], [-42, 40], 1, 3, GRN), ON('T2', [42, -93], 96, 3, 'bad', 3, { ok: ['T2'], falloff: 1, clip: 1, c: TBC })],
             cap: '적개심 첫째는 보스와, 보스가 없는 두 벽은 가장 가까운 사람과 선으로 이어짐 → 가시로 바뀌기 전에는 가로챌 수 있음 → D3 = 보스 곁 짧은 벽(북) · D4 = 맞은편 긴 벽(서) → 가시가 되면 그 벽에서 멀어지지 않기 · 이때도 비열한 불꽃이 옴',
             start: 0,
             steps: [
@@ -862,7 +896,7 @@
             seq: [
               { s: '선 받기', cast: '가시 데스매치: 건물', by: AB, mv: { T1: [34, -52], D3: [-10, -88], D4: [-42, 44], T2: [20, -10], D1: [8, -20], D2: [30, 4], H1: [4, -2], H2: [16, 6] }, face: 270, mk: ['T1', 'D3', 'D4'], mkc: GRN },
               { s: '가시로 굳음', cast: '가시 데스매치: 건물', by: AB, mv: { D3: [-20, -88], T2: [26, -72] }, face: 270, mk: ['T1', 'D3', 'D4'], mkc: GRN },
-              { s: '구석에서', cast: '비열한 불꽃', by: AB, mv: { T2: [42, -93], D3: [-34, -90], T1: [32, -44] }, face: 270, mk: ['T2'], mkc: TBC }
+              { s: '구석에서', cast: '비열한 불꽃', by: AB, mv: { T2: [42, -93], D3: [-34, -90], T1: [32, -30], D1: [2, 6], D2: [30, 12], H1: [-8, 16], H2: [16, 20] }, face: 270, mk: ['T2'], mkc: TBC }
             ],
             roles: [['보스와 이어짐', '경감'], ['표시 = 왼쪽 구석', '경감'], ['', '이어진 셋 회복'], ['', '이어진 셋 회복'], ['', ''], ['', ''], ['짧은 벽', '생존기'], ['맞은편 긴 벽', '생존기']],
             sw: { 0: '정한 사람이 못 받아도 가시로 굳기 전이면 더 가까이 가서 가로챌 수 있음.' },
@@ -1025,7 +1059,7 @@
         cards: [
           { h: '씨앗 뿌리기 2 ①: 탱커 · 근접이 씨앗인 경우', en: 'Sinister Seeds 2 (melee seeds)', cast: '씨앗 뿌리기',
             d: [...D3A(), ...DMT(1, 5), ...PUD(W4P[0], 1, 'warn'), ...PUD(W4P[0], 2), ...PUD(W4P[1], 2, 'bad', { dl: 0.8 }), ...PUD(W4P[2], 3), ...PUD(W4P[3], 3, 'bad', { dl: 0.8 }), ...SPZ(SM, 30, 3), ...FEN(SML, M, 4), ...ROOT(W4P.flat(), 4, 'bad'), ZC([-32, 0], 30, 5, 'buf', 5, { c: ORA })],
-            cap: '바깥 넷(힐러 · 원거리)이 추적이면 제 벽을 따라 시계 방향으로 네 번 → 탱커 · 근접은 숫자징 위에 씨앗: T1 = 1 · T2 = 2 · D2 = 3 · D1 = 4 → 여덟 갈래와 커진 원을 보스 곁 빈칸에서 피함 → 그대로 서쪽에서 가시 타격 나눠 맞기 → 여덟 방향으로',
+            cap: '바깥 넷(힐러 · 원거리)이 추적이면 제 벽을 따라 옆으로 네 번(D3 동 · H2 남 · D4 서 · H1 남) → 탱커 · 근접은 숫자징 위에 씨앗: T1 = 1 · T2 = 2 · D2 = 3 · D1 = 4 → 여덟 갈래와 커진 원을 보스 곁 빈칸에서 피함 → 그대로 서쪽에서 가시 타격 나눠 맞기 → 여덟 방향으로',
             start: 0,
             steps: [
               '[씨앗 뿌리기] 바깥 넷 발밑에 추적(예시): 제 벽을 따라 옆으로, 탱커 · 근접은 숫자징으로 갈 준비.',
@@ -1048,7 +1082,7 @@
           { h: '씨앗 뿌리기 2 ②: 힐러 · 원거리가 씨앗인 경우', en: 'Sinister Seeds 2 (ranged seeds)', cast: '씨앗 뿌리기',
             d: [...D3A(), ...DMT(1, 3), ...PUD([S4M[0]], 1, 'warn'), ...PUD([S4M[0]], 2), ...PUD([S4M[1]], 2, 'bad', { dl: 0.8 }), ...PUD([S4M[2]], 3), ...PUD([S4M[3]], 3, 'bad', { dl: 0.8 }), ...SPZ(CR4, 30, 3), ...FEN(CR4L, M, 4), ...ROOT(S4M, 4)],
             cap: '탱커 · 근접이 추적이면 북서쪽에서 시계 방향으로 돌며 네 번 → 힐러 · 원거리는 제 벽 한가운데에 씨앗 → 모두 남서쪽 징 4 뒤로 모여 여덟 갈래와 커진 원을 피함 → 나눠 맞을 힐러가 징 4 위로 올라와 가시 타격 → 여덟 방향으로',
-            start: { T1: [-24, -30], D1: [-34, -26], T2: [-26, -41], D2: [-37, -38], H1: [-80, -20], H2: [80, -20], D3: [-20, -80], D4: [20, 80] },
+            walkIn: false, start: { T1: [-24, -30], D1: [-34, -26], T2: [-26, -41], D2: [-37, -38], H1: [-80, -20], H2: [80, -20], D3: [-20, -80], D4: [20, 80] },
             steps: [
               '[씨앗 뿌리기] 탱커 · 근접 발밑에 추적(예시): 북쪽을 지나 시계 방향으로 돌고, 바깥 넷은 제 벽 한가운데로.',
               '[추적 1 · 2] 둘이 이어서 터짐: 동쪽을 지나 남쪽으로 계속 돎.',
@@ -1072,7 +1106,7 @@
             steps: [
               '[자리 잡기] 숫자징마다 둘씩: 1 = T1 · D3, 2 = T2 · D4, 3 = H2 · D2, 4 = H1 · D1.',
               '[씨앗 내뿜기 1] 탱커 · 힐러에게 원(예시): 징 위에 씨앗을 놓고 딜러는 보스 곁으로 · 북쪽 벽으로 선.',
-              '[가시 울타리 + 비열한 휘두르기] 여덟 갈래와 몽둥이 반원이 함께(예시): 가운데 빈칸에서 무사 → 바로 가시 확산.',
+              '[가시 울타리 + 비열한 휘두르기] 여덟 갈래와 몽둥이 반원이 함께(예시): 가운데 빈칸에서 버티고 바로 전체 피해(가시 확산).',
               '[덩굴 후려갈기기] 몽둥이를 들었던 오른손 쪽(서쪽)이 위험: 동쪽 징 2 · 3 줄로.',
               '[덩굴 후려갈기기] 서쪽을 훑고 남쪽 벽까지 돌진: 이번엔 딜러가 씨앗 차례이므로 갈 징을 미리 봄.'
             ],
@@ -1178,9 +1212,9 @@
     SRC: SRCS(true),
     VID: [],
     audit: '크루저급(영웅) 3 새로 씀(황금 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 1024 아르카디아 선수권: 크루저급(영웅) 3 · 브루트 어보미네이터(BNpcName 13756) · 새싹 어보미네이터(13755) · 비열한 내리치기(A55B · A55C) · 돌 무기(A55D · A57F · A55E · A580) · 쌍격(A5A0 · A5A1) · 근거리 타격(A55F) · 원거리 타격(A560) · 비열한 휘두르기(A561 12m · A562 9~60m · A592 · A5A3 25m 180도 · A593 · A5A5 22~88m 180도) · 비열한 타격(A565~A568 6m) · 포자 주머니(A56A 8m) · 꽃가루(A56B 8m) · 씨앗 뿌리기(A56E 6m · A571 7m) · 충격(A573 6m) · 가시 울타리(A570 · A59A · A59D 60m 십자 × 4m) · 가시 성장(A572 12m) · 십자 돌풍(A90E 너비 10m) · 고리 돌풍(A90D 5~60m) · 대폭풍(A56C) · 석화의 파동(A575) · 폭발(A576) · 가시 타격(A579 6m) · 가시 쇄도(A57A 6m) · 가시 폭풍(A57B 30도) · 네오 봄버리안 스페셜(A57C) · 비열한 노려보기(A94C · A95E 65m × 14m) · 뇌격(A586 6m) · 가시 확산(A587 · A639) · 가시 데스매치(A588 · 건물 A596 · 벽면 A5B0) · 비열한 불꽃(A894) · 포자구름(A58B 8m) · 씨앗 내뿜기(A598 6m) · 무거운 씨앗(A59B 6m) · 비열한 강타(A59E) · 덩굴 후려갈기기(A5A8 · A5AA 70m × 32m) · 비열한 강하(A5AE 8m) · 대폭발(A5AF) · 궁극의 봄버리안 스페셜(A5B1~A5B3) · 가시 데스매치 1~4(Status 4466~4469) · 석화의 저주(437) · 받는 마법 피해량 증가(2941).'
-      + ' 자료: 공개 타임라인(cactbot r7s: 순서 · 시각 · 어느 손이 위험한지) · 공개 모듈(BossmodReborn M07S: 크기 · 바닥 · 벽) · 한국 공략 시트 둘(자리 그림 · 처리 · 끊는 순서 · 큰 탑 순서) · 영문 위키(기본 정보).'
+      + ' 자료: 공개 타임라인(cactbot r7s: 순서 · 시각 · 어느 손이 위험한지) · 공개 모듈(BossmodReborn M07S: 크기 · 바닥 · 벽 · 비열한 불꽃이 약해지는 거리 24m) · 한국 공략 시트 둘(자리 그림 · 처리 · 끊는 순서 · 큰 탑 순서) · 영문 위키(기본 정보).'
       + ' 자료끼리 다른 것: 가시 데스매치: 건물에서 짧은 벽을 맡는 사람(시트 하나는 D3, 다른 하나는 힐러) → D3 쪽 · 3페이즈 석화의 파동 때 새싹(시트 하나는 살려 두라고 함, 다른 하나는 특별한 말이 없음) → 살려 두는 쪽 · 근거리 / 원거리 타격(혼자 무적 또는 둘이 나눔) → 혼자 받는 쪽.'
-      + ' 확인 못 함: 폭발 셋의 정확한 중심 · 포자구름 세 무리의 정확한 자리 · 비열한 불꽃이 약해지는 거리(그림은 15m) · 가시 데스매치 단계가 오르는 정확한 거리 · 새싹 넷 가운데 어느 것이 십자 / 고리인지는 무작위 · 어느 손에 어느 무기인지 · 벽 방향 · 씨앗 대상 순서는 모두 예시 · 영상 공략은 자동 접근이 막혀 보지 못함.'
+      + ' 확인 못 함: 폭발 셋의 정확한 중심 · 포자구름 세 무리의 정확한 자리 · 가시 데스매치 단계가 오르는 정확한 거리 · 새싹 넷 가운데 어느 것이 십자 / 고리인지는 무작위 · 어느 손에 어느 무기인지 · 벽 방향 · 씨앗 대상 순서는 모두 예시 · 영상 공략은 자동 접근이 막혀 보지 못함.'
       + ' 그림에서 줄인 것: 네오 봄버리안 스페셜 넉백 거리(실제 58m) · 2페이즈 바닥은 1m 를 조금 작게 그림 · 여러 명이 한 점에 겹쳐 서는 자리는 이름이 보이게 벌려 세움 · 가시 울타리에 함께 뜨는 반지름 10m 원 표시는 피해가 없어 그리지 않음.'
       + ' 엔진 바람: 바닥 두 개를 한 장면에 이어 그리기 · 벽에 매달린 자세 높이 · 늘어날수록 색이 바뀌는 가시 사슬.'
   });

@@ -33,10 +33,41 @@
   const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
   const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || !o.gq || o.gq === o.sq) return;
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
-    const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
+    const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; return [LAST(z.a || z.xy), z.b].some(q => Array.isArray(q) && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14); });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면(바닥 그림 · 유사는 빼고) 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && o.b !== FL && !String(o.b).startsWith(QS) && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   // 여러 장면에 걸친 장판은 장면마다 하나씩(gq 장면 끝에 작아지며 사라지므로)
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d = c.d.flatMap(o => o && o.z && o.k !== 'warn' && !o.env && !o.hole && o.gq > o.sq && o.gq < 90 ? Array.from({ length: Math.min(o.gq, n) - o.sq + 1 }, (_, i) => Object.assign({}, o, { sq: o.sq + i, gq: o.sq + i })) : [o]); c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
@@ -74,6 +105,7 @@
 
   /* ---- 공통 자리 ---- */
   const S8 = [[-7, -13], [7, -13], [-19, -5], [19, -5], [-7, 2], [7, 2], [-13, 14], [13, 14]], SC = (c, f = 1, o = R8) => GO(o, S8.map(p => [r1(c[0] + p[0] * f), r1(c[1] + p[1] * f)]));
+  const PUP = S(SC([0, 40], 0.9), { H1: [0, 45] }); // 푸딩 파티: 표식이 붙은 H1 이 한가운데
   const SQ4 = [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]], G4 = (list, c, f = 1) => GO(list, SQ4.map(p => [r1(c[0] + p[0] * f), r1(c[1] + p[1] * f)]));
   const G1 = ['T1', 'H1', 'D1', 'D3'], G2 = ['T2', 'H2', 'D2', 'D4'], F1 = ['T1', 'H2', 'D1', 'D2'], F2 = ['T2', 'H1', 'D3', 'D4'];
   const TWO = (a, c) => ({ [a[0]]: [r1(c[0] - 6), c[1]], [a[1]]: [r1(c[0] + 6), c[1]] });
@@ -179,7 +211,7 @@
             kp: ['화살 = 사이', '과녁 = 바깥쪽'] },
 
           { h: '푸딩 파티 = 다섯 번 나눠 맞기 · 폭풍 색칠 = 탱커 둘 벌어지기', en: 'Pudding Party · Color Riot', cast: '푸딩 파티',
-            d: [...D0(), ON('H1', [0, 40], 30, 1, 'buf', 1, { c: GRN }), ON('H1', [0, 40], 30, 2, 'buf', 2, { c: GRN }), ON('T1', [-30, -26], 20, 3, 'warn'), ON('T2', [30, -26], 20, 3, 'warn'), ON('T1', [-30, -26], 20, 4, 'bad', 4, { ok: ['T1'], c: ORA }), ON('T2', [30, -26], 20, 4, 'bad', 4, { ok: ['T2'], c: SKY })],
+            d: [...D0(), ON('H1', [0, 45], 30, 1, 'buf', 1, { c: GRN }), ON('H1', [0, 45], 30, 2, 'buf', 2, { c: GRN }), ON('T1', [-30, -26], 20, 3, 'warn'), ON('T2', [30, -26], 20, 3, 'warn'), ON('T1', [-30, -26], 20, 4, 'bad', 4, { ok: ['T1'], c: ORA }), ON('T2', [30, -26], 20, 4, 'bad', 4, { ok: ['T2'], c: SKY })],
             cap: '푸딩 파티 = 반지름 6m 쉐어 다섯 번(나중에는 여섯 번) · 폭풍 색칠 = 두 탱커에게 반지름 4m 물감폭탄(난색 = 불 · 한색 = 얼음)',
             start: 0,
             steps: [
@@ -189,7 +221,7 @@
               '[물감폭탄] 난색과 한색이 하나씩 터짐: 저마다 방어 기술로 받음.'
             ],
             seq: [
-              { s: '모이기', cast: '푸딩 파티', by: SR, mv: SC([0, 40], 0.9), face: 0, mk: ['H1'], mkc: GRN },
+              { s: '모이기', cast: '푸딩 파티', by: SR, mv: PUP, face: 0, mk: ['H1'], mkc: GRN },
               { s: '다섯 번', cast: '푸딩 파티', by: SR, face: 0, hits: { n: 5 }, mk: ['H1'], mkc: GRN },
               { s: '탱커 벌어짐', cast: '폭풍 색칠', by: SR, mv: S(HOME, { T1: [-30, -26], T2: [30, -26] }), face: 0, mk: ['T1', 'T2'], mkc: TBC },
               { s: '물감폭탄 둘', cast: '난색 물감폭탄', by: SR, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, mk: ['T1', 'T2'], mkc: TBC }
@@ -215,7 +247,7 @@
             seq: [
               { s: '사막', cast: '풍경화', by: SR, form: S({ [SR]: '낙서' }, FLR('사막')), mv: HOME, face: 'T1', mk: [] },
               { s: '해', cast: '그림 가필', by: SR, form: { [SR]: '' }, face: 'T1', tint: FLASH },
-              { s: '선인장', cast: '그림 가필', by: SR, mv: SC([-22, -78], 0.8), face: 'T1' },
+              { s: '선인장', cast: '그림 가필', by: SR, mv: SC([-28, -78], 0.8), face: 'T1' },
               { s: '바늘 1', cast: '바늘 날리기', by: CA, face: 'T1', mv: {} },
               { s: '바늘 2', cast: '바늘 날리기', by: NM(CA, 10), mv: SC([-72, -76], 0.8), face: 'T1' }
             ],
@@ -315,7 +347,7 @@
             kp: ['비 = 강 밖', '구름 맞은편 다리'] },
 
           { h: '그 뒤 순서: 무스 세례로 바닥 복구 → 양손 그래피티 → 푸딩 파티 여섯 번', en: 'Mousse Mural → Double Style → Pudding Party', cast: '무스 세례',
-            d: [...D0('흙탕', { xy: BRV }), { b: TG, xy: C0, r: 14, c: '#e83848', sq: 2, gq: 2, out: 'fade' }, ...TGA.map((p, i) => ({ b: NM(AR, i + 6), xy: [p[0] * 1.04, p[1] * 1.04], r: 8, c: AC6, nl: i ? 1 : 0, sq: 2, gq: 2, out: 'fade' })), ...TGL.map(l => BQ(l[0], l[1], 35, 2, 'bad')), ON('H1', [0, 40], 30, 3, 'buf', 3, { c: GRN })],
+            d: [...D0('흙탕', { xy: BRV }), { b: TG, xy: C0, r: 14, c: '#e83848', sq: 2, gq: 2, out: 'fade' }, ...TGA.map((p, i) => ({ b: NM(AR, i + 6), xy: [p[0] * 1.04, p[1] * 1.04], r: 8, c: AC6, nl: i ? 1 : 0, sq: 2, gq: 2, out: 'fade' })), ...TGL.map(l => BQ(l[0], l[1], 35, 2, 'bad')), ON('H1', [0, 45], 30, 3, 'buf', 3, { c: GRN })],
             cap: '무스 세례 = 바닥을 원래대로 → 폭풍 색칠 → 양손 그래피티 두 번 → 푸딩 파티 여섯 번 → 사막이나 강부터 되풀이',
             start: 0,
             steps: [
@@ -326,7 +358,7 @@
             seq: [
               { s: '바닥 복구', cast: '무스 세례', by: SR, form: FLR('낙서'), bm: { [SR]: C0 }, mv: HOME, face: 'T1', tint: FLASH, mk: [] },
               { s: '과녁 + 화살', cast: '양손 그래피티', by: SR, form: { [SR]: '낙서' }, uface: Object.fromEntries(TGF.map((a, i) => [NM(AR, i + 6), a])), bm: Object.fromEntries(TGL.map((l, i) => [NM(AR, i + 6), l[1]])), mv: GAP, face: 0 },
-              { s: '여섯 번', cast: '푸딩 파티', by: SR, form: { [SR]: '' }, mv: SC([0, 40], 0.9), face: 0, hits: { n: 6 }, mk: ['H1'], mkc: GRN }
+              { s: '여섯 번', cast: '푸딩 파티', by: SR, form: { [SR]: '' }, mv: PUP, face: 0, hits: { n: 6 }, mk: ['H1'], mkc: GRN }
             ],
             roles: [['', '경감'], ['', '경감'], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['쉐어 여섯 번'] }
@@ -468,7 +500,7 @@
 
           { h: '그림 읽는 법: 서큐버스 · 날개 봄 + 네 발이면 두 명씩', en: 'Double Style patterns · Color Clash (pairs)', cast: '양손 그래피티',
             d: [...D0(), { b: SU, xy: [0, 106], r: 9, c: '#7a40c0', sq: 1, gq: 4 }, ...BMB(COL3(-52), 1, 4, HB), ...LK(SU, [[0, 106]], 1, 1, '#4a90ff'), ...LK(HB, COL3(-52), 1), ZC([0, 102], 150, 2, 'warn', 3, { clip: 1 }), ...CIR(COL3(28), 75, 2, 'warn', 3), ZC([0, 102], 150, 4, 'bad', 4, { clip: 1 }), ...CIR(COL3(28), 75, 4),
-              ...[[-57, -92], [-60, -56], [-90, -88], [-90, -34]].map(p => ZC(p, 30, 4, 'buf', 4, { c: GRN }))],
+              ...[[-56, -95], [-56, -52], [-92, -91], [-92, -46]].map(p => ZC(p, 30, 4, 'buf', 4, { c: GRN }))],
             cap: '몰볼 = 몰볼 바로 옆 두 모서리가 안전 · 서큐버스 = 반지름 30m → 맞은편 두 모서리가 안전 · 봄 = 봄 없는 쪽 · 날개 봄 = 봄이 처음 있던 쪽 → 둘이 겹치는 징 하나 · 자리는 무작위',
             start: 0,
             steps: [
@@ -481,7 +513,7 @@
               { s: '서큐 + 날개 봄', cast: '양손 그래피티', by: SR, form: { [SR]: '낙서' }, uface: S({ [SU]: 0 }, FC(HB, COL3(-52), 90)), mv: HOME, face: 0, mk: [] },
               { s: '3번 징에서', mv: SC([60, 60], 0.8), face: 0 },
               { s: '점프', form: { [SR]: '' }, kb: JMP(SC([60, 60], 0.8), [-1, -1]), face: 0 },
-              { s: '둘씩', cast: '암흑의 안개', by: SU, bm: TO(HB, COL3(28)), mv: S(TWO(['T1', 'D1'], [-57, -92]), TWO(['T2', 'D2'], [-60, -56]), TWO(['H1', 'D3'], [-90, -88]), TWO(['D4', 'H2'], [-90, -34])), face: 0, mk: ['T1', 'T2', 'H1', 'H2'], mkc: GRN }
+              { s: '둘씩', cast: '암흑의 안개', by: SU, bm: TO(HB, COL3(28)), mv: { T1: [-60, -95], D1: [-52, -95], T2: [-60, -52], D2: [-52, -52], H1: [-92, -95], D3: [-92, -87], D4: [-92, -50], H2: [-92, -42] }, face: 0, mk: ['T1', 'T2', 'H1', 'H2'], mkc: GRN }
             ],
             roles: [['왼쪽', ''], ['가운데', ''], ['꼭짓점', ''], ['오른쪽', ''], ['왼쪽', ''], ['가운데', ''], ['꼭짓점', ''], ['오른쪽', '']],
             sw: { 0: '몰볼 둘 = 그 사이 징 · 서큐버스 둘 = 둘 모두에게서 먼 징.' },
@@ -523,10 +555,10 @@
             ],
             seq: [
               { s: '사막', cast: '풍경화', by: SR, form: S({ [SR]: '낙서' }, FLR('사막')), bm: { [SR]: [22, -54] }, mv: SC([-10, -66], 0.8), face: 'T1', mk: [], tint: FLASH },
-              { s: '첫 묶음', cast: '그림 가필', by: SR, mv: SC([-20, -80], 0.8), face: 'T1' },
+              { s: '첫 묶음', cast: '그림 가필', by: SR, mv: SC([-23, -82], 0.6), face: 'T1' },
               { s: '바늘 1', cast: '바늘 날리기', by: CA, form: { [SR]: '' }, face: 'T1' },
               { s: '바늘 2', cast: '바늘 날리기', by: NM(CA, 5), face: 'T1' },
-              { s: '바늘 3 · 11시', cast: '바늘 날리기', by: NM(CA, 10), mv: SC([-67, -65], 0.8), face: 'T1' },
+              { s: '바늘 3 · 11시', cast: '바늘 날리기', by: NM(CA, 10), mv: SC([-66, -62], 0.7), face: 'T1' },
               { s: '바늘 4 · 12시', cast: '바늘 날리기', by: NM(CA, 15), mv: SC([-15, -84], 0.7), face: 'T1' }
             ],
             roles: [['선두', '방어 기술'], ['', ''], ['지속 치유', ''], ['지속 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -534,7 +566,7 @@
             kp: ['11시 ↔ 12시 ↔ 1시', '여섯 번'] },
 
           { h: '열 축적 43초: 탱커 9시 · 딜러 3시, 나머지 여섯은 12시 → 끈적끈적 무스', en: 'Brûlée · Crowd Brûlée → Sticky Mousse', cast: '열 발산',
-            d: [...D0('사막', { xy: [0, -58] }), ON('T2', [-92, 0], 75, 1, 'warn', 1, { clip: 1 }), ON('D2', [92, 0], 75, 1, 'warn', 1, { clip: 1 }), ON('T2', [-92, 0], 75, 2, 'bad', 2, { ok: ['T2'], clip: 1 }), ON('D2', [92, 0], 75, 2, 'bad', 2, { ok: ['D2'], clip: 1 }), ON('D1', [0, -88], 30, 2, 'buf', 2, { c: GRN }),
+            d: [...D0('사막', { xy: [22, -54] }), ON('T2', [-92, 0], 75, 1, 'warn', 1, { clip: 1 }), ON('D2', [92, 0], 75, 1, 'warn', 1, { clip: 1 }), ON('T2', [-92, 0], 75, 2, 'bad', 2, { ok: ['T2'], clip: 1 }), ON('D2', [92, 0], 75, 2, 'bad', 2, { ok: ['D2'], clip: 1 }), ON('D1', [0, -88], 30, 2, 'buf', 2, { c: GRN }),
               ON('H2', SPR.H2, 20, 3, 'bad', 3, { ok: ['H2'], c: ORA }), ON('D1', SPR.D1, 20, 3, 'bad', 3, { ok: ['D1'], c: ORA }), ON('H2', SPR.H2, 20, 4, 'buf', 4, { c: GRN }), ON('D1', SPR.D1, 20, 4, 'buf', 4, { c: GRN })],
             cap: '열 축적(43초) = 끝나면 반지름 15m → 탱커 한 명은 9시 끝, 딜러 한 명은 3시 끝 · 고열 축적 = 반지름 6m를 여섯 명이 나눠 맞기 → 12시 보스 앞 · 대상은 예시',
             start: 0,
@@ -545,7 +577,7 @@
               '[폭발] 1조는 서쪽, 2조는 동쪽의 묶인 사람에게: 네 명씩 나눠 맞음.'
             ],
             seq: [
-              { s: '9시 · 3시 · 12시', mv: S(GO(['T1', 'H1', 'H2', 'D1', 'D3', 'D4'], [[-9, -76], [-15, -88], [15, -88], [0, -86], [-9, -95], [9, -95]]), { T2: [-92, 0], D2: [92, 0] }), face: 'T1', mk: ['T2', 'D2'], mkc: RED },
+              { s: '9시 · 3시 · 12시', bm: { [SR]: [0, -58] }, mv: S(GO(['T1', 'H1', 'H2', 'D1', 'D3', 'D4'], [[-9, -76], [-15, -88], [15, -88], [0, -86], [-9, -95], [9, -95]]), { T2: [-92, 0], D2: [92, 0] }), face: 'T1', mk: ['T2', 'D2'], mkc: RED },
               { s: '열 발산', cast: '열 발산', by: SR, face: 'T1', mk: ['T2', 'D2', 'D1'], mkc: RED },
               { s: '산개 · 속박', cast: '끈적끈적 무스', by: SR, bm: { [SR]: C0 }, mv: SPR, face: 'T1', mk: ['D1', 'H2'], mkc: ORA },
               { s: '넷씩', cast: '폭발', by: SR, mv: { T1: [-12, 20], H1: [-33, 26], D3: [-22, 40], T2: [26, -10], D2: [30, 13], D4: [44, -8] }, face: 0, mk: ['D1', 'H2'], mkc: GRN }
@@ -564,7 +596,7 @@
               '[열 발산 · 바늘 날리기] 두 힐러의 큰 원과 선인장이 함께 터짐: 세 모서리에 나뉘어 무사.'
             ],
             seq: [
-              { s: '유사', cast: '그림 가필', by: SR, form: { [SR]: '낙서' }, mv: S(GO(['T1', 'T2', 'D1', 'D2', 'D3', 'D4'], CRN), { H1: [-88, 70], H2: [-70, 88] }), face: 0, mk: [] },
+              { s: '유사', cast: '그림 가필', by: SR, form: { [SR]: '낙서' }, mv: S(GO(['T1', 'T2', 'D1', 'D2', 'D3', 'D4'], CRN), { H1: [-97, 67], H2: [-67, 97] }), face: 0, mk: [] },
               { s: '세 모서리', form: { [SR]: '' }, mv: { H1: [-90, -90], H2: [90, 90] }, face: 0, mk: ['H1', 'H2'], mkc: RED },
               { s: '열 발산', cast: '열 발산', by: SR, face: 0, mk: ['H1', 'H2'], mkc: RED }
             ],
@@ -573,7 +605,7 @@
             kp: ['여섯 = 선인장 맞은편', 'H1 왼쪽 · H2 오른쪽'] },
 
           { h: '팡팡 푸딩: 봄은 유사 안에 · 날개 봄은 유사를 보고 밖에서', en: 'Pudding Graf · Double Style', cast: '팡팡 푸딩',
-            d: [...D0('사막'), QSU('북', 1, 4), QSZ('북', 1, 'warn', 2), QSZ('북', 3), QSZ('북', 4), ...TH.map((r, i) => TE(SR, r, C0, PUD[r], 1, 3, '#ff70c0')), ...DP.map((r, i) => TE(SR, r, C0, PUD[r], 1, 3, '#60b0ff')), ...SPZ(PUD, 30, 2), ...TH.map((r, i) => ({ b: NM(BM, i), xy: PUD[r], r: 8, c: BC6, nl: i ? 1 : 0, sq: 3, gq: 5, out: 'fade' })), ...DP.map((r, i) => ({ b: NM(HB, i), xy: PUD[r], r: 8, c: HC6, nl: i ? 1 : 0, sq: 3, gq: 5, out: 'fade' })), ...DP.map(r => AW(PUD[r], [PUD[r][0], PUD[r][1] - 80], 3, 3, '#ffd0ff'))],
+            d: [...D0('사막'), Object.assign(QSU('가운데', 0, 1), { b: QS + '#2' }), QSU('북', 1, 4), QSZ('북', 1, 'warn', 2), QSZ('북', 3), QSZ('북', 4), ...TH.map((r, i) => TE(SR, r, C0, PUD[r], 1, 3, '#ff70c0')), ...DP.map((r, i) => TE(SR, r, C0, PUD[r], 1, 3, '#60b0ff')), ...SPZ(PUD, 30, 2), ...TH.map((r, i) => ({ b: NM(BM, i), xy: PUD[r], r: 8, c: BC6, nl: i ? 1 : 0, sq: 3, gq: 5, out: 'fade' })), ...DP.map((r, i) => ({ b: NM(HB, i), xy: PUD[r], r: 8, c: HC6, nl: i ? 1 : 0, sq: 3, gq: 5, out: 'fade' })), ...DP.map(r => AW(PUD[r], [PUD[r][0], PUD[r][1] - 80], 3, 3, '#ffd0ff'))],
             cap: '팡팡 푸딩 = 보스와 이어진 줄로 봄 네 명 · 날개 봄 네 명(탱커와 힐러 / 딜러로 나뉨) → 반지름 6m 산개로 맞고 봄이 놓임 · 유사에 빠진 봄은 터지지 않음 → 여덟 개 모두 유사로 · 유사는 북쪽 또는 남쪽(예시 북쪽)',
             start: 0,
             steps: [
@@ -599,13 +631,13 @@
         wake: '3분 38초 슈거 소울 → 네 번에 나눠 쫄이 나옴. 양 옆에 다람쥐가 있으면 양이 강해짐. 6분 59초 무스 세례 때 쫄이 남아 있으면 전멸.',
         cards: [
           { h: '1웨이브: 양 9시 · 다람쥐 6시 · 냥아치 → 양 순서', en: 'Live Painting #1', cast: '즉석 그리기',
-            d: [...D0(), AD(SH, 0, [-44, -3], 9, '#6a4a40', 1), AD(SQR, 0, [25, 0], 6, '#b06030', 1), AD(SQR, 1, [56, 0], 6, '#b06030', 1), AD(CT, 0, [5, -56], 7, '#2c3458', 1), ZC([-32, 34], 30, 3, 'bad', 3, { c: ORA })],
+            d: [...D0(), AD(SH, 0, [-44, -3], 9, '#6a4a40', 1), AD(SQR, 0, [25, 0], 6, '#b06030', 1), AD(SQR, 1, [56, 0], 6, '#b06030', 1), AD(CT, 0, [5, -56], 7, '#2c3458', 1), ZC([-40, 48], 30, 3)],
             cap: '즉석 그리기 1 = 서쪽 양 · 동쪽 다람쥐 둘 · 북쪽 냥아치 · 양의 평타가 몹시 아프고 다람쥐와 붙으면 더 강해짐 · 냥아치 = 뛰어다니며 반지름 6m 장판, 등장 약 43초 뒤 전멸기',
             start: 0,
             steps: [
               '[즉석 그리기] 양 · 다람쥐 둘 · 냥아치가 나옴: T2는 양, T1은 다람쥐를 잡음.',
               '[자리] T1은 보스와 다람쥐를 6시로, T2는 양을 9시에: 둘을 멀리 떼어 놓음.',
-              '[내놔라냥] 냥아치가 한 사람 발밑에 반지름 6m 원: 비켜서며 양 곁에서 함께 때림.',
+              '[내놔라냥] 냥아치가 한 사람에게 뛰어가 제 둘레 반지름 6m를 침: 비켜서며 양 곁에서 함께 때림.',
               '[처치] 냥아치를 먼저, 이어서 양: 다음 묶음이 나오기 전까지 끝냄.'
             ],
             seq: [
@@ -631,7 +663,7 @@
             seq: [
               { s: '줄 잇기', cast: '즉석 그리기', by: SR, form: { [SR]: '낙서' }, uface: { [SQR]: 180, [NM(SQR, 1)]: 180, [NM(SQR, 2)]: 0, [NM(SQR, 3)]: 0, [RY]: 0, [NM(RY, 1)]: 0 }, mv: { T1: [18, 54], T2: [-6, -6], H1: [52, -66], H2: [0, 6], D1: [-8, 10], D2: [44, 4], D3: [40, -4], D4: [-50, -66] }, face: 'T1', mk: ['D4', 'H1'], mkc: SKY },
               { s: '1시부터', cast: '워터가', by: RY, form: { [SR]: '' }, bm: { [SR]: [40, -14], [SQR]: [28, -28], [NM(SQR, 1)]: [24, -14], [NM(SQR, 2)]: [58, -10], [NM(SQR, 3)]: [66, -24] }, mv: { T1: [40, -48], H1: [94, -93], D4: [-39, -93], T2: [22, 2], H2: [30, 16], D1: [36, 6], D2: [48, 6], D3: [44, 18] }, face: 'T1' },
-              { s: '1시 정리', mv: { H1: [58, 16] }, face: 'T1', mk: ['D4'], mkc: SKY },
+              { s: '1시 정리', mv: { H1: [58, 16], D4: [-90, -62] }, face: 'T1', mk: ['D4'], mkc: SKY },
               { s: '11시로', cast: '워터가', by: NM(RY, 1), bm: { [SR]: [-38, -14], [SQR]: [-50, 6], [NM(SQR, 1)]: [-30, 8], [NM(SQR, 2)]: [-58, -10], [NM(SQR, 3)]: [-18, -4] }, mv: { D4: [-94, -93], T1: [-46, 26], T2: [-4, -20], H2: [4, -4], D1: [-18, -26], D2: [-10, -32], D3: [8, -20], H1: [14, 8] }, face: 'T1' }
             ],
             roles: [['보스 · 다람쥐', '방어 기술'], ['본대 합류', ''], ['1시 줄', ''], ['T1 회복', ''], ['1시 → 11시', ''], ['1시 → 11시', ''], ['1시 → 11시', ''], ['11시 줄', '']],
@@ -639,7 +671,7 @@
             kp: ['D4 11시 · H1 1시', '1시 → 11시'] },
 
           { h: '3웨이브: 재버워크 = 힐러가 묶이기 전 남동쪽 끝 → 기절 T1 · D1 · D2', en: 'Live Painting #3 · Ready Ore Not', cast: '즉석 그리기',
-            d: [...D0('낙서', { xy: [-28, 24] }), AD(SQR, 0, [-40, 40], 6, '#b06030', 0, 4), AD(SQR, 1, [-18, 40], 6, '#b06030', 0, 4), AD(SH, 0, [0, -48], 9, '#6a4a40', 1), AD(JB, 0, [-85, -2], 10, '#7a2a6a', 1, 4), AD(CT, 0, [5, 47], 7, '#2c3458', 1), TE(JB, 'H2', [-85, -2], [78, 82], 2, 3, '#b060ff'), WT([94, -93], 1), WT([-39, -93], 1), WT([-94, -93], 1)],
+            d: [...D0('낙서', { xy: [-38, -14] }), AD(SQR, 0, [-50, 6], 6, '#b06030', 0, 4), AD(SQR, 1, [-30, 8], 6, '#b06030', 0, 4), AD(SH, 0, [0, -48], 9, '#6a4a40', 1), AD(JB, 0, [-85, -2], 10, '#7a2a6a', 1, 4), AD(CT, 0, [5, 47], 7, '#2c3458', 1), TE(JB, 'H2', [-85, -2], [78, 82], 2, 3, '#b060ff'), WT([94, -93]), WT([-39, -93]), WT([-94, -93])],
             cap: '즉석 그리기 3 = 서쪽 재버워크 · 북쪽 양 · 남쪽 냥아치 · 재버워크 = 힐러 한 명에게 속박 사념을 걸고 똑바로 걸어감 → 닿으면 살인 바람(즉사) · 원석 줄게(약 5분 6초) = 전체 피해 약 20만, 그 뒤 다람쥐가 남아 있으면 원석 고마워!로 더 큰 피해',
             start: 0,
             steps: [
@@ -650,7 +682,7 @@
               '[처치] 다람쥐 다음은 냥아치: 양은 T2가 계속 붙잡음.'
             ],
             seq: [
-              { s: '징 확인', cast: '즉석 그리기', by: SR, form: { [SR]: '낙서' }, uface: { [SQR]: 0, [NM(SQR, 1)]: 0, [SH]: 180, [JB]: 90, [CT]: 0 }, mv: { H2: [78, 82], T2: [-18, -44], T1: [-26, 60], H1: [14, 14], D1: [-52, 14], D2: [-54, 28], D3: [-2, 12], D4: [-14, 2] }, face: 'T1', mk: ['H2'], mkc: '#b060ff' },
+              { s: '징 확인', cast: '즉석 그리기', by: SR, form: { [SR]: '낙서' }, uface: { [SQR]: 0, [NM(SQR, 1)]: 0, [SH]: 180, [JB]: 90, [CT]: 0 }, bm: { [SR]: [-28, 24], [SQR]: [-40, 40], [NM(SQR, 1)]: [-18, 40] }, mv: { H2: [78, 82], T2: [-18, -44], T1: [-26, 60], H1: [14, 14], D1: [-52, 14], D2: [-54, 28], D3: [-2, 12], D4: [-14, 2] }, face: 'T1', mk: ['H2'], mkc: '#b060ff' },
               { s: '걸어옴', cast: '속박 사념', by: JB, form: { [SR]: '' }, bm: { [JB]: [-68, 6] }, uface: { [JB]: 115, [SH]: 270 }, mv: { D1: [-56, -10], D2: [-66, 26] }, face: 'T1', mk: ['H2'], mkc: '#b060ff' },
               { s: '기절 셋', bm: { [JB]: [-54, 9] }, mv: { D1: [-60, -9], D2: [-70, 20] }, face: 'T1', mk: ['T1', 'D1', 'D2'], mkc: '#ffd860' },
               { s: '전체 피해', cast: '원석 줄게', by: SR, face: 'T1', tint: FLASH, mk: [] },
@@ -661,7 +693,7 @@
             kp: ['재버워크 → 다람쥐 → 냥아치', '원석 줄게 전에 다람쥐'] },
 
           { h: '4웨이브: 재버워크 → 5시 둥글날개 → 냥아치 → 7시 → 다람쥐 → 양', en: 'Live Painting #4', cast: '즉석 그리기',
-            d: [...D0('낙서', { xy: [0, 30] }), AD(SH, 0, [0, -48], 9, '#6a4a40'), AD(SH, 1, [18, -52], 9, '#6a4a40', 1), AD(JB, 0, [0, -92], 10, '#7a2a6a', 1, 4), AD(RY, 0, [52, 26], 8, '#40c0b0', 1, 5), AD(RY, 1, [-53, 26], 8, '#40c0b0', 1, 6), AD(SQR, 0, [-9, 56], 6, '#b06030', 1, 6), AD(SQR, 1, [9, 56], 6, '#b06030', 1, 6), AD(CT, 0, [30, 66], 7, '#2c3458', 1, 5), TE(RY, 'D4', [52, 26], [86, 0], 1, 5, SKY), TE(NM(RY, 1), 'D3', [-53, 26], [-82, 49], 1, 6, SKY), TE(JB, 'H1', [0, -92], [50, 91], 2, 2, '#b060ff'), WT([95, -62], 2), WT([-94, 43], 2), WT([95, -14], 3), WT([-94, -6], 3), ZC([4, 6], 30, 4, 'bad', 4, { c: ORA })],
+            d: [...D0('낙서', { xy: [-28, 24] }), AD(SH, 0, [0, -48], 9, '#6a4a40'), AD(SH, 1, [18, -52], 9, '#6a4a40', 1), AD(JB, 0, [0, -92], 10, '#7a2a6a', 1, 4), AD(RY, 0, [52, 26], 8, '#40c0b0', 1, 5), AD(RY, 1, [-53, 26], 8, '#40c0b0', 1, 6), AD(SQR, 0, [-9, 56], 6, '#b06030', 1, 6), AD(SQR, 1, [9, 56], 6, '#b06030', 1, 6), AD(CT, 0, [30, 66], 7, '#2c3458', 1, 5), TE(RY, 'D4', [52, 26], [86, 0], 1, 5, SKY), TE(NM(RY, 1), 'D3', [-53, 26], [-82, 49], 1, 6, SKY), TE(JB, 'H1', [0, -92], [50, 91], 2, 2, '#b060ff'), WT([95, -62], 2), WT([-94, 43], 2), WT([95, -14], 3), WT([-94, -6], 3), ZC([4, 6], 30, 4)],
             cap: '즉석 그리기 4 = 북쪽 재버워크와 양 · 남동쪽 · 남서쪽 둥글날개 · 남쪽 다람쥐 둘과 냥아치 · T2는 양 둘을 7시로, T1은 다람쥐와 보스를 5시로 · 워터가 장판은 동쪽 변(D4)과 서쪽 변(D3)에만',
             start: 0,
             steps: [
@@ -673,10 +705,10 @@
               '[처치 4] 남은 양 둘을 본대로 데려와 마무리: 6분 59초 무스 세례 전까지.'
             ],
             seq: [
-              { s: '줄 · 징', cast: '즉석 그리기', by: SR, form: { [SR]: '낙서' }, uface: { [SH]: 180, [NM(SH, 1)]: 180, [JB]: 180, [RY]: 0, [NM(RY, 1)]: 0, [SQR]: 0, [NM(SQR, 1)]: 0, [CT]: 0 }, mv: { T2: [-10, -26], T1: [0, 10], D3: [-82, 49], D4: [86, 0], H1: [50, 91], H2: [18, 4], D1: [16, 38], D2: [-18, 30] }, face: 'T1', mk: ['H1'], mkc: '#b060ff' },
+              { s: '줄 · 징', cast: '즉석 그리기', by: SR, form: { [SR]: '낙서' }, uface: { [SH]: 180, [NM(SH, 1)]: 180, [JB]: 180, [RY]: 0, [NM(RY, 1)]: 0, [SQR]: 0, [NM(SQR, 1)]: 0, [CT]: 0 }, bm: { [SR]: [0, 30] }, mv: { T2: [-10, -26], T1: [0, 10], D3: [-82, 49], D4: [86, 0], H1: [50, 91], H2: [18, 4], D1: [16, 38], D2: [-18, 30] }, face: 'T1', mk: ['H1'], mkc: '#b060ff' },
               { s: '7시 · 5시', cast: '워터가', by: RY, form: { [SR]: '' }, bm: { [SH]: [-66, 32], [NM(SH, 1)]: [-46, 50], [SR]: [33, 23], [SQR]: [46, 8], [NM(SQR, 1)]: [52, 42], [JB]: [18, -28], [CT]: [-18, -4] }, uface: { [JB]: 165, [SH]: 90, [NM(SH, 1)]: 0, [CT]: 180 }, mv: { T2: [-40, 26], T1: [68, 26], D3: [-94, 43], D4: [95, -62], H2: [-4, 28], D1: [4, -28], D2: [32, -30] }, face: 'T1' },
               { s: '기절 셋', bm: { [JB]: [24, -6] }, mv: { D1: [10, -14], D2: [40, -16], D3: [-94, -6], D4: [95, -14] }, face: 'T1', mk: ['T1', 'D1', 'D2'], mkc: '#ffd860' },
-              { s: '5시 · 냥아치', cast: '내놔라냥', by: CT, bm: { [CT]: [4, 6] }, mv: { D1: [44, 48], D2: [30, 52], H1: [6, 62], D4: [58, 58], H2: [-18, 44] }, face: 'T1', mk: [] },
+              { s: '5시 · 냥아치', cast: '내놔라냥', by: CT, bm: { [CT]: [4, 6] }, mv: { D1: [44, 48], D2: [30, 52], H1: [6, 62], D4: [58, 58], H2: [-18, 44], D3: [-44, -24] }, face: 'T1', mk: [] },
               { s: '7시 · 다람쥐', mv: { D1: [-26, 6], D2: [-34, -4], D4: [10, 20], H1: [6, 48], H2: [-6, 34], D3: [-46, -16] }, face: 'T1' },
               { s: '양 둘', bm: { [SH]: [2, 42], [NM(SH, 1)]: [16, 58] }, mv: { T2: [28, 54], D1: [-16, 42], D2: [-6, 62], D3: [-26, 28], D4: [8, 18], H1: [-8, 74], H2: [-14, 14] }, face: 'T1', uface: { [SH]: 100, [NM(SH, 1)]: 80 } }
             ],
@@ -685,7 +717,7 @@
             kp: ['재버워크 먼저', '양은 맨 마지막'] },
 
           { h: '한손 그래피티(화살 격자) → 폭풍 색칠 → 무스 세례', en: 'Single Style (arrows) · Color Riot · Mousse Mural', cast: '한손 그래피티',
-            d: [...D0('낙서', { xy: [33, 23] }), ...ARN(0, 1, 2), ...ARE(0, 1, 2), ...GRD(0, 1, 'warn'), ...GRD(0, 2), WT([95, -14], 1, 2), WT([-94, -6], 1, 2), ON('T1', [4, -6], 20, 3, 'bad', 3, { ok: ['T1'], c: SKY }), ON('T2', [43, 13], 20, 3, 'bad', 3, { ok: ['T2'], c: ORA })],
+            d: [...D0('낙서', { xy: [33, 23] }), ...ARN(0, 1, 2), ...ARE(0, 1, 2), ...GRD(0, 1, 'warn'), ...GRD(0, 2), ...[[95, -62], [95, -14], [-94, 43], [-94, -6]].map(p => Object.assign(WT(p), { sq: 1, gq: 2 })), ON('T1', [4, -6], 20, 3, 'bad', 3, { ok: ['T1'], c: SKY }), ON('T2', [43, 13], 20, 3, 'bad', 3, { ok: ['T2'], c: ORA })],
             cap: '화살 = 북쪽과 동쪽 끝에서 세 줄씩, 폭 7m → 두 방향 화살이 모두 비켜 가는 칸 아홉 곳 · 남은 물 장판을 피해 고름 · 폭풍 색칠 → 무스 세례(쫄이 남아 있으면 전멸)',
             start: 0,
             steps: [
@@ -765,7 +797,7 @@
             kp: ['구름 맞은편 다리', '표식 = 1칸 · 2칸'] },
 
           { h: '푸딩 파티 = 마지막 다리 위에서 다섯 번', en: 'Pudding Party ×5', cast: '푸딩 파티',
-            d: [...D0('흙탕', { xy: BRV }), ON('H1', BRE, 30, 1, 'warn'), ON('H1', BRE, 30, 2, 'buf', 2, { c: GRN })],
+            d: [...D0('흙탕', { xy: BRV }), ON('H1', BRE, 30, 1, 'buf', 1, { c: GRN }), ON('H1', BRE, 30, 2, 'buf', 2, { c: GRN })],
             cap: '푸딩 파티 = 반지름 6m 쉐어 다섯 번(한 번에 약 10만) → 마지막 백뢰를 피한 다리 위에 그대로 모임',
             start: 0,
             steps: [
@@ -834,7 +866,7 @@
           { h: '탑이 한 땅에 넷: 탱커와 근거리가 넷 있는 땅으로 한 칸씩 돌기', en: 'Wingmark · Towers (4 / 2 / 2)', cast: '날개 낙서',
             d: [...D0('용암', { xy: [0, 22] }), ...TW(Object.values(TC), 1, 5), ...[[77, -26], [-67, -36], [-3, 72]].flatMap(p => [ZC(p, 15, 4, 'warn', 4, { c: '#b080ff' }), ZC(p, 15, 5, 'bad', 5, { c: '#b080ff' })])],
             cap: '1시에 탑 넷 = 모두 시계 반대 방향으로 한 땅씩 · 11시에 탑 넷 = 모두 시계 방향으로 한 땅씩 → 탱커와 근거리 네 명이 늘 탑 넷인 땅으로 · 그림은 1시 넷',
-            start: 0,
+            start: TA, walkIn: false, // 앞 카드(6시 여덟)와 둘 중 하나로 나오는 무늬 → 첫 탑이 끝난 자리에서 시작
             steps: [
               '[날개 낙서] 1시에 탑 넷, 11시와 6시에 둘씩(예시): 모두 시계 반대 방향으로 옮길 차례.',
               '[자리 잡기] 탱커와 근거리는 남쪽 끝에서 1시를 봄: H2 · D4는 1시 끝에서 11시, H1 · D3는 11시 끝에서 6시를.',
