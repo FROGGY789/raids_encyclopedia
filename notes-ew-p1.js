@@ -33,7 +33,7 @@
   const AS = (o, ...x) => Object.assign({}, o, ...x);
 
   // 경기장 밖으로 넘치는 장판 자르기(재생편과 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH, rect = [100, 100]) => {
+  const CLP = (PH, rect = [100, 100]) => {
     const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
     PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [], sq4 = d.some(o => o && o.arena === 'rect');
       const over = (p, r) => sq4 ? Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]) : Math.hypot(p[0], p[1]) + r - 100;
@@ -45,6 +45,38 @@
         if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
         if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
         const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+    return PH; };
+
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 · 유닛 */
@@ -95,7 +127,7 @@
       lines: ['**징벌격** = 무기를 휘두르는 손 쪽 반이 터짐 → 반대쪽 반', '**얼음불 침식** = 불의 침식이면 얼음(파랑) · 얼음의 침식이면 불(빨강) 결정 칸으로 · 맞을 때마다 색이 바뀜', '**광염 감옥** = 둥근 방 · 보스 둘레의 구슬과 같은 색 칸이 터짐 → 다른 색 칸으로', '**징벌 연격** = 한 명이 직선에 밀린 뒤 그 사람에게 다 같이 모임'],
       wipe: '같은 색 결정 거듭 맞음 · 칸 사이 줄 위 · 진 홀리 혼자', text: '처음 바닥: 징벌격(손 쪽 반) · 사슬난류(전체) · 징벌 연격(직선 넉백 → 진 홀리 쉐어) · 통격(탱버). 얼음불 침식: 방이 넷으로 나뉘고 결정 3개씩 → 아래부터 차례로 세 번 폭발, 디버프와 반대 색 칸으로. 광염 감옥: 둥근 방 여덟 조각의 불 칸 · 빛 칸이 번갈아 터짐(폭쇄) · 손 쪽 반까지 겹침(징벌 폭쇄) → 감옥 폐쇄. 뒤에는 얼음불 침식(끝에 징벌격이 겹침)과 광염 감옥이 되풀이.',
       flow: [['처음 바닥', '징벌격 · 연격', '통격', ERC], ['얼음불 침식', '반대 색 결정', '세 번 폭발', ICE], ['광염 감옥', '폭쇄 · 칸 색', '징벌 폭쇄', FIRE], ['되풀이', '침식 + 징벌격', '감옥', '#6a5a90']] },
-    PH: CUT(chain([
+    PH: CUT(CLP(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'p1w', name: '준비 · 추천 징 · 에리크토니오스', color: '#6a5a90',
         wake: '들어가기 전에: 40m 네모 경기장. 징 A 북 · B 동 · C 남 · D 서 · 1 북동 · 2 남동 · 3 남서 · 4 북서(예시). 얼음불 침식 때 방이 넷으로 나뉘면 이 징으로 칸을 부름.',
@@ -147,7 +179,7 @@
             kp: ['무기 든 손 쪽 = 위험', '반대쪽 반 = 안전'] },
 
           { h: '징벌 연격(직선 넉백) → 진 홀리(모여서 나눠 맞기)', en: 'Pitiless Flail · True Holy', cast: '징벌 연격',
-            d: [ARENA, ...MARKS(), BOSS(), BQ([0, 0], [0, 300], 30, 1, 'warn', 1), BQ([0, 0], [0, 300], 30, 2, 'bad', 2), ON('D4', [0, 58], 30, 3, 'warn', 3), ON('D4', [0, 58], 30, 4, 'bad', 4)],
+            d: [ARENA, ...MARKS(), BOSS(), BQ([0, 0], [0, 300], 30, 1, 'warn', 1), BQ([0, 0], [0, 300], 30, 2, 'bad', 2), ON('D4', [0, 58], 30, 3, 'warn', 3), ON('D4', [0, 58], 30, 4, 'buf', 4, { c: GOLD })],
             cap: '징벌 연격 = 무작위 한 명(그림은 D4)에게 폭 6m 직선 · 맞으면 뒤로 약 11m 밀림 → 약 7초 뒤 같은 사람에게 진 홀리(6m 원) = 모여서 나눠 맞음',
             start: BASE,
             steps: [
@@ -283,7 +315,7 @@
             kp: ['① 손 반대쪽 반', '② 구슬과 다른 색 칸'] },
 
           { h: '감옥 안의 징벌 연격 · 진 홀리 → 징벌 폭쇄 → 감옥 폐쇄', en: 'Pitiless Flail · True Holy · Aetherflail · Slam Shut', cast: '감옥 폐쇄',
-            d: [CELL({ gq: 6 }), BOSS(), BQ([0, 0], [0, 300], 30, 1, 'warn', 1), BQ([0, 0], [0, 300], 30, 2, 'bad', 2), ON('D4', [0, 58], 30, 3, 'bad', 3), CQ([0, 0], 270, 180, 100, 4, 'warn', 4), CQ([0, 0], 270, 180, 100, 5, 'bad', 5)],
+            d: [CELL({ gq: 6 }), BOSS(), BQ([0, 0], [0, 300], 30, 1, 'warn', 1), BQ([0, 0], [0, 300], 30, 2, 'bad', 2), ON('D4', [0, 58], 30, 3, 'buf', 3, { c: GOLD }), CQ([0, 0], 270, 180, 100, 4, 'warn', 4), CQ([0, 0], 270, 180, 100, 5, 'bad', 5)],
             cap: '감옥 안에서도 징벌 연격(직선 넉백 → 진 홀리)은 똑같이 처리 · 이때는 칸이 터지지 않음 · 이어서 징벌 폭쇄 한 번 더 → 감옥 폐쇄 = 전체 피해와 함께 네모 방으로 돌아감',
             start: POL(MIR(WL)),
             steps: [
@@ -339,7 +371,7 @@
             sw: { 4: '세 번째 폭발 전에 미리 건너가면 결정 색이 틀리거나 줄 위에서 죽음. 폭발을 맞고 나서 움직임.' },
             kp: ['세 번째 폭발 → 바로 손 반대쪽', '그 뒤는 되풀이'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['징벌격', '어디?', '무기 든 손의 반대쪽 반.'],
       ['징벌 연격', '그다음은?', '밀려난 사람에게 모여 나눠 맞기.'],
@@ -348,15 +380,15 @@
       ['징벌 폭쇄', '순서는?', '손 반대쪽 반 → 구슬과 다른 색 칸.']
     ],
     EV: [
-      ['p1a', 39, '사슬난류', 'aoe', null, 1, 0],
-      ['p1a', 81, '통격', 'tb', 'T1', 1, 0],
-      ['p1b', 135, '사슬난류', 'aoe', null, 1, 0],
-      ['p1b', 148, '통격', 'tb', 'T1', 1, 0],
-      ['p1c', 163, '광염 감옥', 'big', null, 1, 0],
-      ['p1c', 261, '감옥 폐쇄', 'big', null, 1, 0],
-      ['p1d', 316, '사슬난류', 'aoe', null, 1, 0],
-      ['p1d', 327, '사슬난류', 'aoe', null, 1, 0],
-      ['p1d', 337, '통격', 'tb', 'T1', 1, 0]
+      ['p1a', 39, '사슬난류', 'aoe', null, 0, 5],
+      ['p1a', 81, '통격', 'tb', 'T1', 2, 3],
+      ['p1b', 135, '사슬난류', 'aoe', null, 1, 4],
+      ['p1b', 148, '통격', 'tb', 'T1', 1, 5],
+      ['p1c', 163, '광염 감옥', 'big', null, 0, 1],
+      ['p1c', 261, '감옥 폐쇄', 'big', null, 2, 6],
+      ['p1d', 316, '사슬난류', 'aoe', null, 0, 6],
+      ['p1d', 327, '사슬난류', 'aoe', null, 0, 6],
+      ['p1d', 337, '통격', 'tb', 'T1', 0, 7]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],
@@ -412,7 +444,7 @@
       lines: ['**징벌격** = 꺼낸 차례대로 두 번: 낫 = 반대 옆만 안전 · 철퇴 = 밖 · 고리 = 안', '**징벌 연격** = 1위 탱커 넉백 → 다른 탱커가 도발해 진 홀리(모임) · 진 플레어(멀리)', '**결박 사슬** = 근거리(보라) 넷은 안쪽 십자 · 원거리(빨강) 넷은 구석', '**얼음불 침식** = 같은 색 두 번 · 보라 결정 = 죽음 → 두 번째 폭발 때 자리 바꾸기', '**시한부 사슬** = 대상이 선 칸 색이 모두 터짐 → 대상은 불 칸 · 나머지는 빛 칸'],
       wipe: '사슬 원 겹침 · 같은 색 결정 두 번 · 10분 변옥 수감', text: '1구간: 통격 · 결박 사슬(근거리 · 원거리) · 징벌격(무기 둘) · 징벌 연격(신성 · 화염). 2구간: 얼음불 침식(칸 9개 · 결정 3층 · 사이사이 사슬난류). 3구간: 광염 감옥 · 징벌 폭쇄(무기 둘 + 칸 색) · 징벌 연격 · 시한부 사슬 + 통격 · 감옥 폐쇄. 4구간: 4연속 결박 사슬 · 얼음불 침식 + 징벌격. 5구간: 광염 감옥에서 시한부 사슬 + 징벌 연격, 결박 사슬 + 폭쇄(순서 무작위) → 징벌 폭쇄 세 번 → 10분에 변옥 수감(전멸).',
       flow: [['1구간', '결박 사슬', '징벌격 · 연격', ERC], ['2구간', '얼음불 침식', '세 번 폭발', ICE], ['3구간', '감옥 · 폭쇄', '시한부 사슬', FIRE], ['4구간', '4연속 사슬', '침식 + 징벌격', PURP], ['5구간', '감옥 겹침', '변옥 수감(전멸)', '#402060']] },
-    PH: CUT(chain([
+    PH: CUT(CLP(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'ps1w', name: '준비 · 결박 사슬 자리 · 침식 칸 자리', color: '#6a5a90',
         wake: '들어가기 전에: 결박 사슬 산개 자리(안쪽 십자 넷 · 구석 넷)와 자리 바꿀 짝, 얼음불 침식 칸 자리, 근거리 A·B·C·D / 원거리 1·2·3·4 순서를 정함(한국 파티에서 널리 쓰는 방식 · 예시).',
@@ -489,7 +521,7 @@
             kp: ['먼저 꺼낸 무기가 먼저', '낫 = 반대 옆 부채꼴만'] },
 
           { h: '징벌 연격: 신성(탱커 넉백) → 도발 → 진 홀리(모임)', en: 'Pitiless Flail of Grace · True Holy', cast: '징벌 연격: 신성',
-            d: [ARENA, ...MARKS(), BOSS(), BQ([0, 0], [300, -300], 30, 1, 'warn', 1), BQ([0, 0], [300, -300], 30, 2, 'bad', 2), ON('T2', [-34, 44], 30, 3, 'bad', 3)],
+            d: [ARENA, ...MARKS(), BOSS(), BQ([0, 0], [300, -300], 30, 1, 'warn', 1), BQ([0, 0], [300, -300], 30, 2, 'bad', 2), ON('T2', [-34, 44], 30, 3, 'buf', 3, { c: GOLD })],
             cap: '징벌 연격: 신성 = 1위 탱커에게 폭 6m 직선 탱버 · 뒤로 약 15m 밀리고 받는 마법 피해량 증가 → 약 4초 뒤 그때의 1위에게 진 홀리(6m 원 쉐어) · 시전 동안 다른 탱커가 도발해 나머지 여섯과 함께 받음 · 밀리는 쪽은 구석(대각선)이 넉넉함',
             start: { T1: [22, -9], D1: [24, 7], T2: [40, -22], D2: [42, 4], H1: [58, -8], H2: [52, 18], D3: [58, -32], D4: [70, 12] },
             steps: [
@@ -499,7 +531,7 @@
             ],
             seq: [
               { s: '방향 잡기', cast: '징벌 연격: 신성', by: ER, form: F(''), mk: ['T1'], mkc: REDM, mv: { T1: [15, -15], T2: [-20, 26], D1: [-34, 14], D2: [-8, 36], H1: [-54, 30], H2: [-30, 58], D3: [-56, 52], D4: [-10, 68] }, tg: TGT(ER), face: 'T1' },
-              { s: '직선 넉백 · 도발', cast: '징벌 연격: 신성', by: ER, mk: [], aggro: 'T2', face: 45, kb: { from: [0, 0], d: 72, who: ['T1'], arrow: true } },
+              { s: '직선 넉백 · 도발', cast: '징벌 연격: 신성', by: ER, mk: [], aggro: 'T2', face: 45, kb: { from: [0, 0], d: 75, who: ['T1'], arrow: true } },
               { s: '쉐어', cast: '진 홀리', by: ER, mk: ['T2'], mkc: GOLD, mv: GATH([-34, 44], ['T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4']), face: 'T2' }
             ],
             seqMap: [1, 2, 3],
@@ -591,7 +623,7 @@
             ],
             seq: [
               { s: '방향 잡기', cast: '징벌 연격: 화염', by: ER, mk: ['T1'], mkc: REDM, mv: { T1: [15, -15], T2: [-30, -26], D1: [14, 26], D2: [28, 14], H1: [30, 44], H2: [54, 34], D3: [22, 66], D4: [62, 60] }, tg: TGT(ER), face: 'T1' },
-              { s: '직선 넉백 · 도발', cast: '징벌 연격: 화염', by: ER, mk: [], aggro: 'T2', mv: { T2: [-46, -46] }, face: 45, kb: { from: [0, 0], d: 72, who: ['T1'], arrow: true } },
+              { s: '직선 넉백 · 도발', cast: '징벌 연격: 화염', by: ER, mk: [], aggro: 'T2', mv: { T2: [-46, -46] }, face: 45, kb: { from: [0, 0], d: 75, who: ['T1'], arrow: true } },
               { s: '플레어', cast: '진 플레어', by: ER, mk: ['T2'], mkc: REDM, mv: { T2: [-84, -84], T1: [80, -48], D1: [44, 58], D2: [60, 44], H1: [50, 78], H2: [80, 54], D3: [66, 88], D4: [88, 74] }, face: 'T2' }
             ],
             seqMap: [1, 2, 3],
@@ -639,7 +671,7 @@
               '[징벌 폭쇄] 두 번째 낫과 함께 빛 칸이 터짐: 그대로 있으면 안전.'
             ],
             seq: [
-              { s: '직선 넉백 · 도발', cast: '징벌 연격: 화염', by: ER, form: F('', ''), mk: ['T1'], mkc: REDM, mv: { T1: [14, -14], T2: [-34, -26], D1: [16, 26], D2: [30, 12], H1: [32, 44], H2: [54, 34], D3: [22, 66], D4: [52, 54] }, aggro: 'T2', tg: TGT(ER), face: 45, kb: { from: [0, 0], d: 68, who: ['T1'], arrow: true } },
+              { s: '직선 넉백 · 도발', cast: '징벌 연격: 화염', by: ER, form: F('', ''), mk: ['T1'], mkc: REDM, mv: { T1: [14, -14], T2: [-34, -26], D1: [16, 26], D2: [30, 12], H1: [32, 44], H2: [54, 34], D3: [22, 66], D4: [52, 54] }, aggro: 'T2', tg: TGT(ER), face: 45, kb: { from: [0, 0], d: 75, who: ['T1'], arrow: true } },
               { s: '플레어', cast: '진 플레어', by: ER, mk: ['T2'], mkc: REDM, mv: { T2: [-70, -58], T1: [80, -40], D1: [38, 52], D2: [52, 38], H1: [36, 76], H2: [74, 36], D3: [54, 64], D4: [68, 54] }, face: 'T2' },
               { s: '고리 + 낫 + 빛', cast: '징벌 폭쇄', by: ER, form: F('오른고리+왼낫·빛', '빛 예고'), mk: [], mv: CI(112.5, ['T2', 'D1', 'D2', 'T1', 'H1', 'H2', 'D3', 'D4']), face: 0 },
               { s: '첫 번째', cast: '징벌 폭쇄', by: ER, face: 0 },
@@ -759,7 +791,7 @@
         wake: '두 번째 광염 감옥에서는 「시한부 사슬 + 징벌 연격」과 「결박 사슬 + 폭쇄」가 한 번씩, 순서는 무작위. 이어서 징벌 폭쇄 세 번과 사슬난류 세 번 뒤 10분에 전멸기.',
         cards: [
           { h: '광염 감옥 → 시한부 사슬 + 징벌 연격(신성 예시) → 시한 폭발', en: 'Shining Cells · Shackles of Time · Pitiless Flail of Grace', cast: '시한부 사슬',
-            d: [CELL(), BOSS(), BQ([0, 0], P(22.5, 300), 30, 3, 'bad', 3), ON('T2', PP(202.5, 74), 30, 4, 'bad', 4)],
+            d: [CELL(), BOSS(), BQ([0, 0], P(22.5, 300), 30, 3, 'bad', 3), ON('T2', PP(202.5, 74), 30, 4, 'buf', 4, { c: GOLD })],
             cap: '시한부 사슬 대상은 불 칸 · 나머지는 빛 칸에서 징벌 연격까지 처리 · 신성이면 T2가 선 바깥 빛 칸에 모이고, 대상은 바로 안쪽 불 칸에서 함께 맞음(6m 안) · 화염이면 T2만 먼 빛 칸으로 · 그림은 대상 H2 · 신성 예시',
             start: BASE,
             steps: [
@@ -773,7 +805,7 @@
             seq: [
               { s: '전체 · 둥근 방', cast: '광염 감옥', by: ER, tint: FTINT, mv: { D3: [-24, 60], D4: [24, 60] }, tg: TGT(ER), face: 'T1' },
               { s: '대상 → 불 칸', cast: '시한부 사슬', by: ER, mk: ['H2'], mkc: PURP, mv: { T1: PP(337.5, 24), T2: PP(202.5, 74), H2: PP(202.5, 52), D1: PP(192, 68), D2: PP(191, 83), H1: PP(213, 68), D3: PP(214, 83), D4: PP(202.5, 90) }, face: 'T1' },
-              { s: '직선 넉백 · 도발', cast: '징벌 연격: 신성', by: ER, mk: ['H2'], mkc: PURP, mv: { T1: { at: [22.5, 19] } }, aggro: 'T2', face: 22.5, kb: { from: [0, 0], d: 70, who: ['T1'], arrow: true } },
+              { s: '직선 넉백 · 도발', cast: '징벌 연격: 신성', by: ER, mk: ['H2'], mkc: PURP, mv: { T1: { at: [22.5, 19] } }, aggro: 'T2', face: 22.5, kb: { from: [0, 0], d: 75, who: ['T1'], arrow: true } },
               { s: '쉐어', cast: '진 홀리', by: ER, mk: ['T2'], mkc: GOLD, face: 'T2' },
               { s: '불 칸 폭발', cast: '시한 염폭', by: ER, mk: [], form: F(null, '불'), face: 'T2' },
               { s: '전체 피해', cast: '사슬난류', by: ER, tint: DARK, form: F(null, ''), mv: POL(LIGHT8), aggro: 'T1', face: 'T1' }
@@ -852,7 +884,7 @@
             roles: [['경감', ''], ['경감', ''], ['광역 회복', ''], ['광역 회복', ''], ['화력', ''], ['화력', ''], ['화력', ''], ['화력', '']],
             kp: ['10분 = 전멸', '경감은 하나씩'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['징벌격', '낫 · 철퇴 · 고리는?', '낫 = 든 손의 반대 옆 · 철퇴 = 밖 · 고리 = 안. 꺼낸 차례대로.'],
       ['징벌 연격', '신성 · 화염은?', '신성 = 도발한 탱커에게 모임 · 화염 = 도발한 탱커에게서 멀리.'],
@@ -862,21 +894,21 @@
       ['시한부 사슬', '대상은?', '불 칸. 나머지는 빛 칸.']
     ],
     EV: [
-      ['ps1a', 14, '통격', 'tb', 'T1', 1, 0],
-      ['ps1a', 32, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1a', 72, '징벌 연격', 'tb', 'T1', 1, 0],
-      ['ps1a', 105, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1b', 141, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1b', 152, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1b', 168, '징벌 연격', 'tb', 'T1', 1, 0],
-      ['ps1c', 188, '광염 감옥', 'big', null, 1, 0],
-      ['ps1c', 224, '징벌 연격', 'tb', 'T1', 1, 0],
-      ['ps1c', 265, '통격', 'tb', 'T1', 1, 0],
-      ['ps1c', 278, '감옥 폐쇄', 'big', null, 1, 0],
-      ['ps1d', 328, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1d', 389, '사슬난류', 'aoe', null, 1, 0],
-      ['ps1e', 408, '광염 감옥', 'big', null, 1, 0],
-      ['ps1e', 600, '변옥 수감', 'big', null, 1, 0]
+      ['ps1a', 14, '통격', 'tb', 'T1', 0, 1],
+      ['ps1a', 32, '사슬난류', 'aoe', null, 0, 3],
+      ['ps1a', 72, '징벌 연격', 'tb', 'T1', 2, 2],
+      ['ps1a', 105, '사슬난류', 'aoe', null, 3, 5],
+      ['ps1b', 141, '사슬난류', 'aoe', null, 1, 1],
+      ['ps1b', 152, '사슬난류', 'aoe', null, 1, 3],
+      ['ps1b', 168, '징벌 연격', 'tb', 'T1', 2, 2],
+      ['ps1c', 188, '광염 감옥', 'big', null, 0, 1],
+      ['ps1c', 224, '징벌 연격', 'tb', 'T1', 1, 1],
+      ['ps1c', 265, '통격', 'tb', 'T1', 2, 2],
+      ['ps1c', 278, '감옥 폐쇄', 'big', null, 2, 4],
+      ['ps1d', 328, '사슬난류', 'aoe', null, 1, 1],
+      ['ps1d', 389, '사슬난류', 'aoe', null, 2, 5],
+      ['ps1e', 408, '광염 감옥', 'big', null, 0, 1],
+      ['ps1e', 600, '변옥 수감', 'big', null, null, 0]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],

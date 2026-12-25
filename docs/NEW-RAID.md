@@ -124,6 +124,7 @@ H.add({
 ```
 node tools/guide-lint.js <열쇠>        # 글 · 데이터 정적 검사 (서버 필요 없음)
 node tools/guide-lint.js all           # 사이트 전체 요약
+node tools/mit-check.js <열쇠>         # 외생기 시간표(EV) 줄이 맞는 카드 · 장면에 이어졌는지 (「1, 0」 · 「0, 1」 로 채워 두지 않기 · --fix = 답이 하나인 줄 자동 고침)
 node tools/audit-order.js .            # 순서 · 이어짐 점검 (guide-lint 가 자동으로 붙여 줌)
 python3 -m http.server 8765            # 아래 두 개는 로컬 서버가 필요
 node tools/guide-run.js <열쇠>         # 모든 카드를 3D 로 열어 단계를 끝까지 눌러 보고 콘솔 오류 모음

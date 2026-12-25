@@ -34,8 +34,39 @@
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && (Math.hypot(q[0] - p[0], q[1] - p[1]) < 14 || (z.z === 'band' && (Math.abs(q[0] - p[0]) < 3 || Math.abs(q[1] - p[1]) < 3))); });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   const GO = (list, pts) => Object.fromEntries(list.map((r, i) => [r, pts[i]]));
 
   /* ---- 바닥 · 보스 · 징 ---- */
@@ -84,7 +115,7 @@
   const NEAR = [[-22, -7], [-34, -7], [-22, 7], [-34, 7]];
   const DIN = (pts, sq, k, gq) => [...pts, ...pts.map(MX)].map(p => ZC(p, 20, sq, k, gq));
   const KBR = CLK(25), INR = CLK(26);
-  const FARS = S({ T1: [0, -14] }, GO(['D4', 'H2', 'D2', 'T2', 'D1', 'H1', 'D3'], [46, 91, 136, 180, 224, 269, 314].map(a => P(a, 88))));
+  const FARS = S({ T1: [0, 18] }, GO(['D4', 'H2', 'D2', 'T2', 'D1', 'H1', 'D3'], [46, 91, 136, 180, 224, 269, 314].map(a => P(a, 88))));
   const CROSS0 = { T1: [48, -60], D4: [60, -48], H2: [60, 48], D2: [48, 60], T2: [-48, 60], D1: [-60, 48], H1: [-60, -48], D3: [-48, -60] };
   const NSN = { H1: [-24, -74], D3: [-8, -74], T1: [8, -74], D4: [24, -74], D1: [-24, 74], T2: [-8, 74], D2: [8, 74], H2: [24, 74] };
   const FOUR = [[0, -106], [106, 0], [0, 106], [-106, 0]];
@@ -272,7 +303,7 @@
             kp: ['모였다가 바깥으로'] },
 
           { h: '스틱스 = 다섯 번 연속 쉐어', en: 'Styx', cast: '스틱스',
-            d: [...D0(), ON('H1', STK.H1, 30, 2, 'buf', 3, { c: '#d86ab8' })],
+            d: [...D0(), ON('H1', STK.H1, 30, 2, 'buf', 4, { c: '#d86ab8' })],
             cap: '스틱스 = 무작위 한 명에게 쉐어 표식 → 반지름 6m 안에서 다섯 번 연속으로 나눠 맞음 → 끝날 때까지 흩어지지 않기',
             start: 0,
             steps: [
@@ -320,7 +351,7 @@
 
           { h: '계율의 환영: 십자 = 대각에서 피하고 보라 분신 앞으로 → 빛 폭탄 산개', en: 'Shadowed Messengers · Divisive Ruling · Blinding Light', cast: '계율의 환영',
             d: [...D0(), ...CL4(1, 5), LINE(0, 80, 2, 'warn'), LINE(90, 80, 2, 'warn'), LINE(0, 80, 3, 'bad'), LINE(90, 80, 3, 'bad'), ...SIDES(0, 4, 'warn', 4, { c: DK }), LINE(90, 130, 4, 'warn', 4, { c: LT }), ...SIDES(0, 5, 'bad'), LINE(90, 130, 5, 'bad'),
-              ...R8.map(r => ON(r, CLK(80)[r], 30, 7))],
+              ...R8.map(r => ON(r, CLK(80)[r], 30, 7, 'bad', 7, { c: LT }))],
             cap: '계율의 환영 = 동서남북 바깥에 분신 넷(그림: 북 · 남 = 보라 · 동 · 서 = 노랑 · 자리는 때마다 다름) · 모두 분할 집행 → 십자 줄 → 보라 줄은 양옆 · 노란 줄은 넓어짐 → 보라 분신 바로 앞만 안전 · 빛 폭탄 = 저마다 반지름 6m 원 산개',
             start: 0,
             steps: [
@@ -383,7 +414,7 @@
   const LAWI = S(GO(GA, [[-26, -7], [-38, -7], [-26, 7], [-38, 7]]), GO(GB, [[26, -7], [38, -7], [26, 7], [38, 7]])); // 원 안쪽 서 · 동
   // 도넛 구멍: 딜러는 제자리 · 탱커 · 힐러는 시계 방향 한 칸
   const HOLE = { D4: P(45, 64), T1: P(45, 76), D2: P(135, 64), H2: P(135, 76), D1: P(225, 64), T2: P(225, 76), D3: P(315, 64), H1: P(315, 76) };
-  const UPD = S(CLK(88), { T1: [0, -14] });
+  const UPD = S(CLK(88), { T1: [0, 18] });
   // 마법진 전개(거울): 북쪽 · 서쪽에 넷씩 · 폭 10m 줄
   const OFF = [-75, -25, 25, 75], NPA = ['어둠', '빛', '빛', '어둠'], WPA = ['빛', '어둠', '어둠', '빛'];
   const COL = { 빛: LT, 어둠: DK };
@@ -589,7 +620,7 @@
             kp: ['보라 = 가운데 둘씩'] },
 
           { h: '스틱스 = 쓸 때마다 한 번씩 늘어나는 8인 쉐어(5 → 6 → 7 → 8회)', en: 'Styx', cast: '스틱스',
-            d: [...D0(), ON('H1', STK.H1, 30, 2, 'buf', 3, { c: '#d86ab8' })],
+            d: [...D0(), ON('H1', STK.H1, 30, 2, 'buf', 4, { c: '#d86ab8' })],
             cap: '스틱스 = 무작위 한 명에게 반지름 6m 쉐어 · 처음 5회 → 쓸 때마다 1회씩 늘어 마지막은 8회 → 여덟이 끝까지 모여 경감을 나눠 씀',
             start: 0,
             steps: [
@@ -789,7 +820,7 @@
             kp: ['짧은 줄 = 왼쪽', '긴 줄 = 오른쪽', '조정까지 길이 유지'] },
 
           { h: '어둠의 급류 + 빛 폭탄 = 도는 원 셋을 따라 돌며 산개', en: 'Dark Current · Blinding Light', cast: '어둠의 급류',
-            d: [...D0(), ...DC(0, 1, 'warn'), ...DC(0, 2), ...DC(2, 2, 'warn'), ...DC(2, 3), ...DC(4, 3, 'warn'), ...DC(4, 4), ...R8.map(r => ON(r, DCP(4)[r], 30, 4)), ...DC(7, 5)],
+            d: [...D0(), ...DC(0, 1, 'warn'), ...DC(0, 2), ...DC(2, 2, 'warn'), ...DC(2, 3), ...DC(4, 3, 'warn'), ...DC(4, 4), ...R8.map(r => ON(r, DCP(4)[r], 30, 4, 'bad', 4, { c: LT })), ...DC(7, 5)],
             cap: '어둠의 급류 = 가운데 + 양쪽 13m에 반지름 8m 원 셋 → 가운데를 축으로 22.5도씩 여덟 번 돌며 터짐 · 바닥에 도는 빛 무늬로 방향을 봄 · 빛 폭탄 = 저마다 반지름 6m 원 → 서쪽 조 · 동쪽 조가 안쪽(탱커 · 근접) · 바깥쪽(힐러 · 원거리)으로 벌어져 함께 돎',
             start: 0,
             steps: [

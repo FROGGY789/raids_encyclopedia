@@ -523,12 +523,12 @@
       ['대화재', '어디?', '락타팍샤 바로 뒤.']
     ],
     EV: [
-      ['e6a', 21, '초폭풍', 'aoe', null, 1, 0],
-      ['e6b', 114, '착지', 'aoe', null, 1, 0],
+      ['e6a', 21, '초폭풍', 'aoe', null, 0, 3],
+      ['e6b', 114, '착지', 'aoe', null, 0, 1],
       ['e6b', 152, '폭렬염', 'tb', 'T1', 1, 0],
-      ['e6b', 188, '작열의 포효', 'aoe', null, 1, 0],
+      ['e6b', 188, '작열의 포효', 'aoe', null, 2, 4],
       ['e6c', 268, '불보라', 'big', null, 1, 0],
-      ['e6d', 401, '작열의 포효', 'aoe', null, 1, 0]
+      ['e6d', 401, '작열의 포효', 'aoe', null, 3, 7]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],
@@ -1169,18 +1169,18 @@
       ['대화재', '어디?', '락타팍샤 바로 뒤.']
     ],
     EV: [
-      ['es6a', 18, '초폭풍', 'aoe', null, 1, 0],
-      ['es6b', 143, '폭렬염', 'tb', 'T2', 1, 0],
-      ['es6b', 159, '작열의 포효', 'aoe', null, 1, 0],
-      ['es6b', 232, '폭렬염', 'tb', 'T1', 1, 0],
-      ['es6c', 248, '화염신의 저주', 'aoe', null, 1, 0],
-      ['es6c', 273, '폭렬염', 'tb', 'T2', 1, 0],
-      ['es6d', 320, '불보라', 'big', null, 1, 0],
-      ['es6d', 376, '작열의 포효', 'aoe', null, 1, 0],
-      ['es6d', 419, '폭렬염', 'tb', 'T2', 1, 0],
-      ['es6d', 509, '작열의 포효', 'aoe', null, 1, 0],
-      ['es6d', 565, '폭렬염', 'tb', 'T1', 1, 0],
-      ['es6d', 619, '대화재', 'big', null, 0, 2]
+      ['es6a', 18, '초폭풍', 'aoe', null, 0, 1],
+      ['es6b', 143, '폭렬염', 'tb', 'T2', 0, 6],
+      ['es6b', 159, '작열의 포효', 'aoe', null, 0, 9],
+      ['es6b', 232, '폭렬염', 'tb', 'T1', 0, 6],
+      ['es6c', 248, '화염신의 저주', 'aoe', null, 0, 1],
+      ['es6c', 273, '폭렬염', 'tb', 'T2', 0, 6],
+      ['es6d', 320, '불보라', 'big', null, 0, 1],
+      ['es6d', 376, '작열의 포효', 'aoe', null, 0, 10],
+      ['es6d', 419, '폭렬염', 'tb', 'T2', 2, 9],
+      ['es6d', 509, '작열의 포효', 'aoe', null, 0, 10],
+      ['es6d', 565, '폭렬염', 'tb', 'T1', 2, 9],
+      ['es6d', 619, '대화재', 'big', null, 3, 10]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],

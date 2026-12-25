@@ -273,9 +273,9 @@
     ],
     EV: [
       ['nd1', 20, '진홍빛 숨결', 'tb', 'T1', 0],
-      ['nd2', 200, '종언의 용시', 'big', null, 4],
-      ['nd3', 300, '알라 몬', 'tb', 'T1', 4],
-      ['nd4', 500, '아크 몬', 'stack', null, 2]
+      ['nd2', 200, '종언의 용시', 'big', null, 0, 6],
+      ['nd3', 300, '알라 몬', 'tb', 'T1', 0, 5],
+      ['nd4', 500, '아크 몬', 'stack', null, 0, 3]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · The Minstrel\'s Ballad: Nidhogg\'s Rage', 'https://ffxiv.consolegameswiki.com/wiki/The_Minstrel%27s_Ballad:_Nidhogg%27s_Rage', '4단계 전체 순서와 대처(인두질 · 소름 끼치는 포효 · 날개/꼬리 · 그림자 3마리 순서와 탱커 교대 · 90초 · 용시 · 하이 점프 가장자리 · 게이르스코굴 · 혼의 사슬 · 이빨/발톱 · 타오르는 별 · 폭군의 눈동자 · 기둥 4개 + 슈퍼 점프 · 원한의 번개 · 아크 몬 · 사룡의 원한 · 화염 작렬 패턴 1/2 · 11분 전멸)'],
