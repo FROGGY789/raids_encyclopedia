@@ -1,6 +1,6 @@
 /* craft-helper.js — 🔨 제작 도우미 (입구 단축바 「제작 도우미」)
  *
- *   window.JamCraftHelp.mount(el, { item }) · unmount() · ask(item) — hub.js 가 처음 열 때만 이 파일을 받아 부름
+ *   window.JamCraftHelp.mount(el, { item, n }) · unmount() · ask(item, 개수) — hub.js 가 처음 열 때만 이 파일을 받아 부름
  *   담기(이름 · 장비 세트째 · BiS) → 고르기(재료 표 · 만드는 순서 · 제작 나무 + 오른쪽 길안내) → 출발(한 곳씩 큰 지도로)
  *   고르는 방법 다섯 가지는 저장 모양(p: save/mix/fast)에 가진 수 칸의 빈 번호를 더해 적음: hv[0] = 「개당 N길까지」의 N 또는 「가장 싸게」 표시 · hv[1] = 중간 재료 사기
  *   자료: data/craftall/ (tools/craftall-build.js) — 처음엔 이름 색인(index.json)만, 물건을 넣으면 그 물건과 재료 조각(p-· m-)만
@@ -622,11 +622,11 @@ color:var(--ink);max-width:1632px;margin:0 auto;padding:72px 36px 110px;font:500
   const onAuth = () => { if (root && (AU() ? String(AU().user.id) !== S.u || syS === 'lo' : syS !== 'lo')) pull(); }, onVis = () => { if (document.visibilityState === 'visible' && root && AU() && syS !== 'wt') pull(); };
   function mount(h, o) {
     addCss(); let el = h.querySelector(':scope>.jch'); if (!el) { h.innerHTML = ''; el = document.createElement('div'); el.className = 'jch'; h.appendChild(el); } o = o || takeAt(); if (root !== el) { unmount(); root = el; rdS(); shell(); el.onclick = click; el.onchange = change; el.onkeydown = key; el.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-ren]')) { ren = false; setTimeout(() => root && tabs(), 0); } }); iv = setInterval(tickT, 20000); addEventListener('jam:auth', onAuth); document.addEventListener('visibilitychange', onVis); T = null; start(); pull(); }
-    if (o && o.item) askItem(o.item); else if (o && o.list) takeList(o.list);
+    if (o && o.item) askItem(o.item, o.n); else if (o && o.list) takeList(o.list);
   }
   // 다른 화면에서 { k:'craft', item } 으로 부름 → 넣을지 묻는 모습으로 · { k:'craft', list: { n: 이름, it: [[물건, 개수] …] } } → 늘 새 리스트로 (있던 리스트는 안 건드림 · 똑같이 보낸 것이 있으면 그것을 엶)
   function takeAt() { const a = window.JamOpenAt; if (!a || a.k !== 'craft') return null; window.JamOpenAt = null; return a; }
-  addEventListener('jam:openat', () => { if (!root || !root.isConnected) return; const a = takeAt(); if (a && a.item) askItem(a.item); else if (a && a.list) takeList(a.list); });
+  addEventListener('jam:openat', () => { if (!root || !root.isConnected) return; const a = takeAt(); if (a && a.item) askItem(a.item, a.n); else if (a && a.list) takeList(a.list); });
   function takeList(o) {
     askId = 0; menu = ren = false;
     loadIdx().then(() => {
@@ -640,7 +640,7 @@ color:var(--ink);max-width:1632px;margin:0 auto;padding:72px 36px 110px;font:500
       S.c = l.i; S.go = 0; T = null; if (old) wrS(); else touch(l); redraw(); top0(); toast(old ? `「${l.n}」 리스트를 열었어요` : `「${l.n}」 리스트를 새로 만들었어요${cut ? ` · ${cut}가지는 못 넣었어요` : ''}`);
     }, () => {});
   }
-  function askItem(id) { askId = +id || 0; askQ = 1; S.go = 0; if (IDX) { draw(); if (POS.has(askId)) ensure([askId]).then(() => { if (askId === +id && askQ === 1 && PD[id].r.y > 1) { askQ = PD[id].r.y; ask(); } }, () => {}); } top0(); }
+  function askItem(id, n) { const q0 = Math.min(MAXN, Math.max(1, +n || 1)); askId = +id || 0; askQ = q0; S.go = 0; if (IDX) { draw(); if (POS.has(askId)) ensure([askId]).then(() => { if (askId === +id && askQ === 1 && !n && PD[id].r.y > 1) { askQ = PD[id].r.y; ask(); } }, () => {}); } top0(); }
   function unmount() { if (!root) return; if (syT && syS === 'wt') { clearTimeout(syT); send(); } clearInterval(iv); clearTimeout(ckT); clearTimeout(prT); treeOff(); if (RO) RO.disconnect(); removeEventListener('jam:auth', onAuth); document.removeEventListener('visibilitychange', onVis); root.onclick = root.onchange = root.onkeydown = null; root.innerHTML = ''; root = null; prBusy = false; menu = ren = false; }
   window.JamCraftHelp = { mount, unmount, ask: askItem, _t: { loadIdx, ensure, plan, closure, setPrice: (id, v) => PC.set(mkScope().key + '|' + id, { t: Date.now(), v }) } };
 })();

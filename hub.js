@@ -109,7 +109,7 @@ html.jh-pad body{padding-top:0}
 .jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1.5px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/17px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
 .jh-dock .sl .nw{top:-8px;right:-8px}
 @media(max-width:760px){.jh-dock.jh-cards{max-width:none}.jh-dock{display:grid;--z5:min(62px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--z5));gap:27px 8px;padding:14px 10px 30px;border-radius:26px}.jh-dock .sl{--z:var(--z5)!important}.jh-in.jd{padding-left:14px;padding-right:14px}.jh-dock .sl .k{display:none}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 4px);transform:translateX(-50%);height:18px;padding:1.5px 0 0;background:none;font-size:11.5px;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
-/* 통합검색 막대 (독 위 · 누르거나 / · Ctrl+K) */
+/* 검색 막대 (독 위 · 누르거나 / · Ctrl+K) */
 .jh-in.jd{gap:20px}.jh-find{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;height:58px;padding:0 12px 0 18px;border-radius:18px;background:rgba(16,24,50,.62);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 34px -18px rgba(4,10,30,.8),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:650 16px/24px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;transition:background .15s}.jh-find:hover{background:rgba(16,24,50,.78)}.jh-find:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-find svg{width:20px;height:20px;flex:none;color:#ffd96b}.jh-find span{flex:1;padding-top:1px}.jh-find i{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px;height:26px;line-height:26px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.13);color:#dfe6fb;font-size:12.5px;font-weight:700;font-style:normal;box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.3)}
 /* 검색 막대는 위쪽 · 단축바는 맨 아래. 누르면 이 자리(.jh-fw)에서 아래로 펼쳐짐 (find.js 의 inl) */
@@ -276,9 +276,11 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <path d="M54.5 38.5 C 55.8 48, 58 50.2, 67.5 51.5 C 58 52.8, 55.8 55, 54.5 64.5 C 53.2 55, 51 52.8, 41.5 51.5 C 51 50.2, 53.2 48, 54.5 38.5Z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S4 = Shift+1~4) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
-  const DOCK = [['find', '통합검색'], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
+  const FIND_NAME = '검색'; // 「검색」 화면 · 창의 이름: 여기 한 곳만 바꾸면 메뉴 · 단축바 · 화면 제목 · 안내가 모두 바뀜 (JamHub.findName · 권한 표에 보이는 이름만 worker PERMS 의 t)
+  const DOCK = [['find', FIND_NAME], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
   const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4'];
   const PAGES = [
+    { k: 'find', no: '00', t: FIND_NAME, d: '아이템 · 마물 · 퀘스트 · 공략을 한 번에. 아이템은 만드는 법과 살 수 있는 곳까지.', to: '#f3f1f8' },
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
@@ -377,7 +379,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' }, craft: { f: 'craft-helper.js', g: 'JamCraftHelp', c: 'jch-host', t: '제작 도우미', pk: 'gath.craft' } };
+  const XP = { find: { f: 'wiki.js', g: 'JamWiki', c: 'jwk-host', t: FIND_NAME }, quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' }, craft: { f: 'craft-helper.js', g: 'JamCraftHelp', c: 'jch-host', t: '제작 도우미', pk: 'gath.craft' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -530,7 +532,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
     clkTick(); setInterval(clkTick, 1000);
-    hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => { if (c.dataset.go === 'find') openFind(); else go(c.dataset.go, c); }); });
+    hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => { go(c.dataset.go, c); }); });
     hub.querySelector('.jh-find').addEventListener('click', () => openFind());
     relabel(); new MutationObserver(relabel).observe(hub.querySelector('.jh-dock'), { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] });
   }
@@ -565,21 +567,21 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
     const k = e.shiftKey ? (/^[1-4]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
     const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
-    e.preventDefault(); if (el.dataset.go === 'find') openFind(); else go(el.dataset.go, el);
+    e.preventDefault(); go(el.dataset.go, el);
   });
-  // 🔍 통합검색: 처음 부를 때만 받음 (find.js · 목차는 data/find/) — 어느 화면에서든 / · Ctrl+K (글 쓰는 칸 안에서는 / 를 그대로 씀)
+  // 🔍 검색 창: 처음 부를 때만 받음 (find.js · 목차는 data/find/) — 어느 화면에서든 / · Ctrl+K (글 쓰는 칸 안에서는 / 를 그대로 씀)
   let fdLoad = null;
+  const loadFind = () => window.JamFind ? Promise.resolve(window.JamFind) : fdLoad || (fdLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './find.js?v=' + VER; s.onload = () => ok(window.JamFind); s.onerror = () => { fdLoad = null; no(new Error('검색 자료를 못 받았어요')); }; document.head.appendChild(s); }));
   function openFind(q) {
-    if (xOff('find')) return; if (window.JamTour) window.JamTour.seen('find');
+    if (xOff('find')) return; if (window.JamTour) window.JamTour.seen('find', true);
     if (window.JamFind) { window.JamFind.open(q); return; }
-    (fdLoad || (fdLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './find.js?v=' + VER; s.onload = ok; s.onerror = () => { fdLoad = null; no(new Error('통합검색을 못 받았어요')); }; document.head.appendChild(s); })))
-      .then(() => { if (window.JamFind && !window.JamFind.isOpen()) window.JamFind.open(q); }, e => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(e.message); });
+    loadFind().then(() => { if (window.JamFind && !window.JamFind.isOpen()) window.JamFind.open(q); }, e => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(e.message); });
   }
   addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.shiftKey || e.repeat) return; const mod = e.ctrlKey || e.metaKey, t = (e.composedPath && e.composedPath()[0]) || e.target;
     if (mod ? e.code !== 'KeyK' && String(e.key).toLowerCase() !== 'k' : e.key !== '/' || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
     if (window.JamFind && window.JamFind.isOpen()) return; if (xOff('find')) return;
-    e.preventDefault(); openFind();
+    e.preventDefault(); if (cur === 'find' && window.JamWiki && window.JamWiki.focus()) return; openFind(); // 검색 화면 안에서는 그 화면의 검색칸으로
   });
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
   function deal() {
@@ -600,10 +602,10 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     nav = document.createElement('nav'); nav.className = 'jnav'; nav.setAttribute('aria-label', '사이트 메뉴'); nav.hidden = true;
     const tile = (k, t, x) => `<button type="button" class="t" data-go="${k}" aria-label="${t}"${x}><span class="ic">${navIc(k, '_n')}</span><span class="nm" aria-hidden="true">${t}</span></button>`;
     nav.innerHTML = `<button type="button" class="cur" aria-expanded="false" aria-controls="jnav-row"><span class="ci" aria-hidden="true"></span><span class="cn"></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="row" id="jnav-row">${tile('hub', '처음으로', '')}${tile('find', '통합검색', shut('find'))}${PAGES.map(p => tile(p.k, p.t, shut(p.k))).join('')}</div>`;
+      <div class="row" id="jnav-row">${tile('hub', '처음으로', '')}${PAGES.map(p => tile(p.k, p.t, shut(p.k))).join('')}</div>`;
     document.body.appendChild(nav);
     const cb = nav.querySelector('.cur');
-    nav.querySelectorAll('.t').forEach(b => b.addEventListener('click', () => { navOpen(false); b.blur(); if (b.dataset.go === 'find') openFind(); else go(b.dataset.go); }));
+    nav.querySelectorAll('.t').forEach(b => b.addEventListener('click', () => { navOpen(false); b.blur(); go(b.dataset.go); }));
     // 마우스: 올리면 펼침 · 벗어나면 잠깐 뒤 접힘 / 손가락 · 키보드: 누르면 펼침
     nav.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navOpen(true); });
     nav.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navT = setTimeout(() => navOpen(false), 260); });
@@ -772,6 +774,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
+    if (k === 'find' && cur === 'find' && window.JamWiki) { window.JamWiki.home(); return; } // 검색 화면에서 한 번 더 누르면 첫 모습으로
     if (k === 'gath' && gathOff()) return;
     if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
@@ -844,7 +847,6 @@ html.jgated body{overflow:hidden}`;
    * 아무도 안 받으면 15초 뒤 저절로 지움 · 찾은 줄은 JamHub.flash(요소) 로 가운데로 굴려 잠깐 반짝 */
   let oaT = 0;
   function openAt(k, o) {
-    if (k === 'find') { openFind(o && o.q); return; }
     if (k === 'gath' && o && o.page === 'craft') { k = 'craft'; o = o.item ? { item: o.item } : null; } // 예전 연결 (채집 도우미 안에 있던 때)
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
@@ -861,5 +863,5 @@ html.jgated body{overflow:hidden}`;
     if (!el) return; const tall = el.offsetHeight > innerHeight * .6; if (tall) el.style.scrollMarginTop = '84px'; el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: RM ? 'auto' : 'smooth' });
     if (el.animate) el.animate([{ boxShadow: '0 0 0 3px rgba(109,79,224,.95)' }, { boxShadow: '0 0 0 3px rgba(109,79,224,.95)', offset: .6 }, { boxShadow: '0 0 0 3px rgba(109,79,224,0)' }], { duration: 2200, easing: 'ease' });
   }
-  window.JamHub = { go: k => go(k), show, open: openAt, flash, art: (k, x) => ART[k] ? navIc(k, x) : '', renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
+  window.JamHub = { findName: FIND_NAME, findLoad: loadFind, go: k => go(k), show, open: openAt, flash, art: (k, x) => ART[k] ? navIc(k, x) : '', renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
 })();

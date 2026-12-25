@@ -24,6 +24,7 @@
   const wr = v => { if (SIM) return; const o = ls().d; if (o) v.d = Object.assign({}, o, v.d); // 다른 창에서 한 체크도 안 지움
     try { localStorage.setItem(KEY, JSON.stringify(v)); if (ck().length) setCk('', 0); } catch (e) { setCk(Object.keys(v.d || {}).join('.'), 63072000); } };
   // 할 일 (페이지 키 · 제목 · 설명) — 권한 없어서 아이콘이 숨겨진 페이지는 빠짐
+  const FN = (window.JamHub && window.JamHub.findName) || '검색'; // 이름은 hub.js 의 FIND_NAME
   const TODO = [
     ['notes', '공략일지에서 공략 하나 보기', '3D 장면으로 기믹 순서를 봐요'],
     ['review', '공격대에서 지난 트라이 보기', '다시보기 · 피드백 · 기록'],
@@ -31,10 +32,10 @@
     ['gath', '채집 도우미 열어 보기', '시간 맞춰 나오는 채집물 · 물고기'],
     ['hw', '내 숙제 고르기', '일일 · 주간 숙제만 모아 봐요'],
     ['bell', '🔔 내 알람 열어 보기', '오른쪽 위 종 모양 버튼'],
-    ['find', '통합검색으로 찾아보기', '어느 화면에서든 / 를 누르면 열려요'],
+    ['find', FN + '에서 아이템 찾아보기', '어느 화면에서든 / 를 눌러도 돼요'],
   ];
   // 게시판별 둘러보기가 있는 곳 (체크리스트 아래 알약 · 이름은 hub.js 의 페이지 이름과 같게)
-  const PGN = { notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', craft: '제작 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제' };
+  const PGN = { find: FN, notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', craft: '제작 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제' };
   let cur = 'hub', want = null, autoT = 0, lastC = null, hint = null, hintT = 0;
   let A = null, S = rd(); let dr = null, toast = null, qb = null, onHub = false, open = false, away = false, dgT = 0;
 
@@ -197,8 +198,8 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
     clearTimeout(autoT); if (want !== k) return; want = null; if (!PGN[k]) return;
     autoT = setTimeout(() => { if (cur === k && !tourOpen()) pageTour(k, 'full'); }, 800);
   }
-  function seen(k) {
-    if (k !== 'bell' && k !== 'find') { if (cur !== k && tourOpen()) window.JamMarketTour.close(); cur = k; auto(k); } // 다른 게시판으로 넘어가면 둘러보기는 닫음
+  function seen(k, win) { // win = 화면이 아니라 창(검색 창)을 연 것: 할 일 표시만
+    if (k !== 'bell' && !win) { if (cur !== k && tourOpen()) window.JamMarketTour.close(); cur = k; auto(k); } // 다른 게시판으로 넘어가면 둘러보기는 닫음
     if (!TODO.some(([x]) => x === k)) { vis(); return; } S.d = S.d || {}; if (S.d[k]) { vis(); return; } S.d[k] = 1; wr(S); drawDr();
     vis();
   }
