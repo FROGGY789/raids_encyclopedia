@@ -67,7 +67,7 @@
     if (k === 'gath.craftsync') return 'h'; // 워커를 다시 올리기 전: 제작 도우미 리스트는 이 브라우저에만 저장
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
-    if (k === 'book.macro' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'gear.macro') return 'book.macro' in P ? P['book.macro'] : 'v'; // 워커를 다시 올리기 전에는 수첩에 있던 「매크로」 권한을 따라가요
     if (k === 'book.card') return can('book.coll'); // 워커를 다시 올리기 전에는 「수집 도감」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
@@ -180,7 +180,7 @@
     ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jgt .seg [data-tab="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
-    ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'], ['book.macro', '.jbk .seg [data-bt="macro"]'],
+    ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'],
     ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
@@ -189,7 +189,7 @@
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'], ['hw.fcedit', '.jhw .fced'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],
-    ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
+    ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.macro', '.jgr .seg [data-gt="macro"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.make', '.jsb .seg [data-tab="make"]'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],

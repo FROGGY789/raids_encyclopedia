@@ -88,7 +88,6 @@ export const PERMS = [
   { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
   { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
   { k: 'book.card', p: 'book', t: '카드첩', d: ['v', 'v', 'v'] },
-  { k: 'book.macro', p: 'book', t: '매크로', d: ['v', 'v', 'v'] },
   // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
   { k: 'mob', g: 1, t: '마물사전' },
   { k: 'mob.find', p: 'mob', t: '검색 · 지역 출현 지점', d: ['v', 'v', 'v'] },
@@ -123,6 +122,7 @@ export const PERMS = [
   // 장비 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내 세트는 prefs.gm (본인 것만 · /api/me 에는 안 실음)
   { k: 'gear', g: 1, t: '직업' },
   { k: 'gear.calc', p: 'gear', t: '계산표 편집 (내 장비 넣기)', d: ['w', 'w', 'w'] },
+  { k: 'gear.macro', p: 'gear', t: '매크로', d: ['v', 'v', 'v'] },
   { k: 'gear.bis', p: 'gear', t: 'BiS 주소로 불러오기', d: ['w', 'w', 'w'] },
   { k: 'gear.save', p: 'gear', t: '내 장비 계정에 저장', d: ['w', 'w', 'w'] },
   // 숙제 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 고른 숙제·체크는 prefs.hp · prefs.hd (본인 것만 · /api/me 에는 안 실음)
@@ -145,6 +145,7 @@ export const PERMS = [
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
+const WAS = { 'gear.macro': 'book.macro' }; // 자리를 옮긴 칸: 예전 이름으로 저장해 둔 권한을 그대로 이어받음
 export const LEAVES = PERMS.filter(p => !p.g).map(p => p.k);
 
 /* 기록 범위 (공대원 · 공대장만): 탭을 볼 수 있어도 「누구의 점수 · 과외」를 보는지. d: [공대원, 공대장] */
@@ -216,7 +217,7 @@ export function defaultMatrix() { const o = {}; COLS.forEach((r, i) => { o[r] = 
 export function defaultScopes() { const o = {}; SQ_ROLES.forEach((r, i) => { o[r] = {}; SCOPES.forEach(s => { o[r][s.k] = s.d[i]; }); }); return o; }
 function cleanMatrix(m) {
   const d = defaultMatrix(), o = {};
-  COLS.forEach(r => { o[r] = {}; LEAVES.forEach(k => { const v = m && m[r] && m[r][k]; o[r][k] = fcOnly(k) !== (r === FC_ROLE) ? 'h' : LV.includes(v) ? v : d[r][k]; }); });
+  COLS.forEach(r => { o[r] = {}; LEAVES.forEach(k => { const v = m && m[r] && (m[r][k] || m[r][WAS[k]]); o[r][k] = fcOnly(k) !== (r === FC_ROLE) ? 'h' : LV.includes(v) ? v : d[r][k]; }); });
   return o;
 }
 function cleanScopes(m) {
@@ -224,7 +225,7 @@ function cleanScopes(m) {
   SQ_ROLES.forEach(r => { o[r] = {}; SCOPES.forEach(s => { const v = m && m[r] && m[r][s.k]; o[r][s.k] = s.o.some(x => x[0] === v) ? v : d[r][s.k]; }); });
   return o;
 }
-function cleanOverrides(m) { const o = {}; if (m && typeof m === 'object') LEAVES.forEach(k => { if (LV.includes(m[k])) o[k] = m[k]; }); return o; }
+function cleanOverrides(m) { const o = {}; if (m && typeof m === 'object') LEAVES.forEach(k => { const v = m[k] || m[WAS[k]]; if (LV.includes(v)) o[k] = v; }); return o; }
 // 설정 이름에 2 를 붙임: 예전(방문자 · 공대원 · 운영진) 표는 새 역할과 맞지 않아 쓰지 않아요
 const matrix = async env => cleanMatrix(await getSetting(env, 'roles2'));
 const scopes = async env => cleanScopes(await getSetting(env, 'scopes2'));
