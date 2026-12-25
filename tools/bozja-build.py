@@ -6,6 +6,7 @@
             DynamicEvent Fate Item BNpcName ENpcResident Quest ContentFinderCondition SpecialShop ClassJobCategory
 이름은 전부 게임 데이터 번호로 가져온다. 여기 적힌 숫자(자리 · 조건)는 서로 다른 곳 두 군데 이상에서 같은 것만 넣었다.
 마물 · 돌발 교전 자리는 tools/data/bozja-spots.json 에 따로 있다.
+생김새 사진(assets/bzmob/<마물 이름 번호>.webp)이 있는 것은 tools/data/bozja-photos.json 에 적는다.
 """
 import csv, json, os, re, sys
 csv.field_size_limit(10 ** 9)
@@ -34,12 +35,14 @@ hA, A = load('Action'); _, AT = load('ActionTransient'); _, MT = load('MYCTempor
 _, NB = load('MYCWarResultNotebook'); _, DE = load('DynamicEvent'); _, FT = load('Fate'); hI, IT = load('Item'); _, BN = load('BNpcName')
 _, NP = load('ENpcResident'); _, QU = load('Quest')
 SP = json.load(open(os.path.join(ROOT, 'tools/data/bozja-spots.json'), encoding='utf-8'))
+PH = json.load(open(os.path.join(ROOT, 'tools/data/bozja-photos.json'), encoding='utf-8'))   # 생김새 사진
 iN = hI.index('Name') if 'Name' in hI else 10
 iIc = hI.index('Icon')
 item = lambda i: {'id': int(i), 'n': IT[str(i)][iN] or IT[str(i)][1], 'ic': int(IT[str(i)][iIc])}
 npc = lambda i: one(NP[str(i)][1])
 qn = lambda i: pua(QU[str(i)][1])
 bn = lambda i: one(BN[str(i)][1])
+pf = lambda i: PH['file'].get(str(i), i)   # 같은 이름의 마물은 사진 하나를 같이 씀
 
 # ── 로스트 기술 99 · 샤드 34 ─────────────────────────────────────────────
 FR = list(range(30884, 30900)) + [32162, 32163, 32164, 32165] + list(range(32831, 32835)) + list(range(33768, 33780))
@@ -190,6 +193,7 @@ for zi, z in enumerate(ZONES):
         if 'f' + str(i) in nxt: o['nx'] = nxt['f' + str(i)][0]
         if i in ff: o['f'] = ff[i]
         if 'f' + str(i) in evnote: o['nt'] = evnote['f' + str(i)]
+        if 'f' + str(i) in PH['ev']: o['ph'] = [[pf(b), bn(b)] for b in PH['ev']['f' + str(i)]]
         fs.append(o)
     cs = []
     for a, l in CAREA[zi].items():
@@ -200,6 +204,7 @@ for zi, z in enumerate(ZONES):
             if 'c' + str(i) in nxt: o['nx'] = nxt['c' + str(i)][0]
             if i in ff: o['f'] = ff[i]
             if 'c' + str(i) in evnote: o['nt'] = evnote['c' + str(i)]
+            if 'c' + str(i) in PH['ev']: o['ph'] = [[pf(b), bn(b)] for b in PH['ev']['c' + str(i)]]
             cs.append(o)
     ms = []
     for m in SP['mobs'][['n4b4', 'n4b6'][zi]]:
@@ -213,6 +218,7 @@ for zi, z in enumerate(ZONES):
             o['p'] = m['p']; o['f'] = m['f']
             for k in ('w', 'n'):
                 if k in m: o['ni' if k == 'n' else k] = m[k]
+        if m['b'] in PH['mob']: o['ph'] = pf(m['b'])
         ms.append(o)
     b = z['big']
     zones.append({k: z[k] for k in ('key', 'terr', 'map', 'ic', 'rk', 'weather', 'areas', 'camps', 'spots', 'ml')} | {
@@ -287,6 +293,9 @@ raids = [
         '신청: 보즈야 임무 찾기 창에서 신청해요. 정원보다 많으면 추첨이에요.',
         '보상: 로스트 샤드 영웅 · 천계 · 전략, 보즈야 미스릴화가 나와요.']},
 ]
+
+for r in raids:
+    r['ph'] = [[pf(b), bn(b)] for b in PH['raid'].get(r['k'], [])]
 
 # ── 교환 ─────────────────────────────────────────────────────
 names = {}

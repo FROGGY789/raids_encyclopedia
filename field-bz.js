@@ -110,6 +110,10 @@
     return up.concat(e, dn);
   }
   function noteRow(e) { return (e.nt || []).map(([n, g]) => `<div class="rw"><span class="nw sub">전과기록</span><b class="nw">${n}. ${E(D.note[n].n)}</b>${g ? pill('ok', '이기면 꼭 받아요') : ''}</div>`).join(''); }
+  // 생김새 사진 (assets/bzmob/<마물 이름 번호>.webp · ph: 교전은 [[번호, 이름]…], 마물은 번호) — 없으면 아무것도 안 넣음
+  const phImg = (i, nm) => `<img src="${C.BASE}assets/bzmob/${i}.webp?v=${C.VER}" alt="${E(nm)} 생김새" loading="lazy" draggable="false">`;
+  const phFig = (l, c) => l && l.length ? `<div class="${c}">${l.map(p => `<figure>${phImg(p[0], p[1])}<figcaption>${E(p[2] || p[1])}</figcaption></figure>`).join('')}</div>` : '';
+  const phHtml = e => phFig(e.k === 'm' ? e.ph && [[e.ph, e.n, '이 마물']] : e.ph, 'mph bzph');
   function popHtml(z, e, now) {
     const pc = e.x ? ` data-px="${C.pct(e.x, z)}" data-py="${C.pct(e.y, z)}"` : '';
     const top = (ic, p) => `<div class="pop" role="region" aria-label="${E(title(e))}"${pc}><div class="ph1">${ic}<b class="nw">${E(title(e))}</b>${p}<button type="button" class="px" data-bx aria-label="닫기">✕</button></div>`;
@@ -117,13 +121,13 @@
     if (e.k === 'n') return top('', '') + `<div class="fk">${E(e.t)} ${xy(e.x, e.y)}</div></div>`;
     if (e.k === 'm') {
       const s = e.ml ? null : C.stat(z, { w: e.w, night: e.night }, now);
-      return top(rank(e.r), '') + `<div class="fk">${E(z.areas[e.a - 1][0])}${e.x ? ' ' + xy(e.x, e.y) : ''}</div>
+      return top(rank(e.r), '') + phHtml(e) + `<div class="fk">${E(z.areas[e.a - 1][0])}${e.x ? ' ' + xy(e.x, e.y) : ''}</div>
         ${e.ml ? `<div class="rw ka">제IV군단이에요. 이 지역의 ⚙ 자리에 무리 지어 있어요.</div><div class="sec"><div class="st">여러 마리 잡으면</div>${flow([{ mob: e.n }, ...chain(D.ev[e.nx[0] + e.nx[1]]).slice(1)], e)}</div><div class="rw"><span class="ka">가끔 <b class="nw">보즈야 클러스터</b>를 떨어뜨려요</span></div>`
           : `<div class="rw">${cond(e) || pill('', '언제나 있어요')}${C.stPill(s, now)}</div>${e.x ? '' : '<div class="rw sub ka">자리는 확인된 뒤에 넣을게요</div>'}<div class="sec"><div class="st">떨어뜨리는 것</div>${e.f.map(frag).join('')}</div>`}
         ${e.r === 0 ? '<div class="tip">💡 ★ 마물은 아주 세요. 여럿이 함께 잡으세요.</div>' : ''}</div>`;
     }
     const f = e.k === 'f', sib = f ? e.site.l.filter(x => x !== e) : [];
-    return top(`<span class="lvn ${f ? 'bzf' : 'bzc' + (e.duel ? ' du' : '')}">${f ? e.site.no : e.no}</span>`, '') + `<div class="fk">${pill(e.duel ? 'warn' : 'ac', evName(e))}${E(z.areas[e.a - 1][0])} ${xy(e.x, e.y)}</div>
+    return top(`<span class="lvn ${f ? 'bzf' : 'bzc' + (e.duel ? ' du' : '')}">${f ? e.site.no : e.no}</span>`, '') + phHtml(e) + `<div class="fk">${pill(e.duel ? 'warn' : 'ac', evName(e))}${E(z.areas[e.a - 1][0])} ${xy(e.x, e.y)}</div>
       ${f ? '' : `<div class="rw ka sub">${E(e.n)}</div>`}<div class="rw ka">${E(e.d)}.</div>
       <div class="sec"><div class="st">부르는 순서</div>${e.t || e.nx ? flow(chain(e), e) : '<div class="ka">시간이 지나면 저절로 열려요. 같은 자리의 교전이 번갈아 나와요.</div>'}</div>
       ${e.duel ? `<div class="sec"><div class="st">결투에 뽑히려면</div><ul class="mech"><li>앞의 비상 교전 「${E(title(D.ev[e.t[0] + e.t[1]]))}」에서 쓰러지지 않고, 피할 수 있는 공격을 맞지 않아야 해요.</li><li>신청한 사람이 여럿이면 한 명을 뽑아요. 못 뽑히면 용감도가 쌓여서 다음에 뽑힐 확률이 올라가요.</li></ul></div>` : ''}
@@ -208,7 +212,7 @@
       ${G.map(g => { const L = D.notes.filter(n => n.i >= g[1] && n.i <= g[2] && !(b.nl && b.nt[n.i])); return L.length ? `<h4 class="bt4">${g[0]} <span class="pl">${g[1]}~${g[2]}</span></h4><div class="bznt">${L.map(n => `<div class="bzn${b.nt[n.i] ? ' dn' : ''}"><button type="button" class="ck${b.nt[n.i] ? ' on' : ''}" data-bn="${n.i}" aria-pressed="${!!b.nt[n.i]}" aria-label="${E(n.n)} 모음">${b.nt[n.i] ? '✓' : ''}</button><img src="${ICO(n.ic)}" alt="" loading="lazy" width="40" height="40"><div><b class="nw">${n.i}. ${E(n.n)}</b>${noteHow(n)}</div></div>`).join('')}</div>` : ''; }).join('') || '<div class="none">50개를 모두 모았어요!</div>'}`;
   }
   function raidHtml() {
-    return `<h3 class="nw h3l">🏰 큰 전투${lz(39, '들어가는 법')}</h3><div class="bzrd">${D.raids.map(r => `<div class="ddi"><h4>${E(r.n)}</h4><div class="ddw">${r.rk ? pill('ac', '랭크 ' + r.rk) : ''}${pill('', '최대 ' + r.max + '명')}${pill('', r.w)}</div>${r.b.length ? `<p><b>보스</b> ${r.b.map(E).join(' · ')}</p>` : ''}<ul class="ddt">${r.l.map(t => { const i = t.indexOf(': '); return `<li><b>${E(t.slice(0, i))}</b>: ${E(t.slice(i + 2))}</li>`; }).join('')}</ul></div>`).join('')}</div>`;
+    return `<h3 class="nw h3l">🏰 큰 전투${lz(39, '들어가는 법')}</h3><div class="bzrd">${D.raids.map(r => `<div class="ddi"><h4>${E(r.n)}</h4><div class="ddw">${r.rk ? pill('ac', '랭크 ' + r.rk) : ''}${pill('', '최대 ' + r.max + '명')}${pill('', r.w)}</div>${r.b.length ? `<p><b>보스</b> ${r.b.map(E).join(' · ')}</p>` : ''}${phFig(r.ph, 'bzrp')}<ul class="ddt">${r.l.map(t => { const i = t.indexOf(': '); return `<li><b>${E(t.slice(0, i))}</b>: ${E(t.slice(i + 2))}</li>`; }).join('')}</ul></div>`).join('')}</div>`;
   }
 
   /* ---------- 전체 ---------- */
@@ -333,7 +337,10 @@
 .jfd .bza1{display:flex;gap:10px;align-items:center}.jfd .bza1 b{font-size:14px}.jfd .bzic{border-radius:8px;object-fit:contain;flex:none;background:var(--soft)}.jfd .bzps{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}.jfd .bzac .act,.jfd .bzfg .act{display:flex;flex-direction:column}.jfd .bzac .ae2{word-break:keep-all}.jfd .bzfs{margin-top:auto;padding-top:6px}.jfd .bzac.acts,.jfd .bzfg.acts{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 .jfd .bzsr,.jfd .bzal{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}.jfd .bzal .mn1{font-size:12px;font-weight:600}
 .jfd .bznt{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.jfd .bzn{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--in);border:1px solid var(--ln);min-width:0}.jfd .bzn img{border-radius:10px;flex:none;background:var(--soft)}.jfd .bzn>div{min-width:0;font-size:12.5px;line-height:20px;color:var(--sub)}.jfd .bzn>div b{color:var(--tx);font-size:13.5px}.jfd .bzn>div>div{margin-top:4px}.jfd .bzn .ck{margin-top:9px}.jfd .bzn.dn{opacity:.62}
-.jfd .bzrd{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.jfd .bzrel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.jfd .bzrel>div{flex:1;min-width:240px}
+.jfd .bzrd{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.jfd .mph.bzph figure{flex:1}.jfd .mph.bzph img{object-fit:contain}.jfd :is(.bzph,.bzrp) figcaption{max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:keep-all}
+.jfd .bzph:has(figure:nth-child(3)) figcaption{left:3px;padding:1px 4px 0;max-width:calc(100% - 6px)}
+.jfd .bzrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}.jfd .bzrp figure{position:relative;margin:0;min-width:0;height:104px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .bzrp img{display:block;width:100%;height:100%;object-fit:contain}.jfd .bzrp figcaption{position:absolute;left:5px;bottom:5px;height:20px;line-height:20px;padding:1px 8px 0;box-sizing:border-box;border-radius:10px;background:rgba(20,17,30,.72);color:#fff;font-size:11px;font-weight:600}
+.jfd .bzrel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.jfd .bzrel>div{flex:1;min-width:240px}
 @media(max-width:1100px){.jfd .side .lst{max-height:520px}}
 @media(max-width:520px){.jfd .mk.nm.bzm{width:16px;height:16px;font-size:9px}.jfd .mk.bzml{width:15px;height:15px;font-size:10px}.jfd .mk.bzbig{width:20px;height:20px;font-size:12px}.jfd .bzhd .srch{width:100%;margin-left:0}.jfd .bznp,.jfd .bznt,.jfd .bzsh,.jfd .bzac.acts,.jfd .bzfg.acts{grid-template-columns:1fr}.jfd .ord.bzk.bzk button{padding:1px 4px 0;font-size:12px}}
 `;
