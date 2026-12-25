@@ -589,7 +589,7 @@
 .jfd .mk{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;font-weight:800;white-space:nowrap}
 .jfd .mk.ae{width:20px;height:20px;border-radius:5px;transform:translate(-50%,-50%) rotate(45deg);background:#2f6fdb;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
 .jfd .mk.nm{all:unset;position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;width:24px;height:24px;border-radius:50%;border:2px solid #fff;color:#fff;font:800 10.5px/1 ${F};padding-top:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2;transition:transform .15s}
-.jfd .mk.nm:hover{transform:translate(-50%,-50%) scale(1.15)}
+@media(min-resolution:1.9dppx){.jfd .mk.nm{padding-top:.5px}}.jfd .mk.nm:hover{transform:translate(-50%,-50%) scale(1.15)}
 .jfd .mk.nm.dim{opacity:.4}.jfd .mk.nm.dn{filter:grayscale(.6) brightness(.9)}
 .jfd .mk.nm.live{box-shadow:0 0 0 4px rgba(22,163,106,.6),0 2px 6px rgba(0,0,0,.35)}
 .jfd .mk.nm.sel{width:32px;height:32px;font-size:12.5px;outline:3px solid var(--ac);outline-offset:1px;z-index:3;opacity:1}
@@ -607,7 +607,7 @@
 .jfd .mrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
 .jfd .mrow .mbox{min-width:0;width:100%}
 .jfd .phint{border:1.5px dashed var(--ln);border-radius:16px;padding:16px;color:var(--sub);font-size:13px;word-break:keep-all}
-.jfd .mph{display:flex;gap:6px;margin:10px 0 4px}.jfd .mph figure{position:relative;margin:0;min-width:0;height:170px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .mph .m{flex:1.7}.jfd .mph .t{flex:1}.jfd .mph img{display:block;width:100%;height:100%;object-fit:cover}.jfd .mph figcaption{position:absolute;left:6px;bottom:6px;height:20px;line-height:20px;padding:1px 8px 0;box-sizing:border-box;border-radius:10px;background:rgba(20,17,30,.72);color:#fff;font-size:11px;font-weight:600}
+.jfd .mph{display:flex;gap:6px;margin:10px 0 4px}.jfd .mph figure{position:relative;margin:0;min-width:0;height:170px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .mph .m{flex:1.7}.jfd .mph .t{flex:1}.jfd .mph img{display:block;width:100%;height:100%;object-fit:cover}.jfd .mph figcaption{position:absolute;left:6px;bottom:6px;height:20px;line-height:20px;padding:1px 8px 0;box-sizing:border-box;border-radius:10px;background:rgba(20,17,30,.72);color:#fff;font-size:11px;font-weight:600}@media(min-resolution:1.9dppx){.jfd .mph figcaption{padding-top:0}}
 .jfd .pop{position:static;z-index:5;width:auto;max-height:calc(100vh - 150px);overflow:auto;background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--in);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.2);padding:12px 14px;font-size:12.5px;left:14px;top:14px}
 .jfd .ph1{display:flex;align-items:center;gap:7px}.jfd .ph1 b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}.jfd .ph1 .pl{margin-left:auto}
 .jfd .px{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;flex:none}.jfd .px:hover{background:var(--soft)}
@@ -668,7 +668,7 @@
 .jfd .ddw{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
 /* 딥던전 머리 (나머지는 field-dd.js) */
 .jfd .top2{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-bottom:20px}.jfd .top2 h1{margin:0;font:700 40px/50px "Gowun Batang",${F};letter-spacing:-.02em}.jfd .top2 .tabs{margin:0}.jfd .top2 .tab{line-height:34px;padding-top:0}@media(max-resolution:.85dppx){.jfd .top2 .tab{padding-top:0}.jfd .top2 .tab{padding-bottom:1px}}
-@media(max-width:760px){.jfd .top2 .tab{padding-top:2px}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
+@media(max-width:760px){.jfd .top2 .tab{padding-top:2px}@media(min-resolution:1.9dppx){.jfd .top2 .tab{padding-top:.75px}}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
 @media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(5,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
 @media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}}
 @media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .bag{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
