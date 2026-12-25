@@ -9,6 +9,7 @@
     let out = 0; if (RAID.length) { const K = kit(T, g, animators, r, col, p || [0, 0], (nm, rr, cc) => special(nm, rr || r, cc == null ? col : cc, p || [0, 0], g)); for (const f of RAID) { out = f(K, String(name || '')); if (out) break; } }
     if (!out) out = special(String(name || ''), r, col, p || [0, 0], g);
     if (!out) return null;
+    if (typeof out === 'number') out = { top: out }; // 숫자만 돌려주는 모델(오본느 등): 머리 높이로 받음 — 안 그러면 이름표가 안 뜸
     return Object.assign({ g, top: out.top, ls: out.ls, anims: animators, beast: g.userData.beast }, out.parts ? { parts: out.parts } : {}); // parts = 부위 이름 → 그 부위 묶음(공략 3D part · beam 이 씀)
     // 이름으로 실제 모습에 가깝게: 이프리트(뿔 달린 짐승) · 분신(반투명 불꽃) · 말뚝(용암 금이 빛나는 검은 가시) — 리플레이 3D와 같은 생김새
     function special(n, r, col, p, g) {
