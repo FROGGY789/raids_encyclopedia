@@ -23,7 +23,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
   pg.on('pageerror', e => errs.push(e.message));
   await ctx.route(u => u.hostname.endsWith('workers.dev'), r => r.abort());
   await pg.addInitScript(() => { try { window.JAM_AUTH_URL = ''; sessionStorage.setItem('jamkeon.guest', '1'); sessionStorage.setItem('j7', '1'); } catch (e) {} });
-  await pg.goto(BASE + 'index.html'); await pg.waitForFunction(() => window.JamReplay && window.JamReplay._probe && window.JamNotes && window.JamNotes.sets && window.JamNotes.sets.length > 50, null, { timeout: 30000 });
+  await pg.goto(BASE + 'index.html?a3ddebug'); await pg.waitForFunction(() => window.JamLater); await pg.evaluate(() => JamLater.root()); await pg.waitForFunction(() => window.JamReplay && window.JamReplay._probe && window.JamNotes && window.JamNotes.sets && window.JamNotes.sets.length > 50, null, { timeout: 30000 });
   // 1) 카드에서 (공략 · 이름 · 모양들) 뽑기
   const card = await pg.evaluate(filt => {
     const K = z => z.z === 'cone' ? 'cone' : z.z === 'donut' ? 'donut' : z.z === 'band' || z.z === 'line' || z.z === 'rect' ? 'line' : z.z === 'c' ? 'c' : z.z ? String(z.z) : '';
