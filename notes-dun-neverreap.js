@@ -44,10 +44,11 @@
   // 카누바누: 표식 D1 · D2(예시) · 큰 보라색 원 = 남동쪽(예시)
   const CSPR = { T1: HOME.T1, D1: [40, 4], H1: HOME.H1, D2: [24, 42] };
   const TTX = [CSPR.D1, CSPR.D2];
+  const TMD = '몰라쟈쟈의 제기'; // 깨어나기 전 우상 모양(작은 토템)
   const CHANT = [30, 46];
   const PICK = { D2: [16, 40] };
   const DROPX = [-24, 48];
-  const AFTER2 = { T1: HOME.T1, D1: HOME.D1, H1: HOME.H1, D2: DROPX.map((v, i) => v + [0, -10][i]) };
+  const AFTER2 = { T1: HOME.T1, D1: HOME.D1, H1: HOME.H1, D2: DROPX.map((v, i) => v + [-18, -4][i]) };
   const CHANT2 = [44, -2];
   const ATCT = { T1: HOME.T1, D1: [22, 4], H1: HOME.H1, D2: [40, 22] };
 
@@ -162,7 +163,7 @@
 
           { h: '우상 소환 = 표식 → 흩어져서 우상 놓기 · 우상 재생 = 큰 보라색 원 → 원 안의 우상을 시전이 끝나기 전에 밖으로', cast: '우상 재생',
             cap: '우상 소환 = 파티원에게 표식 → 그 자리에 우상이 남음 · 표식이 붙으면 흩어지고 먼저 놓인 우상과 겹치지 않게 · 우상 재생 = 무작위 위치에 큰 보라색 원(원 자체는 피해 없음) → 시전이 끝나기 전에 원 안의 우상을 원 밖으로 옮기기',
-            d: [BOSS(CV), ...TTX.map((xy, i) => B(NM(TT, i), xy, BC[TT], Object.assign({ r: 7, sq: 2 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(CV), ...TTX.map((xy, i) => B(NM(TT, i), xy, BC[TT], Object.assign({ r: 20, sq: 2, md: TMD, paint: 1 }, i ? { nl: 1 } : {}))),
               ZC(CHANT, 24, 3, 'shade', 6, { c: PUR })],
             start: HOME,
             steps: [
@@ -187,7 +188,7 @@
 
           { h: '우상을 옮기지 못한 경우 = 카누바누 우상으로 깨어남 · 보스 무적 → 우상부터 처치', cast: '우상 재생',
             cap: '큰 보라색 원 안에 우상이 남은 채 우상 재생 시전이 끝나면 카누바누 우상으로 깨어나고 보스가 무적이 됨 → 카누바누 우상을 처치',
-            d: [BOSS(CV), B(TT, TTX[0], BC[TT], { r: 7, gq: 2, out: 'swap' }), B(NM(TT, 1), DROPX, BC[TT], { r: 7, nl: 1 }),
+            d: [BOSS(CV), B(TT, TTX[0], BC[TT], { r: 20, gq: 2, out: 'swap', md: TMD, paint: 1 }), B(NM(TT, 1), DROPX, BC[TT], { r: 20, nl: 1, md: TMD, paint: 1 }),
               ZC(CHANT2, 24, 1, 'shade', 2, { c: PUR }), B(CT, TTX[0], BC[CT], { r: 10, sq: 2, gq: 3 })],
             start: AFTER2,
             steps: [
@@ -212,7 +213,7 @@
         cards: [
           { h: '기본 자리 · 물 쏘기 = 표식이 붙은 자리에 신역의 물거품 → 처음에는 그대로 두기', cast: '물 쏘기',
             cap: '물 쏘기 = 무작위 파티원에게 표식 → 그 자리에 신역의 물거품이 나타남 → 처음에는 그대로 두고 보스 공격',
-            d: [...EDGE, BOSS(WK), B(DM, DMX, BC[DM], { r: 8, sq: 2 })],
+            d: [...EDGE, BOSS(WK), B(DM, DMX, BC[DM], { r: 8, sq: 2, paint: 1 })],
             start: ENTRY,
             steps: [
               homeLine(WK),
@@ -230,12 +231,12 @@
 
           { h: '신역의 선풍 여러 마리 · 보스가 전장을 돌진 → 경로 피하기 → 물거품 먼저 → 그다음 선풍', cast: '',
             cap: '신역의 선풍 여러 마리가 나타나고 보스가 전장을 돌진하며 경로의 파티원에게 피해 → 돌진 경로를 피하기 · 신역의 물거품을 먼저, 그다음 신역의 선풍을 처치',
-            d: [...EDGE, BOSS(WK), B(DM, DMX, BC[DM], { r: 8, gq: 3 }),
+            d: [...EDGE, BOSS(WK), B(DM, DMX, BC[DM], { r: 8, gq: 3, paint: 1 }),
               ...DGX.map((xy, i) => B(NM(DG, i), xy, BC[DG], Object.assign({ r: 8, sq: 1, gq: 4 }, i ? { nl: 1 } : {}))),
               BD(RUSH[0], RUSH[1], 16, 2, 'bad', 2, { c: WIND })],
             start: WHOME,
             steps: [
-              `[${DG}] 여러 마리(예: 3마리)가 나타남: 곧 ${WK}가 전장을 돌진합니다.`,
+              `[${DG}] 여러 마리(예: 3마리)가 나타남: 곧 ${WK}이 전장을 돌진합니다.`,
               `[${WK}] 전장을 돌진(예: 동쪽 → 서쪽): 경로에 있는 파티원에게 피해를 주니 경로 밖에 섭니다.`,
               `[${DM}] 먼저 처치: D1 · D2가 물거품을 공격하고, T1은 보스를 잡습니다.`,
               `[${DG}] 그다음 처치: 물거품을 처치했다면 남은 선풍을 공격합니다.`
@@ -252,7 +253,7 @@
           { h: '터빈 = 쫄을 모두 처치하면 · 전체 공격 + 밀쳐내기 → 보스 바로 옆 · 뒤쪽 공간이 가장 넓은 쪽 · 회오리 = 닿으면 띄워짐 → 피하기', cast: '터빈',
             cap: '쫄을 모두 처치하면 터빈 = 파티 전체 공격과 밀쳐내기 · 전장 밖으로 밀려날 수 있음 → 보스 바로 옆, 뒤쪽 공간이 가장 넓은 쪽에 모이기 · 회오리가 전장을 돌아다니며 닿은 사람에게 피해 + 공중으로 띄움 → 닿지 않게 피하며 보스를 빠르게 처치',
             d: [...EDGE, B(WK, WK2, BC[WK], { r: 14 }),
-              ...TOR.map((p, i) => ZC(p[0], 10, 3, 'bad', 0, { c: '#9ab0c0', path: { 3: p[1], 4: p[2] } })), ...TOR.map((p, i) => B(NM('회오리', i), p[0], '#9ab0c0', Object.assign({ r: 6, sq: 3, plain: 1 }, i ? { nl: 1 } : {})))],
+              ...TOR.map((p, i) => ZC(p[0], 10, 3, 'bad', 0, { c: '#9ab0c0', path: { 3: p[1], 4: p[2] } })), ...TOR.map((p, i) => B(NM('회오리', i), p[0], '#9ab0c0', Object.assign({ r: 8, sq: 3 }, i ? { nl: 1 } : {})))],
             start: ATDG,
             steps: [
               '[터빈 전조] 쫄을 모두 처치하면 시전: 모두 보스 바로 옆, 뒤쪽 공간이 가장 넓은 쪽(예: 보스가 서쪽이면 동쪽)에 모여 섭니다.',
