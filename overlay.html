@@ -36,12 +36,13 @@ button{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:999px;
   $('login').addEventListener('click', () => window.JamAdmin && window.JamAdmin.login());
   function draw() {
     const L = window.JamLive; if (!L) return; const S = L.state, A = window.JamAdmin;
-    const box = $('ov'); box.classList.toggle('on', S.status === 'on'); box.classList.toggle('fight', !!S.fight);
+    const br = !window.OverlayPluginApi && !/[?&]OVERLAY_WS=/.test(location.href) && !S.msgs;   // ACT 창이 아니라 그냥 브라우저에서 연 것 (common.min.js 때문에 addOverlayListener 는 늘 있음)
+    const box = $('ov'); box.classList.toggle('on', S.status === 'on' && !br); box.classList.toggle('fight', !!S.fight);
     $('login').hidden = !!(A && A.on);
-    $('st').textContent = !window.addOverlayListener ? 'ACT 오버레이 안에서 열어야 함' : !(A && A.on) ? '로그인 풀림 · 관리자 페이지 「오버레이 연결 주소」를 ACT 주소칸에 넣기' : S.fight ? `전투 중 ${mmss(Date.now() - S.fight.start)}` : 'ACT 연결됨 · 대기';
+    $('st').textContent = !window.addOverlayListener || br ? 'ACT에 연결 안 됨 · 브라우저에서 연 화면' : !(A && A.on) ? '로그인 풀림 · 관리자 페이지 「오버레이 연결 주소」를 ACT 주소칸에 넣기' : S.fight ? `전투 중 ${mmss(Date.now() - S.fight.start)}` : 'ACT 연결됨 · 대기';
     $('zone').textContent = [S.me, S.zone && S.zone.name].filter(Boolean).join(' · ') + (S.msgs ? ` · 받은 로그 ${S.msgs}` : '');
-    const s = S.lastSaved; $('last').hidden = !s && !S.msg;
-    $('last').textContent = s ? `${S.msg || ''}${S.msg ? ' · ' : ''}${s.result === 'kill' ? '클리어' : '보스 ' + (s.bossPct != null ? s.bossPct + '%' : '전멸')} · ${mmss(s.dur)}` : (S.msg || '');
+    const s = S.lastSaved; $('last').hidden = !br && !s && !S.msg;
+    $('last').textContent = br ? '관리자 페이지에서 「오버레이 연결 주소 복사」를 누르고 ACT 주소칸에 붙여 넣기' : s ? `${S.msg || ''}${S.msg ? ' · ' : ''}${s.result === 'kill' ? '클리어' : '보스 ' + (s.bossPct != null ? s.bossPct + '%' : '전멸')} · ${mmss(s.dur)}` : (S.msg || '');
   }
   setInterval(draw, 1000); draw();
 })();
