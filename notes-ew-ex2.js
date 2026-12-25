@@ -5,7 +5,7 @@
  *       · 공개 타임라인 · 트리거(cactbot hydaelyn-ex) · 전투 보조 모듈의 장판 자리(bossmod Ex2Hydaelyn) · 영문 공략 글 · 한국 공략 글. 영상 자막은 못 봄 → audit
  * 지형: 반지름 20m 원형 발판(그림 반지름 100 · 1m = 5) · 가장자리 = 빛의 벽, 닿으면 죽음.
  * 규칙: 줄마다 3D 한 장면(seq 하나) · 줄 맨 앞 [키워드] · 「머리: 설명」 · 물건은 글 순서대로 나타나고 끝나면 사라짐 · 카드끼리 이어짐(H.chain) · 날것 sq/gq 만 씀
- *       · 발판 밖으로 넘치는 장판은 CUT 로 가장자리에서 자름 */
+ *       · 모든 카드는 마지막에 CUT 를 거침(보스 · 쫄 몸을 돌아서 걷기 · 발판 밖으로 넘치는 장판 자르기) */
 (function () {
   'use strict';
   const H = window.JamHW; if (!H) return;
@@ -28,23 +28,37 @@
   const PP = (a, d, c = [0, 0]) => { const q = P(a, d); return [r1(c[0] + q[0]), r1(c[1] + q[1])]; };
   const CEN = [0, 0];
 
-  // 발판 밖으로 넘치는 장판 자르기(칠흑 극 토벌전과 같은 방법)
-  const CUT = (PH, rect) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => rect ? Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]) : Math.hypot(p[0], p[1]) + r - 100;
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; });
-        [].concat(f.kb || []).forEach(K => { if (!K || !Array.isArray(K.from)) return; const s = K.from, dd = K.d != null ? +K.d : 20;
-          (K.who ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q) return; const L = Math.hypot(q[0] - s[0], q[1] - s[1]) || 1; cur[r] = [q[0] + (q[0] - s[0]) / L * dd, q[1] + (q[1] - s[1]) / L * dd]; }); });
-        AT[j + 1] = Object.assign({}, cur); });
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 · 크리스탈 몸(r 6 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 6 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
       d.forEach(o => { if (o && o.z && o.k === 'safe' && o.gq >= (c.seq || []).length) delete o.gq; }); // 마지막 장면의 함께 맞기 원은 끝까지 보임
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 · 유닛 */
@@ -83,8 +97,8 @@
   const OUTW = { T1: [-52, -14], D1: [-54, 14], D3: [-64, 0], H1: [-78, 0], T2: [52, -14], D2: [54, 14], D4: [64, 0], H2: [78, 0] };
   const WAT8 = { T1: [-34, -12], D1: [-34, 12], D3: [-58, -10], H1: [-46, 0], T2: [34, -12], D2: [34, 12], D4: [58, -10], H2: [46, 0] };
   const DIAG = { T1: [-40, -40], D3: [-54, -54], T2: [40, -40], D4: [54, -54], D1: [-40, 40], H1: [-54, 54], D2: [40, 40], H2: [54, 54] };
-  // 함께 맞기: 대상을 가운데에 두고 6m 안에 8명 (FEET = D2 대상 · FEET4 = D4 대상)
-  const FEET = { T1: [0, -12], T2: [15, -6], D1: [-15, -6], D2: [0, 14], H1: [-22, 8], H2: [22, 8], D3: [-14, 22], D4: [14, 22] };
+  // 함께 맞기: 보스 동쪽 옆에 붙은 대상(FEET = D2 · FEET4 = D4) 둘레 6m 안에 8명 · T1 은 북쪽 앞을 지킴 · 아무도 보스 몸속에 서지 않음
+  const FEET = { T1: [2, -19], T2: [13, -15], D1: [14, 14], D2: [20, 2], H1: [25, 14], H2: [31, 3], D3: [13, 25], D4: [25, -9] };
   const FEET4 = Object.assign({}, FEET, { D2: FEET.D4, D4: FEET.D2 });
   const SCRN = { T1: [-7, -28], T2: [7, -28], D1: [-14, 30], D2: [14, 30], H1: [-30, 42], H2: [30, 42], D3: [-52, 16], D4: [52, 16] };
   const AUS = { T1: [-24, 0], D1: [-40, -6], D3: [-58, 8], H1: [-42, 8], T2: [24, 0], D2: [40, -6], D4: [58, 8], H2: [42, 8] };
@@ -172,7 +186,7 @@
             seq: [
               S('붉은 표식 → 발밑', null, { mv: INN, face: 0, tg: TGT(HY) }), S('도넛', '맞무리해'),
               S('초록 표식 → 멀리', null, { mv: OUT }), S('10m 원', '지고의 홀리'),
-              S('푸른 표식 → 대각선', null, { mv: DIAG }), S('십자', '이분점')
+              S('푸른 표식 → 대각선', null, { mv: DIAG, face: 0 }), S('십자', '이분점', { face: 0 })
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             roles: NOJ,
@@ -257,8 +271,8 @@
               '[측면 후광] 양옆 150도가 터짐: 앞뒤 가운데 선에 서면 안전.'
             ],
             seq: [
-              S('양옆으로', '후광', { mv: AUS, face: 0, mk: [] , tg: TGT(HY) }), S('앞뒤가 터짐', '후광'),
-              S('앞뒤로', '측면 후광', { mv: LAS }), S('양옆이 터짐', '측면 후광')
+              S('양옆으로', '후광', { mv: AUS, face: 0, mk: [], tg: TGT(HY) }), S('앞뒤가 터짐', '후광', { face: 0 }),
+              S('앞뒤로', '측면 후광', { mv: LAS, face: 0 }), S('양옆이 터짐', '측면 후광', { face: 0 })
             ],
             seqMap: [1, 2, 3, 4],
             roles: NOJ,
@@ -296,7 +310,7 @@
             ],
             seq: [
               S('흙', '크리스탈화', { mv: BASE, face: 0, tg: TGT(HY) }),
-              S('대각선 → 십자', '이분점', { mv: DIAG }),
+              S('대각선 → 십자', '이분점', { mv: DIAG, face: 0 }),
               S('모두 모임', '크리스탈 스톤가', { mv: FEET4, mk: ['D4'], mkc: GREEN, hits: { n: 1 } })
             ],
             seqMap: [1, 2, 3],
@@ -328,7 +342,7 @@
               S('북서쪽 크리스탈', null, { mv: { D3: [-46, -44], D4: [-32, -22] }, down: [CR] }),
               S('북쪽 크리스탈', null, { mv: AD1, tg: Object.assign(TGT(NM(CR, 1)), { T1: EC, T2: NM(EC, 1) }), down: [NM(CR, 1)] }),
               S('북동쪽 크리스탈', null, { mv: AD2, tg: Object.assign(TGT(NM(CR, 2)), { T1: EC, T2: NM(EC, 1) }), down: [NM(CR, 2)] }),
-              S('투영체를 북쪽으로', null, { bm: { [EC]: [-46, -76], [NM(EC, 1)]: [46, -76] }, mv: AD3, tg: Object.assign(TGT(NM(CR, 3)), { T1: EC, T2: NM(EC, 1) }) }),
+              S('투영체를 북쪽으로', null, { bm: { [EC]: [-46, -76], [NM(EC, 1)]: [[8, 44], [8, -44], [46, -76]] }, mv: AD3, tg: Object.assign(TGT(NM(CR, 3)), { T1: EC, T2: NM(EC, 1) }) }),
               S('남쪽 → 남서쪽', null, { mv: AD5, tg: Object.assign(TGT(NM(CR, 5)), { T1: EC, T2: NM(EC, 1) }), down: [NM(CR, 3), NM(CR, 4)] }),
               S('투영체 둘', null, { down: [NM(CR, 5)], mv: AD6, tg: { T1: EC, T2: NM(EC, 1), D1: EC, D3: EC, H1: EC, D2: NM(EC, 1), D4: NM(EC, 1), H2: NM(EC, 1) } })
             ],
@@ -402,7 +416,7 @@
             kp: ['롤마다 크리스탈 하나', '크리스탈 북쪽 그늘'] },
 
           { h: '헤로이스의 영광 · 빛의 파도 2: 가운데 크리스탈을 모래시계처럼 돌기', en: "Heros's Glory · Lightwave 2", cast: '빛의 파도',
-            d: [BOSS(), ...MARKS(), CRY(W2.M, 0, { sq: 1 }), CRY(W2.TL, 1, { sq: 1 }), CRY(W2.TR, 2, { sq: 1 }), CRY(W2.BL, 3, { sq: 1 }), CRY(W2.BR, 4, { sq: 1 }), WAVE([-70, -140], 0, 180, { sq: 1 }), WAVE([70, -150], 1, 180, { sq: 1 }),
+            d: [BOSS({ xy: [0, -40] }), ...MARKS(), CRY(W2.M, 0, { sq: 1 }), CRY(W2.TL, 1, { sq: 1 }), CRY(W2.TR, 2, { sq: 1 }), CRY(W2.BL, 3, { sq: 1 }), CRY(W2.BR, 4, { sq: 1 }), WAVE([-70, -140], 0, 180, { sq: 1 }), WAVE([70, -150], 1, 180, { sq: 1 }),
               CQ([0, -40], 180, 180, 220, 1, 'warn', 1), CQ([0, -40], 180, 180, 220, 2, 'bad', 2),
               WVN(-70, -40, 3), LOS(W2.TL, W2.M, 9, 3), SHADE(W2.TL, W2.M, 9, 3), WVN(-70, 16, 4), WVN(70, -40, 4), LOS(W2.TR, W2.M, 9, 4), SHADE(W2.TR, W2.M, 9, 4),
               WVN(-70, 50, 5), WVN(70, 13, 5), LOS(W2.BL, W2.M, 9, 5), SHADE(W2.BL, W2.M, 9, 5), WVN(-70, 97, 6), WVN(70, 50, 6), LOS(W2.BR, W2.M, 9, 6), SHADE(W2.BR, W2.M, 9, 6)],
@@ -430,7 +444,7 @@
             kp: ['영광 = 보스 뒤', '터지는 귀퉁이의 반대편'] },
 
           { h: '세 번째 파도 + 헤로이스의 영광: 안전한 귀퉁이 크리스탈 뒤로', en: "Lightwave 2 (3rd wave) · Heros's Glory", cast: '헤로이스의 영광',
-            d: [BOSS(), ...MARKS(), CRY(W2.M, 0), CRY(W2.TL, 1), CRY(W2.TR, 2), CRY(W2.BL, 3), CRY(W2.BR, 4), WAVE([0, -150], 0, 180),
+            d: [BOSS({ xy: [0, -40] }), ...MARKS(), CRY(W2.M, 0), CRY(W2.TL, 1), CRY(W2.TR, 2), CRY(W2.BL, 3), CRY(W2.BR, 4), WAVE([0, -150], 0, 180, { sq: 1 }),
               CQ([0, -40], 90, 180, 220, 1, 'warn', 1), CQ([0, -40], 90, 180, 220, 2, 'bad', 2), WVN(0, -10, 2), WVN(0, 5, 3), LOS(W2.M, W2.TL, 11, 3), SHADE(W2.M, W2.TL, 11, 3)],
             cap: '세 번째 파도가 가운데 줄로 와서 가운데 크리스탈을 터뜨림 → 이번에는 귀퉁이 크리스탈 뒤에 숨음 · 바로 앞에 헤로이스의 영광이 한 번 더 → 하이델린이 보는 방향(예: 동쪽)의 반대쪽 귀퉁이를 고름',
             start: Q4,
@@ -450,7 +464,7 @@
             kp: ['영광의 반대쪽 귀퉁이', '처음부터 크리스탈 바깥 그늘'] },
 
           { h: '빛무리 · 헤로이스의 절단(탱커) · 찬란한 검', en: "Halo · Heros's Sundering · Shining Saber", cast: '헤로이스의 절단',
-            d: [BOSS(), ...MARKS(), CQ(CEN, 0, 90, 200, 2, 'warn', 2), CQ(CEN, 0, 90, 200, 3, 'bad', 3), ON('D2', FEET.D2, 30, 4, 'safe', 4)],
+            d: [BOSS({ xy: [0, -40] }), ...MARKS(), CQ(CEN, 0, 90, 200, 2, 'warn', 2), CQ(CEN, 0, 90, 200, 3, 'bad', 3), ON('D2', FEET.D2, 30, 4, 'safe', 4)],
             cap: '헤로이스의 절단 = 어그로 1위(T1)에게 90도 부채꼴 강한 공격 → T1만 앞에 서고 나머지는 옆이나 뒤 · 이어지는 찬란한 검 = 8명이 보스 발밑에서 함께 맞음',
             start: Q5,
             steps: [
@@ -535,7 +549,7 @@
               '[마고스의 광휘] 강한 전체 피해: 경감과 광역 회복.'
             ],
             seq: [
-              S('양옆으로', '후광', { mv: AUS, face: 0, tg: TGT(HY) }), S('앞뒤가 터짐', '후광'),
+              S('양옆으로', '후광', { mv: AUS, face: 0, tg: TGT(HY) }), S('앞뒤가 터짐', '후광', { face: 0 }),
               S('10m 밖으로', '지고의 홀리', { mv: OUT }), S('강한 전체 피해', '마고스의 광휘', { mv: BASE, hits: { n: 1 } })
             ],
             seqMap: [1, 2, 3, 4],
@@ -576,8 +590,8 @@
               '[이분점] 너비 10m 십자가 터짐: 대각선이면 안전.'
             ],
             seq: [
-              S('앞뒤로', '측면 후광', { mv: LAS, face: 0, tg: TGT(HY) }), S('양옆이 터짐', '측면 후광'),
-              S('대각선으로', '이분점', { mv: DIAG }), S('십자', '이분점')
+              S('앞뒤로', '측면 후광', { mv: LAS, face: 0, tg: TGT(HY) }), S('양옆이 터짐', '측면 후광', { face: 0 }),
+              S('대각선으로', '이분점', { mv: DIAG, face: 0 }), S('십자', '이분점', { face: 0 })
             ],
             seqMap: [1, 2, 3, 4],
             roles: NOJ,
@@ -698,9 +712,9 @@
             ],
             seq: [
               S('흙', '크리스탈화', { mv: BASE, face: 0, tg: TGT(HY) }),
-              S('양옆으로', '후광', { mv: AUS }),
+              S('양옆으로', '후광', { mv: AUS, face: 0 }),
               S('모두 모임', '크리스탈 스톤가', { mv: FEET4, mk: ['D4'], mkc: GREEN, hits: { n: 1 } }),
-              S('대각선으로', '이분점', { mk: [], mv: DIAG }),
+              S('대각선으로', '이분점', { mk: [], mv: DIAG, face: 0 }),
               S('전멸기', '헤로이스의 광휘', { mv: BASE, tint: LITE })
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -724,7 +738,7 @@
       ['hyb', 144, '순수 크리스탈', 'aoe', null, 0, 1],
       ['hyb', 248, '엑소더스', 'big', null, 1, 1],
       ['hyc', 269, '빛무리', 'aoe', null, 0, 1],
-      ['hyc', 345, '빛무리', 'aoe', null, 0, 1],
+      ['hyc', 345, '빛무리', 'aoe', null, 4, 1],
       ['hyc', 356, '헤로이스의 절단', 'tb', 'T1', 4, 2],
       ['hyc', 366, '찬란한 검', 'aoe', null, 4, 4],
       ['hyd', 386, '무사의 경멸(예시)', 'tb', 'T1', 0, 2],

@@ -26,9 +26,20 @@
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const r1 = v => +v.toFixed(1);
   const V = [0, 0];
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.on) return; if (o.z !== 'c') { o.clip = 1; return; }
-      const p = o.xy; if (!p || Math.hypot(p[0], p[1]) + o.r - 100 <= 3) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; d[i] = n; }); })); return PH; };
+  // 걷는 길이 보스 · 쫄 몸을 뚫지 않게: 첫 장면은 walkIn 'avoid' · 뒤 장면은 몸 옆을 지나는 자리를 길에 넣음 (넉백 장면은 그대로)
+  const ROUND = PH => { const end = v => { while (v && !Array.isArray(v) && v.to !== undefined) v = v.to; return !Array.isArray(v) ? null : Array.isArray(v[0]) ? v[v.length - 1] : v; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, U, dep) => { let hit = null; if (dep < 3) U.forEach(u => { const R = Math.min(u.r + 6, D(a, u.p) - 0.5, D(b, u.p) - 0.5), L = D(a, b); if (R < u.r * 0.9 || L < 1) return;
+        const t = Math.max(0, Math.min(1, ((u.p[0] - a[0]) * (b[0] - a[0]) + (u.p[1] - a[1]) * (b[1] - a[1])) / L / L)), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (D(q, u.p) < u.r && (!hit || t < hit.t)) hit = { u, R, t, q }; });
+      if (!hit) return [b]; const { u, R, q } = hit; let x = q[0] - u.p[0], y = q[1] - u.p[1], l = Math.hypot(x, y); if (l < 0.5) { l = D(a, b); x = -(b[1] - a[1]); y = b[0] - a[0]; }
+      const w = [+(u.p[0] + x / l * R * 1.12).toFixed(1), +(u.p[1] + y / l * R * 1.12).toFixed(1)]; return [...go(a, w, U, dep + 1), ...go(w, b, U, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !c.start) return; if (c.walkIn === undefined) c.walkIn = 'avoid'; let pos = Object.assign({}, c.start);
+      const U = c.d.filter(o => o && typeof o.b === 'string' && !/머리털|바람타래|구체|마법진|불덩이|거품|던진/.test(o.b) && !o.on && Array.isArray(o.xy) && (o.r || 11) >= 6).map(o => ({ n: o.b, p: o.xy, r: o.r || 11, a: o.sq || 0, z: o.gq == null ? 99 : o.gq }));
+      c.seq.forEach((f, i) => { const near = U.filter(u => u.a <= i + 1 && u.z > i && !(f.bm && f.bm[u.n])), mv = {};
+        if (i) Object.entries(f.mv || {}).forEach(([r, v]) => { if (!pos[r] || !Array.isArray(v) || Array.isArray(v[0])) return; const w = go(pos[r], v, near, 0); if (w.length > 1) mv[r] = w; });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = U.find(x => x.n === k), q = end(v); if (u && q) u.p = q; });
+        if (Object.keys(mv).length) f.mv = Object.assign({}, f.mv, mv); Object.entries(f.mv || {}).forEach(([r, v]) => { pos[r] = end(v); }); if (f.kb) pos = {}; }); })); return PH; };
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect');
+    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return; if (o.on && !(o.z === 'c' && o.xy && (A ? Math.max(Math.abs(o.xy[0]) + o.r - A.w, Math.abs(o.xy[1]) + o.r - A.h) : Math.hypot(...o.xy) + o.r - 100) > 1)) return; o.clip = 1; }); })); return PH; };
 
   const BOSS = (xy = V, o = {}) => XB(BB, xy, BC, Object.assign({ r: 15 }, o));
   const CA = { T1: 0, D4: 45, H2: 90, D2: 135, T2: 180, D1: 225, H1: 270, D3: 315 };
@@ -102,7 +113,7 @@
       lines: ['**연옥의 홍염** = 시전이 끝나면 발이 묶임 → 그 전에 안전한 곳에 서기', '**망토를 두른 화연류** = 전체 피해 · **날개를 편 화연류** = 여덟 명 산개', '**화마의 저주** = 거리 감쇠 넷 · 4명 쉐어 → 바로 산개, 늘 시계 방향으로 돎', '**적멸열파** = 큰 꽃 하나면 쉐어 · 작은 꽃 여럿이면 산개 → 보스 뒤에서', '**화마의 발톱** = 홀수 북서 · 짝수 북동, 맞은 뒤 줄 받기'],
       wipe: '화마 5중첩 · 쫄 늦음 · 약 10분 45초 전멸기', text: '1페이즈: 화연류 · 연옥의 홍염 1 · 2 · 염격 · 열풍화연류(이중 폭염 · 사중 폭염 · 폭염 중 둘) · 갈래불 · 연옥의 홍염 3 · 4. 쫄 페이즈: 업화의 요마 하나 · 불꽃 요마 다섯. 2페이즈(날개): 광란의 불꽃 · 화마의 저주 + 열화적멸조 · 화연류 산개 · 멸토 소진 + 적멸열파 · 쌍염류 · 연옥의 홍염 5 · 6. 후반: 화마의 발톱 · 멸토 소진 되풀이 · 연옥의 홍염 7 · 8 → 화연류(전멸).',
       flow: [['1페이즈', '연옥의 홍염 1~4', '열풍화연류', BC], ['쫄 페이즈', '업화의 요마 먼저', '줄 넷', '#e08a40'], ['2페이즈', '화마의 저주', '적멸열파', '#c05a90'], ['후반', '화마의 발톱', '화연류(전멸)', '#8a5ad0']] },
-    PH: CUT(chain([
+    PH: CUT(ROUND(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'rbc0', name: '준비 · 추천 징 · 자리 정하기', color: '#b8a070',
         wake: '들어가기 전에: 시계 자리 · 북쪽 조와 남쪽 조 · 적멸열파 네 조각 자리를 정해 둠. 연옥의 홍염은 한 사람을 정해 따라가는 것도 좋은 방법.',
@@ -437,7 +448,7 @@
             seq: [
               { s: '선 하나', cast: '연옥의 홍염', by: BB, mk: [], tg: {}, face: 0, mv: { T1: [-26, 16], T2: [26, 16] } },
               { s: '화살표', cast: '마법진 확장', by: BB, face: 0 },
-              { s: '바로 뒤 끝', cast: '연옥의 홍염', by: BB, face: 0, mv: SAFE(180, 84) },
+              { s: '바로 뒤 끝', cast: '연옥의 홍염', by: BB, face: 0, mv: SAFE(180, 76) },
               { s: '묶임', cast: '요마불 구속', face: 0 },
               { s: '불덩이', cast: '연옥의 홍염', by: BB, bm: V5.bm, face: 0 },
               { s: '터짐', cast: '지옥불', by: V5.by, face: 0 }
@@ -449,7 +460,7 @@
           { h: '연옥의 홍염 6회차(파란 세모 하나 · 주황 네모 하나) · 화연류(전체 피해)', en: 'Ordeal of Purgation 6 · Inferno', cast: '연옥의 홍염',
             d: [BOSS(), ...V6.d],
             cap: '6회차: 안쪽 선 둘이 V 모양(90°) · 가운데 고리가 돎 → 하나는 꺾여 주황 네모, 하나는 곧장 파란 세모(서로 옆) · V 안에서 바깥을 보고 좌우를 살핌 → 안쪽부터 끝까지 일자로 이어진 선을 찾아, 그 선을 V 반대쪽으로 막 지난 조각의 끝 · 망토를 두른 모습이니 이어지는 화연류는 전체 피해 · 방향은 예시',
-            start: SAFE(180, 84),
+            start: SAFE(180, 76),
             steps: [
               '[연옥의 홍염] 안쪽 선 둘이 V 모양(예시 북 · 동): V 양옆 선 가운데 끝까지 일자로 이어질 선을 찾음(예시 동).',
               '[마법진 확장] 가운데 고리가 돎(예시 시계): 일자 선(동)을 지나 그 바깥쪽 조각 끝(남동보다 조금 남쪽)으로.',
@@ -557,7 +568,7 @@
             roles: [['같이 이동', ''], ['같이 이동', ''], ['같이 이동', ''], ['같이 이동', ''], ['같이 이동', ''], ['같이 이동', ''], ['같이 이동', ''], ['같이 이동', '']],
             kp: ['7 = L 안쪽 사이', '8 = 고양이 귀', '전멸 시전 10초'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['연옥의 홍염 1회차', '어디?', '루비칸테 뒤 → 안쪽 화살표 시계면 파란 선 왼쪽, 반시계면 오른쪽.'],
       ['연옥의 홍염 2회차', '어디?', '안쪽 선 V 의 반대편.'],

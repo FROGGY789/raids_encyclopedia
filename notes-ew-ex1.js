@@ -6,7 +6,7 @@
  * 지형: 40m × 40m 네모 발판(그림 반폭 100 · 1m = 5) · 난간 없음 · 조디아크는 발판 북쪽 밖에 상반신만 내밀고 서서 돌지 않음.
  * 소환수 자리: 새 · 짐승 = 가운데에서 10.5m 씩 떨어진 네 칸 가운데 · 뱀 = 발판 밖, 폭 11m 두 줄(한 줄 건너 한 줄).
  * 규칙: 줄마다 3D 한 장면(seq 하나) · 줄 맨 앞 [키워드] · 「머리: 설명」 · 물건은 글 순서대로 나타나고 끝나면 사라짐 · 카드끼리 이어짐(H.chain) · 날것 sq/gq 만 씀
- *       · 발판 밖으로 넘치는 장판은 CUT 로 가장자리에서 자름 */
+ *       · 모든 카드는 마지막에 CUT 를 거침(보스 · 쫄 몸을 돌아서 걷기 · 발판 밖으로 넘치는 장판 자르기) */
 (function () {
   'use strict';
   const H = window.JamHW; if (!H) return;
@@ -32,20 +32,37 @@
   // 가운데 둘레로 deg 만큼 도는 길(천상의 흐름) · 끝 자리는 정확히
   const TURN = ([x, y], deg) => { const L = Math.hypot(x, y), a0 = Math.atan2(x, -y) * 180 / Math.PI, n = 6, o = []; for (let i = 1; i <= n; i++) o.push(PP(a0 + deg * i / n, L)); return o; };
 
-  // 발판 밖으로 넘치는 장판 자르기(재생편과 같은 방법)
-  const CUT = (PH, rect = [100, 100]) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
       d.forEach(o => { if (o && o.z && o.k === 'safe' && o.gq >= (c.seq || []).length) delete o.gq; }); // 마지막 장면의 함께 맞기 원은 끝까지 보임
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 · 유닛 (소환수 · 비문 도우미의 gq = 터지는 장면 → 그다음 장면에서 사라짐) */
@@ -91,7 +108,7 @@
   const HOLES = { a1: [[-70, 0], [0, 70]], b1: [[-70, 70], [0, 0]], c1: [[70, -70], [0, 70]], a2: [[-70, -70], [0, 0]], b2: [[70, 70], [-70, 0]], c2: [[70, 0], [0, -70]] };
   const STARS = n => CELLS.filter(p => !HOLES[n].some(q => q[0] === p[0] && q[1] === p[1]));
   const PLATE = (side, n, sq, gq) => STARS(n).map(([x, y]) => { const u = side === 'W' ? (x + 70) / 70 : side === 'E' ? (70 - x) / 70 : (70 - y) / 70;
-    return { ring: side === 'W' ? [-112, y] : side === 'E' ? [112, y] : [x, 112], y: 16 + u * 26, r: 9, dir: side === 'W' ? 90 : side === 'E' ? 270 : 0, c: '#ffb040', sq, gq }; });
+    return { ring: side === 'W' ? [-97, y] : side === 'E' ? [97, y] : [x, 112], y: 16 + u * 26, r: 9, dir: side === 'W' ? 90 : side === 'E' ? 270 : 0, c: '#ffb040', sq, gq }; });
   const STARZ = (n, sq) => STARS(n).map(p => ZC(p, 50, sq, 'bad', sq, { dl: 0.55 }));
 
   /* 자리 */
@@ -101,20 +118,19 @@
   const MID = { T1: [-10, -34], T2: [10, -34], D1: [-24, -16], D2: [24, -16], H1: [-8, -14], H2: [8, -14], D3: [-14, 6], D4: [14, 6] };
   const PACK = { T1: [0, -70], T2: [13, -66], D1: [-13, -66], D2: [-7, -54], H1: [6, -54], H2: [18, -52], D3: [-16, -50], D4: [0, -42] };
   const SPRD = { T1: [0, -80], T2: [40, -76], D1: [-40, -76], D2: [20, -50], H1: [-60, -40], H2: [60, -40], D3: [-30, -14], D4: [30, -14] };
-  const P1 = { T1: [52, -72], D1: [42, -62], T2: [62, -62], D2: [32, -52], H1: [52, -52], H2: [72, -52], D3: [42, -42], D4: [62, -42] };
+  const P1 = Object.fromEntries([['T1', 337.5], ['T2', 22.5], ['D1', 292.5], ['D2', 67.5], ['H1', 247.5], ['H2', 112.5], ['D3', 202.5], ['D4', 157.5]].map(([r, a]) => [r, PP(a, 17, NE)])); // 새 몸 둘레(도넛 안쪽 5m 안)
   const EXTT = { T1: [-78, -90], D1: [-66, -84], T2: [-84, -78], D2: [-72, -72], H1: [-90, -66], H2: [-60, -66], D3: [-78, -60], D4: [-66, -54] };
   const EXTS = { T1: [-64, 42], D1: [-82, 48], T2: [-52, 48], D2: [-70, 54], H1: [-88, 60], H2: [-58, 60], D3: [-76, 66], D4: [-64, 72] };
-  const P2 = { T1: [50, -74], D1: [56, -66], T2: [66, -66], D2: [46, -64], H1: [56, -56], H2: [66, -56], D3: [74, -50], D4: [64, -46] };
+  const P2 = { T1: [50, -74], D1: [56, -66], T2: [66, -66], D2: [46, -64], H1: [58, -74], H2: [66, -56], D3: [74, -50], D4: [64, -46] };
   const P3 = { T1: [-64, -88], D1: [-82, -82], T2: [-52, -82], D2: [-70, -76], H1: [-88, -70], H2: [-58, -70], D3: [-44, -70], D4: [-76, -64] };
   const P4 = { T1: [-26, -86], D1: [-12, -86], T2: [12, -86], D2: [0, -80], H1: [24, -80], H2: [-18, -74], D3: [10, -70], D4: [-6, -68] };
   const ADT = { T1: [-32, -88], D1: [-18, -88], H1: [-24, -78], D3: [-32, -70], T2: [18, -88], D2: [32, -88], H2: [24, -78], D4: [32, -70] };
   const ADR = { T1: [-56, -92], D1: [-46, -86], H1: [-38, -78], D3: [-48, -72], T2: [56, -92], D2: [46, -86], H2: [38, -78], D4: [48, -72] };
   const ADS = { T1: [-6, 22], D1: [6, 28], T2: [-12, 34], D2: [0, 40], H1: [-18, 46], H2: [12, 46], D3: [-6, 52], D4: [6, 58] };
-  const P5 = { T1: [-56, -72], D1: [-46, -72], T2: [-66, -70], D2: [-56, -62], H1: [-46, -62], H2: [-36, -62], D3: [-46, -52], D4: [-36, -52] };
-  const P6 = { T1: [-54, -74], D1: [-47, -72], T2: [-40, -72], D2: [-34, -66], H1: [-57, -66], H2: [-50, -64], D3: [-42, -64], D4: [-36, -58] };
+  const P6 = Object.fromEntries([['T1', -16, 21], ['D1', 6, 21], ['T2', 28, 21], ['D2', 50, 21], ['D4', 72, 21], ['H1', -12, 13.5], ['H2', 28, 13.5], ['D3', 68, 13.5]].map(([r, a, d]) => [r, PP(a, d, NW)])); // 북서쪽 새의 북쪽 면
   const P7 = { T1: [74, -18], D1: [86, -12], T2: [68, -6], D2: [80, 0], H1: [62, 6], H2: [90, 10], D3: [74, 12], D4: [84, 22] };
-  const P8 = { T1: [-72, -63], D1: [-73, -56], T2: [-64, -56], D2: [-74, -46], H1: [-64, -46], H2: [-54, -46], D3: [-64, -36], D4: [-54, -36] };
-  const P9 = { T1: [42, -72], D1: [50, -72], T2: [58, -72], D2: [34, -66], H1: [42, -64], H2: [50, -64], D3: [58, -64], D4: [36, -58] };
+  const P8 = Object.fromEntries(Object.entries(P6).map(([r, [x, y]]) => [r, [y, x]])); // 북서쪽 새의 서쪽 면
+  const P9 = Object.fromEntries(Object.entries(P6).map(([r, [x, y]]) => [r, [-x, y]])); // 북동쪽 새의 북쪽 면
   const CNW = { T1: [-76, -88], D1: [-64, -82], T2: [-82, -76], D2: [-70, -70], H1: [-88, -64], H2: [-58, -64], D3: [-76, -58], D4: [-64, -52] };
   const CNE = { T1: [68, -88], D1: [56, -82], T2: [86, -82], D2: [74, -76], H1: [62, -70], H2: [80, -64], D3: [68, -58], D4: [80, -50] };
   const T1A = { T1: [54, -48], D1: [66, -42], T2: [48, -36], D2: [60, -30], H1: [42, -24], H2: [72, -24], D3: [54, -18], D4: [66, -12] };
@@ -129,8 +145,8 @@
   const E1C = { T1: [64, -88], D1: [76, -82], T2: [58, -76], D2: [88, -76], H1: [70, -70], H2: [82, -64], D3: [64, -58], D4: [52, -52] };
   const E2C = { T1: [-6, -88], D1: [18, -88], T2: [6, -82], D2: [-12, -76], H1: [0, -70], H2: [12, -64], D3: [-6, -58], D4: [-18, -52] };
 
-  // 장면 하나: 조디아크는 늘 발판(남쪽)을 봄
-  const S = (s, cast, o = {}) => Object.assign({ s }, cast ? { cast, by: ZO } : {}, { face: 180 }, o);
+  // 장면 하나: 조디아크는 늘 발판(남쪽)을 봄 · 구석이나 옆으로 가면 face 로 발판 쪽(이름으로 적어야 look 보다 먼저 먹음)
+  const S = (s, cast, o = {}) => Object.assign({ s }, cast ? { cast, by: ZO } : {}, o, { face: { [ZO]: o.face == null ? 180 : o.face } });
   const NOJ = [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']];
 
   H.add({
@@ -164,7 +180,7 @@
             kp: ['조디아크는 돌지 않음', '산개 배정 없음'] },
 
           { h: '소환수 셋 읽기: 새 · 짐승 · 뱀', en: 'Quetzalcoatl · Behemoth · Python', cast: '파라데이그마',
-            d: [ARENA, BOSS(), ...MARKS(), BIRD(NE, 0, 1, 2), LIGHT(NE, 1, 'warn', 1), LIGHT(NE, 2, 'bad', 2), BEHE(NW, 0, 3, 4), METEO(NW, 3, 'warn', 3), METEO(NW, 4, 'bad', 4),
+            d: [ARENA, BOSS(), ...MARKS(), BIRD(NE, 0, 1, 1), LIGHT(NE, 1, 'warn', 1), LIGHT(NE, 2, 'bad', 2), BEHE(NW, 0, 3, 3), METEO(NW, 3, 'warn', 3), METEO(NW, 4, 'bad', 4),
               ...SNAKES('N', 'A', 5, 6), ...COL('A', 5, 'warn', 5), ...COL('A', 6, 'bad', 6)],
             cap: '파라데이그마 = 소환수를 불러냄 · 케찰코아틀(새) = 허깨비 낙뢰: 5m 안쪽만 안전하고 15m까지 맞는 도넛 · 베히모스(짐승) = 허깨비 운석: 반지름 15m 원 · 퓌톤(뱀) = 허깨비 뱀: 너비 11m 직선 · 뱀은 둘이 한 줄씩 건너 앉음 → 비어 있는 줄이 안전',
             start: BASE,
@@ -189,7 +205,7 @@
             kp: ['새 = 밑으로', '짐승 = 멀리', '뱀 = 빈 줄'] },
 
           { h: '비문 셋 읽기: 세모 · 네모 · 마름모', en: 'Arcane Sigil: Sect · Dyad · Ray', cast: '엑소테리코스',
-            d: [ARENA, BOSS(), ...MARKS(), SIG(TR, 'W', 1, 2), SECT('W', 1, 'warn', 1), SECT('W', 2, 'bad', 2), SIG(SQ, 'W', 3, 4), DYAD('W', 3, 'warn', 3), DYAD('W', 4, 'bad', 4), SIGX(DI, 0, 5, 6), RAY(0, 5, 'warn', 5), RAY(0, 6, 'bad', 6)],
+            d: [ARENA, BOSS(), ...MARKS(), SIG(TR, 'W', 1, 1), SECT('W', 1, 'warn', 1), SECT('W', 2, 'bad', 2), SIG(SQ, 'W', 3, 3), DYAD('W', 3, 'warn', 3), DYAD('W', 4, 'bad', 4), SIGX(DI, 0, 5, 6), RAY(0, 5, 'warn', 5), RAY(0, 6, 'bad', 6)],
             cap: '비문은 발판 끝에 나타남 · 세모 = 내밀한 종파: 비문에서 60도 부채꼴 → 비문 바로 옆이 안전 · 네모 = 내밀한 양면: 비문이 있는 쪽 절반 → 반대쪽 절반 · 마름모 = 내밀한 광선: 너비 14m 직선 → 직선 밖 · 비문은 천상의 흐름에도 돌지 않음',
             start: { T1: [-26, -84], D1: [-14, -74], T2: [-38, -74], D2: [-26, -64], H1: [-12, -54], H2: [-36, -52], D3: [-22, -42], D4: [-36, -32] },
             steps: [
@@ -262,8 +278,8 @@
             kp: ['맞은 뒤 바로 교대'] },
 
           { h: '엑소테리코스(옆 세모) + 에소테리코스(정면 비문)', en: 'Exoterikos · Esoterikos', cast: '엑소테리코스',
-            d: [ARENA, BOSS(), ...MARKS(), SIG(TR, 'W', 1, 3), SIG(TR, 'N', 2, 3, 1), SECT('W', 2, 'warn', 2), SECT('N', 2, 'warn', 2), SECT('W', 3, 'bad', 3), SECT('N', 3, 'bad', 3),
-              SIG(TR, 'W', 4, 5, 2), SIG(SQ, 'N', 4, 5), SECT('W', 4, 'warn', 4), DYAD('N', 4, 'warn', 4), SECT('W', 5, 'bad', 5), DYAD('N', 5, 'bad', 5)],
+            d: [ARENA, BOSS(), ...MARKS(), SIG(TR, 'W', 1, 5), SIG(TR, 'N', 2, 2, 1), SECT('W', 2, 'warn', 2), SECT('N', 2, 'warn', 2), SECT('W', 3, 'bad', 3), SECT('N', 3, 'bad', 3),
+              SIG(SQ, 'N', 4, 5), SECT('W', 4, 'warn', 4), DYAD('N', 4, 'warn', 4), SECT('W', 5, 'bad', 5), DYAD('N', 5, 'bad', 5)],
             cap: '엑소테리코스 = 옆 비문(첫 번째는 늘 세모 · 예: 서쪽) · 에소테리코스 = 정면(북쪽) 비문이 세모 또는 네모 · 둘은 함께 터짐 · 세모 + 세모 = 두 비문 사이 구석 · 세모 + 네모 = 세모 비문 바로 옆이면서 남쪽 절반 · 네모는 북쪽 절반이라 근접 딜러도 남쪽으로',
             start: SWAPP,
             steps: [
@@ -360,8 +376,8 @@
         cards: [
           { h: '어둠의 급류 넷 + 북쪽 비문 셋씩 세 번', en: 'Roiling Darkness ×4 · Arcane Sigil sets', cast: '내밀한 광선',
             d: [ARENA, BOSS({ gq: 0 }), ...MARKS(), XB(DK, [-46, -46], DKC, { sq: 1, gq: 8 }), XB(NM(DK, 1), [46, -46], DKC, { sq: 1, gq: 8, nl: 1 }), XB(NM(DK, 2), [-46, 60], DKC, { sq: 1, gq: 4, nl: 1 }), XB(NM(DK, 3), [46, 60], DKC, { sq: 1, gq: 4, nl: 1 }),
-              SIGX(DI, -70, 2, 3), SIGX(TR, 0, 2, 3), SIGX(DI, 70, 2, 3, 1), RAY(-70, 2, 'warn', 2), RAY(70, 2, 'warn', 2), SECTX(0, 2, 'warn', 2), RAY(-70, 3, 'bad', 3), RAY(70, 3, 'bad', 3), SECTX(0, 3, 'bad', 3),
-              SIGX(TR, -70, 5, 6, 1), SIGX(DI, 0, 5, 6, 2), SIGX(TR, 70, 5, 6, 2), SECTX(-70, 5, 'warn', 5), SECTX(70, 5, 'warn', 5), RAY(0, 5, 'warn', 5), SECTX(-70, 6, 'bad', 6), SECTX(70, 6, 'bad', 6), RAY(0, 6, 'bad', 6),
+              SIGX(DI, -70, 2, 2), SIGX(TR, 0, 2, 2), SIGX(DI, 70, 2, 2, 1), RAY(-70, 2, 'warn', 2), RAY(70, 2, 'warn', 2), SECTX(0, 2, 'warn', 2), RAY(-70, 3, 'bad', 3), RAY(70, 3, 'bad', 3), SECTX(0, 3, 'bad', 3),
+              SIGX(TR, -70, 5, 5, 1), SIGX(DI, 0, 5, 5, 2), SIGX(TR, 70, 5, 5, 2), SECTX(-70, 5, 'warn', 5), SECTX(70, 5, 'warn', 5), RAY(0, 5, 'warn', 5), SECTX(-70, 6, 'bad', 6), SECTX(70, 6, 'bad', 6), RAY(0, 6, 'bad', 6),
               SIGX(DI, -70, 7, 8, 3), SIGX(SQ, 0, 7, 8), SIGX(DI, 70, 7, 8, 4), RAY(-70, 7, 'warn', 7), RAY(70, 7, 'warn', 7), DYAD('N', 7, 'warn', 7), RAY(-70, 8, 'bad', 8), RAY(70, 8, 'bad', 8), DYAD('N', 8, 'bad', 8)],
             cap: '어둠의 급류 넷 = 근접은 북쪽 둘 · 원거리와 힐러는 남쪽 둘을 나눠 잡음(예시) · 북쪽에 비문이 셋씩 세 번 · 짝은 세 가지가 한 번씩, 차례는 무작위: 마름모 + 세모 + 마름모 = 세모 바로 양옆 · 세모 + 마름모 + 세모 = 세모와 마름모 사이 · 마름모 + 네모 + 마름모 = 남쪽 가운데 · 쫄 자리는 예시',
             start: P4,
@@ -424,9 +440,9 @@
               '[폭산 3] 동쪽 별판이 넘어짐: 바로 북동쪽 칸으로.'
             ],
             seq: [
-              S('서쪽 별판', '별들의 식', { bm: { [ZO]: [[-128, -128], [-146, 0]] }, face: 90, mv: MID }),
+              S('서쪽 별판', '별들의 식', { bm: { [ZO]: [[-128, -128], [-128, -44]] }, face: 90, mv: MID }),
               S('남쪽 별판', '별들의 식', { bm: { [ZO]: [[-136, 136], [0, 146]] }, face: 0 }),
-              S('동쪽 별판', '별들의 식', { bm: { [ZO]: [[136, 136], [146, 0]] }, face: 270 }),
+              S('동쪽 별판', '별들의 식', { bm: { [ZO]: [[136, 136], [128, -44]] }, face: 270 }),
               S('서쪽 가운데', '폭산', { bm: { [ZO]: [[128, -128], HOME] }, mv: E1A, tg: TGT(ZO) }),
               S('한가운데', '폭산', { mv: E1B }),
               S('북동쪽', '폭산', { mv: E1C })
@@ -455,7 +471,7 @@
             kp: ['늦은 줄 → 먼저 터진 줄'] },
 
           { h: '새 둘 · 짐승 둘 + 불줄 + 천상의 흐름', en: 'Paradeigma 5 · Infernal Stream · Astral Flow', cast: '천상의 흐름',
-            d: [ARENA, BOSS(), ...MARKS(), BIRD(NW, 0, 1, 4), BIRD(SW, 1, 1, 4), BEHE(NE, 0, 1, 4), BEHE(SE, 1, 1, 4), FLINE(45, 2, 2), ...SPIN(1, 2, 3), SAFE([-48, -62], 26, 2, 3),
+            d: [ARENA, BOSS(), ...MARKS(), BIRD(NW, 0, 1, 4), BIRD(SW, 1, 1, 4), BEHE(NE, 0, 1, 4), BEHE(SE, 1, 1, 4), FLINE(45, 2, 2), ...SPIN(1, 2, 3), SAFE([-48, -65], 22, 2, 3),
               FTURN(45, 90, 3), ...FSWEEP(90, 3), ...[NW, NE].map(p => LIGHT(p, 4, 'bad', 4)), ...[SW, SE].map(p => METEO(p, 4, 'bad', 4, { dl: 0.2 }))],
             cap: '불줄(지옥불 흐름)은 구석에서 구석으로 놓이고 소환수와 함께 90도 돎 → 쓸고 지나간 마주 보는 두 쪽(지옥불 급류)이 위험 · 예: 새 = 서쪽 둘 · 불줄 = 북동 – 남서 · 시계 방향 → 새는 북쪽 둘로, 불은 동쪽 · 서쪽을 쓸어 감 → 북쪽 새 밑에서 북쪽으로 조금 · 배치 · 방향은 무작위',
             start: RAYM,
@@ -467,7 +483,7 @@
             ],
             seq: [
               S('새 둘 · 짐승 둘', '파라데이그마', { mv: MID, tg: TGT(ZO) }),
-              S('불줄 · 시계 방향', '천상의 흐름', { mv: P5 }),
+              S('불줄 · 시계 방향', '천상의 흐름', { mv: P6 }),
               S('이동 불가 · 불줄이 쓸고 감', '지옥불 급류', { bm: { [BI]: TURN(NW, 90), [NM(BI, 1)]: TURN(SW, 90), [BE]: TURN(NE, 90), [NM(BE, 1)]: TURN(SE, 90) } }),
               S('도넛 + 큰 원', '허깨비 낙뢰', { by: BI })
             ],
@@ -480,7 +496,7 @@
           { h: '핍박 · 엑소테리코스 + 아픔(4분의 1만 안전)', en: 'Ania · Exoterikos · Algedon', cast: '아픔',
             d: [ARENA, BOSS(), ...MARKS(), ON('T1', [0, -80], 15, 1, 'bad', 1), SIG(SQ, 'E', 3, 5), DYAD('E', 3, 'warn', 4), ALG(1, 4, 'warn', 4), ALG(1, 5, 'bad', 5), DYAD('E', 5, 'bad', 5, { dl: 0.25 })],
             cap: '핍박 = T1 차례 → T2가 도발 · 옆에 네모 비문(예: 동쪽 → 서쪽 절반이 안전) · 조디아크가 구석으로 옮겨 아픔(예: 북동 → 북서 · 남동이 안전) → 둘이 겹치는 4분의 1(북서쪽)만 안전',
-            start: P5,
+            start: P6,
             steps: [
               '[핍박] T1이 강공격을 받음: 경감 · 다른 사람은 3m 밖.',
               '[탱커 교대] T2가 바로 도발: T1은 옆으로 비킴.',
@@ -568,9 +584,9 @@
               '[핍박] T2가 강공격을 받고 T1이 바로 도발: 다른 사람은 3m 밖.'
             ],
             seq: [
-              S('서쪽 별판', '별들의 식', { bm: { [ZO]: [[-128, -128], [-146, 0]] }, face: 90, mv: MID }),
+              S('서쪽 별판', '별들의 식', { bm: { [ZO]: [[-128, -128], [-128, -44]] }, face: 90, mv: MID }),
               S('남쪽 별판', '별들의 식', { bm: { [ZO]: [[-136, 136], [0, 146]] }, face: 0 }),
-              S('동쪽 별판', '별들의 식', { bm: { [ZO]: [[136, 136], [146, 0]] }, face: 270 }),
+              S('동쪽 별판', '별들의 식', { bm: { [ZO]: [[136, 136], [128, -44]] }, face: 270 }),
               S('북서쪽', '폭산', { bm: { [ZO]: [[128, -128], HOME] }, mv: CNW, tg: TGT(ZO) }),
               S('서쪽 가운데', '폭산', { mv: E1A }),
               S('북쪽 가운데', '폭산', { mv: E2C, bm: { [ZO]: [-122, -130] }, face: 135 }),
@@ -634,7 +650,7 @@
             kp: ['비문 + 첫 광선은 함께', '그다음 먼저 터진 줄로'] },
 
           { h: '새 둘 · 짐승 둘 + 비문 + 불줄 + 천상의 흐름 · 포보스', en: 'Paradeigma 8 · Astral Flow · Phobos', cast: '천상의 흐름',
-            d: [ARENA, BOSS(), ...MARKS(), BIRD(SW, 0, 1, 5), BIRD(SE, 1, 1, 5), BEHE(NW, 0, 1, 5), BEHE(NE, 1, 1, 5), SIG(SQ, 'S', 2, 5), FLINE(315, 3, 3), ...SPIN(1, 3, 4), SAFE([-64, -50], 24, 3, 4), FTURN(315, 90, 4), ...FSWEEP(0, 4),
+            d: [ARENA, BOSS(), ...MARKS(), BIRD(SW, 0, 1, 5), BIRD(SE, 1, 1, 5), BEHE(NW, 0, 1, 5), BEHE(NE, 1, 1, 5), SIG(SQ, 'S', 2, 5), FLINE(315, 3, 3), ...SPIN(1, 3, 4), SAFE([-65, -48], 22, 3, 4), FTURN(315, 90, 4), ...FSWEEP(0, 4),
               ...[NW, SW].map(p => LIGHT(p, 5, 'bad', 5)), ...[NE, SE].map(p => METEO(p, 5, 'bad', 5, { dl: 0.2 })), DYAD('S', 5, 'bad', 5)],
             cap: '비문을 먼저 봄(예: 남쪽 네모 → 북쪽 절반) → 그 절반으로 돌아올 새를 찾음 · 예: 새 = 남쪽 둘 · 시계 방향 → 서쪽 둘로 → 북쪽 절반이면서 새인 북서쪽 · 불줄 북서 – 남동 → 북쪽 · 남쪽을 쓸어 감 → 새 밑의 서쪽 면 · 이어서 포보스',
             start: RAYM,
@@ -699,7 +715,7 @@
             ],
             seq: [
               S('새 넷 · 뱀 둘', '파라데이그마', { mv: MID, tg: TGT(ZO), mk: [] }),
-              S('동쪽 세모', '엑소테리코스', { mv: { T1: [24, -56], D1: [36, -48], T2: [48, -56], D2: [24, -36], H1: [36, -28], H2: [48, -36], D3: [24, -14], D4: [48, -16] } }),
+              S('동쪽 세모', '엑소테리코스', { mv: { T1: [24, -56], D1: [36, -48], T2: [36, -68], D2: [24, -36], H1: [36, -28], H2: [48, -36], D3: [24, -14], D4: [48, -16] } }),
               S('불줄 · 반시계 방향', '천상의 흐름', { mv: P9 }),
               S('이동 불가 · 불줄이 쓸고 감', '지옥불 급류', { bm: Object.assign({ [BI]: TURN(NW, -90), [NM(BI, 1)]: TURN(NE, -90), [NM(BI, 2)]: TURN(SE, -90), [NM(BI, 3)]: TURN(SW, -90) }, SMOVE('N', 'A', -90)), uface: SFACE(90) }),
               S('도넛 + 직선 + 부채꼴', '허깨비 낙뢰', { by: BI }),
@@ -732,8 +748,8 @@
       ['zkd', 578, '핍박', 'tb', 'T2', 1, 8],
       ['zkd', 623, '스틱스 8번', 'aoe', null, 2, 0],
       ['zkd', 694, '포보스', 'aoe', null, 4, 6],
-      ['zkd', 738, '스틱스 9번', 'aoe', null, 6, 0],
-      ['zkd', 782, '스틱스 9번', 'aoe', null, 5, 0],
+      ['zkd', 738, '스틱스 9번', 'aoe', null, 5, 0],
+      ['zkd', 782, '스틱스 9번', 'aoe', null, 6, 0],
       ['zkd', 804, '기억들(전멸)', 'big', null, 6, 7]
     ],
     SRC: [
