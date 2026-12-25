@@ -31,15 +31,15 @@
   const RED = '#d24545', CUT = '#3d7ad0', GOLD = '#d0a040', FIRE = '#e0622a', BOLT = '#7a6ae0', STEEL = '#c04ad0';
   const FLASH = { c: '#f66', a: 0.16 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 즈이코우마루: 휩쓸기는 정면(북쪽) · 쉐어 대상 H1(예시) · 자폭 코자 2개 · 선 대상 H1 · D2(예시) · 서쪽에서 처리
-  const SIDE = { T1: [-26, -28], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
-  const STK = { T1: [-26, -28], D1: [-14, 18], H1: [-20, 28], D2: [-8, 28] };
-  const KOX = [[-70, -40], [70, 40]];
-  const KOTO = [[-64, -6], [-62, 32]];
-  const KWEST = { T1: [0, -34], D1: [-14, 18], H1: [-48, -2], D2: [-44, 22] };
-  const KHIT = { T1: [0, -34], D1: [-36, 12], H1: [-48, -2], D2: [-44, 22] };
+  const SIDE = { T1: [-32, -12], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
+  const STK = { T1: [-28, 18], D1: [-14, 18], H1: [-20, 28], D2: [-8, 28] };
+  const KOX = [[-70, -40], [20, 76]];
+  const KOTO = [[-58, -4], [-53, 27]];
+  const KWEST = { T1: [0, -34], D1: [-14, 18], H1: [-36, -6], D2: [-31, 24] };
+  const KHIT = { T1: [0, -34], D1: [-34, 9], H1: [-36, -6], D2: [-31, 24] };
   const KEAST = { T1: [0, -34], D1: [38, 2], H1: [30, 40], D2: [42, 22] };
 
   // 도우준마루: 장판 뒤집기는 보스를 지나는 세로줄(예시) · 분신 2개 서쪽 · 동쪽(예시) · 뇌둔술 대상 H1 · D1 · D2(예시)
@@ -62,12 +62,12 @@
   const YJBACK = [0, -72];
   const DGX = [78, 20];
   const G1 = [[50, -30], [-50, -20], [-40, 50], [44, 46]];
-  const PICK1 = { T1: [-50, -12], H1: [-40, 58], D1: [16, 8], D2: [44, 54] };
+  const PICK1 = { T1: [-38, -25], H1: [-30, 42], D1: [16, 8], D2: [33, 39] };
   const G2 = [[58, 34], [-50, -24], [-40, 50], [10, 58]];
   const DHX = [[-70, -40], [70, -40]];
   const DHAIM = [HOME.H1, HOME.D2];
   const DOFF = { T1: [0, -34], D1: [16, 8], H1: [-34, 40], D2: [34, 40] };
-  const PICK2 = { T1: [-50, -16], H1: [-40, 58], D1: [10, 66], D2: [34, 40] };
+  const PICK2 = { T1: [-38, -26], H1: [-29, 43], D1: [12, 45], D2: [34, 40] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/Kugane_Castle'], ['공개 위키 · 던전 문서(기술 이름)', 'https://finalfantasy.fandom.com/wiki/Kugane_Castle']]
@@ -88,7 +88,7 @@
         cards: [
           { h: '준비 · 4인 기본 자리 · 휩쓸기 = 전방 부채꼴 → 보스 정면에서 벗어나기', cast: '휩쓸기',
             cap: '휩쓸기 = 가끔 보스 정면으로 부채꼴 범위 공격 → 정면에 선 T1도 옆으로 비켜서기 · 나머지는 보스 옆 · 뒤쪽에서 공격',
-            d: [BOSS(ZK), CN(BXY, 0, 90, 60, 2, 'warn', 2), CN(BXY, 0, 90, 60, 3, 'bad', 3, { c: RED })],
+            d: [BOSS(ZK), CN(BXY, 0, 120, 60, 2, 'warn', 2), CN(BXY, 0, 120, 60, 3, 'bad', 3, { c: RED })], // 7826 = 120도
             start: ENTRY,
             steps: [
               homeLine(ZK),
@@ -136,7 +136,7 @@
               `[${KO}] 폭발: 범위 밖에 있으면 맞지 않습니다.`
             ],
             seq: [
-              { s: '코자 등장 · 선', size: { [KO]: { s: 1.6, t: 0.3 }, [NM(KO, 1)]: { s: 1.6, t: 0.3 } }, mv: { T1: HOME.T1, D1: [-14, 18], H1: [-20, 28], D2: [-8, 28] }, mk: ['H1', 'D2'], mkc: RED, tg: { T1: ZK, D1: ZK, D2: ZK },
+              { s: '코자 등장 · 선', size: { [KO]: { s: 1.6, t: 0.3 }, [NM(KO, 1)]: { s: 1.6, t: 0.3 } }, mv: { T1: [[-28, -12], HOME.T1], D1: [-14, 18], H1: [-20, 28], D2: [-8, 28] }, mk: ['H1', 'D2'], mkc: RED, tg: { T1: ZK, D1: ZK, D2: ZK },
                 beam: [{ from: KO, to: 'H1', c: RED, w: 2.4 }, { from: NM(KO, 1), to: 'D2', c: RED, w: 2.4 }] },
               { s: '한쪽으로', mv: KWEST, bm: { [KO]: KOTO[0], [NM(KO, 1)]: KOTO[1] }, mk: [],
                 beam: [{ from: KO, to: 'H1', c: RED, w: 2.4 }, { from: NM(KO, 1), to: 'D2', c: RED, w: 2.4 }] },
@@ -191,7 +191,7 @@
               { s: '분신 등장', cast: '꼭두각시 소환', by: DJ, face: { [CL]: 90, [NM(CL, 1)]: 270 }, mk: [CL, NM(CL, 1)], mkc: STEEL, tg: { T1: DJ, D1: DJ, D2: DJ } },
               { s: '직선 밖으로', cast: '장판 뒤집기', by: CL, face: { [CL]: 90, [NM(CL, 1)]: 270 }, mv: { T1: DOUT.T1 }, mk: ['T1'], mkc: CUT },
               { s: '직선 터짐 · 동쪽 공격', mv: DHITB, tg: { D1: NM(CL, 1), D2: NM(CL, 1) }, mk: [NM(CL, 1)], mkc: RED },
-              { s: '동쪽 처치 · 서쪽 공격', mv: DHITA, tg: { D1: CL, D2: CL }, mk: [CL], mkc: RED },
+              { s: '동쪽 처치 · 서쪽 공격', mv: Object.assign({}, DHITA, { D1: [[28, 14], [-28, 12], DHITA.D1] }), tg: { D1: CL, D2: CL }, mk: [CL], mkc: RED },
               { s: '서쪽 처치', tg: { T1: DJ, D1: DJ, D2: DJ }, mk: [DJ], mkc: RED }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -201,7 +201,7 @@
           { h: '꼭두각시 뇌둔술 = 여러 명에게 전기 원형 표식 → 흩어지기 · 십자수리검 = 보스가 바라보는 직선 → 비켜서기', cast: '꼭두각시 뇌둔술',
             cap: '꼭두각시 뇌둔술 = 여러 명에게 전기 원형 표식 → 대상자는 흩어져 다른 사람과 범위를 겹치지 않기 · 십자수리검 = 시전이 끝나면 직선으로 수리검을 던짐 → 보스가 바라보는 직선에서 벗어나기',
             d: [BOSS(DJ), ...['H1', 'D1', 'D2'].map(r => ZC(DHITA[r], 14, 1, 'warn', 2, { on: r })), ...['H1', 'D1', 'D2'].map(r => ZC(SPREAD[r], 14, 3, 'bad', 3, { c: BOLT, on: r })),
-              BD(BXY, SHUR, 16, 4, 'warn', 4), BD(BXY, SHUR, 16, 5, 'bad', 5, { c: STEEL })],
+              BD(BXY, SHUR, 16, 4, 'warn', 4, { clip: 1 }), BD(BXY, SHUR, 16, 5, 'bad', 5, { c: STEEL, clip: 1 })],
             start: DHITA,
             steps: [
               '[꼭두각시 뇌둔술 전조] 여러 명(예: H1 · D1 · D2)에게 전기 원형 표식: 표식이 사람을 따라다닙니다.',
@@ -212,7 +212,7 @@
             ],
             seq: [
               { s: '전기 표식', cast: '꼭두각시 뇌둔술', by: DJ, mk: ['H1', 'D1', 'D2'], mkc: BOLT, tg: { T1: DJ, D1: DJ, D2: DJ } },
-              { s: '흩어지기', mv: SPREAD },
+              { s: '흩어지기', mv: Object.assign({}, SPREAD, { D1: [[-28, 12], [26, 12], SPREAD.D1] }) },
               { s: '터짐', mk: [] },
               { s: '직선 예고', cast: '십자수리검', by: DJ, face: { [DJ]: SHDIR }, mv: { T1: TSTEP }, mk: ['T1'], mkc: CUT },
               { s: '수리검', face: { [DJ]: SHDIR }, mk: [] }
@@ -288,12 +288,12 @@
               `[${YJ}] 돌아옴: 모두 기본 자리로 돌아가 다시 공격합니다.`
             ],
             seq: [
-              { s: '물러남 · 금화', bm: { [YJ]: YJBACK }, mv: HOME, mk: [GP, NM(GP, 1), NM(GP, 2), NM(GP, 3)], mkc: GOLD },
+              { s: '물러남 · 금화', bm: { [YJ]: { to: YJBACK, leap: 1 } }, mv: HOME, mk: [GP, NM(GP, 1), NM(GP, 2), NM(GP, 3)], mkc: GOLD },
               { s: '다이고로 · 경로', mk: [DG], mkc: RED, mv: { D1: [10, 14] } },
               { s: '다이고로 돌진', bm: { [DG]: G1[0] }, mk: [] },
               { s: '금화 줍기', mv: PICK1, mk: ['T1', 'H1', 'D2'], mkc: GOLD },
               { s: '참마도', cast: '참마도', by: YJ, tint: FLASH, mk: [] },
-              { s: '보스 복귀', bm: { [YJ]: BXY }, mv: HOME, tg: { T1: YJ, D1: YJ, D2: YJ }, mk: [YJ], mkc: RED }
+              { s: '보스 복귀', bm: { [YJ]: { to: BXY, leap: 1 } }, mv: HOME, tg: { T1: YJ, D1: YJ, D2: YJ }, mk: [YJ], mkc: RED }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             sw: { 3: '참마도의 피해는 다이고로가 주운 금화만큼 커지므로, 파티가 먼저 많이 주울수록 마지막 전체 피해가 줄어듭니다.' },
@@ -318,7 +318,7 @@
               '[참마도] 게이지에 비례한 파티 전체 피해: 많이 주웠다면 피해가 작습니다.'
             ],
             seq: [
-              { s: '물러남 · 금화', bm: { [YJ]: YJBACK }, mk: [GP, NM(GP, 1), NM(GP, 2), NM(GP, 3)], mkc: GOLD },
+              { s: '물러남 · 금화', bm: { [YJ]: { to: YJBACK, leap: 1 } }, mk: [GP, NM(GP, 1), NM(GP, 2), NM(GP, 3)], mkc: GOLD },
               { s: '용머리 등장', cast: '운증용변', by: YJ, size: { [DH]: { s: 1.5, t: 0.3 }, [NM(DH, 1)]: { s: 1.5, t: 0.3 } }, mk: [DH, NM(DH, 1)], mkc: RED },
               { s: '직선 밖으로', face: { [DH]: dirTo(DHX[0], DHAIM[0]), [NM(DH, 1)]: dirTo(DHX[1], DHAIM[1]) }, mv: DOFF, mk: ['H1', 'D2'], mkc: CUT },
               { s: '직선 터짐 · 공격', face: { [DH]: dirTo(DHX[0], DHAIM[0]), [NM(DH, 1)]: dirTo(DHX[1], DHAIM[1]) }, tg: { D1: NM(DH, 1), D2: DH }, mk: ['D1', 'D2'], mkc: RED },

@@ -31,7 +31,7 @@
     WIND = '#7ab0d0', FIRE = '#e0662a', SYM = '#b08ae0';
   const FLASH = { c: '#f66', a: 0.16 }, FLASH2 = { c: '#f44', a: 0.3 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 커얼 슈루티 · 커얼 스므리티: 스므리티는 북서쪽에 나타남(예시)
   const OUT1 = { T1: [0, -46], D1: [38, 6], H1: [-14, 34], D2: [14, 34] };
@@ -73,10 +73,10 @@
   const HOME2 = { T1: [0, -32], D1: [18, 14], H1: [-16, 40], D2: [16, 40] };
   const LEAP2 = [16, 20];
   const KICK2 = { T1: [0, -32], D1: [6, -4], H1: [-16, 40], D2: [30, 0] };
-  const SW = { T1: [-20, 20], D1: [-36, 36], H1: [-50, 50], D2: [-20, 44] };
+  const SW = { T1: [-20, 20], D1: [-36, 36], H1: [-43, 50], D2: [-20, 44] };
   const HAX = [-52, -40, -28, -16, -4].map(y => [-56, y]), HBX = [4, 16, 28, 40, 52].map(x => [x, -56]);
   const HY3 = [-52, -40, -28, -16, -4, 8, 38, 50];
-  const STACKG = { T1: [-4, 23], D1: [6, 23], H1: [-14, 23], D2: [16, 23] };
+  const STACKG = { T1: [-13, 21], D1: [2, 18], H1: [-4, 27], D2: [7, 28] };
 
   const heads = (list, o, k = 0) => list.map((xy, i) => B(NM(HD, i + k), xy, BC[HD], Object.assign({ r: 6 }, i + k ? { nl: 1 } : {}, o)));
   const headsTo = (list, fn, k = 0) => Object.fromEntries(list.map((xy, i) => [NM(HD, i + k), fn(xy)]));
@@ -153,7 +153,7 @@
               '[부채꼴 공격] 터짐: 정면 밖에 있으면 맞지 않습니다.'
             ],
             seq: [
-              { s: '스므리티 등장', mv: GRAB, face: { [SM]: 'T1' }, mk: [SM], mkc: RED, tg: { T1: SR, D1: SR, D2: SR } },
+              { s: '스므리티 등장', mv: Object.assign({}, GRAB, { T1: [[-30, -50], GRAB.T1] }), face: { [SM]: 'T1' }, mk: [SM], mkc: RED, tg: { T1: SR, D1: SR, D2: SR } },
               { s: '정면 밖으로', mv: { T1: SIDE1.T1 }, face: { [SM]: SMDIR }, mk: ['T1'], mkc: CUT },
               { s: '부채꼴 터짐', face: { [SM]: SMDIR }, mk: [] }
             ],
@@ -173,7 +173,7 @@
             seq: [
               { s: '슈루티 먼저', mv: GRAB, tg: { T1: SR, D1: SR, D2: SR }, mk: [SR], mkc: RED },
               { s: '슈루티 처치', mk: [] },
-              { s: '투쟁 본능', cast: '투쟁 본능', by: SM, mv: { D1: [-6, -2], D2: [-20, 10] }, tg: { T1: SM, D1: SM, D2: SM }, mk: [SM], mkc: RED },
+              { s: '투쟁 본능', cast: '투쟁 본능', by: SM, mv: { D1: [-20, 0], D2: [-28, 13] }, tg: { T1: SM, D1: SM, D2: SM }, mk: [SM], mkc: RED },
               { s: '스므리티 처치', mk: [] }
             ],
             seqMap: [1, 2, 3, 4],
@@ -195,7 +195,7 @@
               '[사연속 베기] 베기가 끝나면: H1은 T1의 HP를 회복합니다.'
             ],
             seq: [
-              { s: '대각선 자리', mv: DIAG, tg: { T1: AB, D1: AB, D2: AB } },
+              { s: '대각선 자리', walkIn: 'avoid', mv: DIAG, tg: { T1: AB, D1: AB, D2: AB } },
               { s: '연속 베기', cast: '사연속 베기', by: AB, mk: ['T1'], mkc: RED },
               { s: '회복', mk: ['H1'], mkc: CUT }
             ],
@@ -237,7 +237,7 @@
             ],
             seq: [
               { s: '문양', cast: '시련의 각인', by: AB, tg: { T1: AB, D1: AB, D2: AB } },
-              { s: '빛나는 문양으로', mv: ONSYM, mk: RN, mkc: CUT },
+              { s: '빛나는 문양으로', mv: Object.assign({}, ONSYM, { T1: [[-34, -18], ONSYM.T1] }), mk: RN, mkc: CUT },
               { s: '공격', tint: FLASH, mk: [] }
             ],
             seqMap: [1, 2, 3],
@@ -272,7 +272,7 @@
             ],
             seq: [
               { s: '방어 자세', cast: '간파', by: AB, face: { [AB]: 0 }, mk: [AB], mkc: RED },
-              { s: '열린 면으로', mv: OPEN, face: { [AB]: 0 }, mk: RN, mkc: CUT, tg: { T1: AB, D1: AB, D2: AB } },
+              { s: '열린 면으로', mv: Object.assign({}, OPEN, { T1: [[-30, -22], [-28, 10], OPEN.T1] }), face: { [AB]: 0 }, mk: RN, mkc: CUT, tg: { T1: AB, D1: AB, D2: AB } },
               { s: '열린 면에서만', face: { [AB]: 0 }, mk: RN, mkc: CUT }
             ],
             seqMap: [1, 2, 3],
@@ -313,7 +313,7 @@
             ],
             seq: [
               { s: '270도 예고', cast: '영혼의 선풍각', by: IV, face: { [IV]: 'D2' }, mk: ['D2'], mkc: RED, tg: { T1: IV, D1: IV, D2: IV } },
-              { s: '뒤쪽으로', mv: { D1: KICK.D1 }, face: { [IV]: KDIR }, mk: ['D1'], mkc: CUT },
+              { s: '뒤쪽으로', mv: { D1: [[-16, 14], [-26, -10], KICK.D1] }, face: { [IV]: KDIR }, mk: ['D1'], mkc: CUT },
               { s: '터짐', face: { [IV]: KDIR }, mk: [] }
             ],
             seqMap: [1, 2, 3],
@@ -354,7 +354,7 @@
             ],
             seq: [
               { s: '머리 등장', cast: '쌍표범 소환', by: IV, mk: [HD], mkc: GOLD },
-              { s: '빈틈으로', mv: GAPROW, mk: RN, mkc: CUT, tg: { T1: IV, D1: IV, D2: IV } },
+              { s: '빈틈으로', mv: Object.assign({}, GAPROW, { T1: [[-14, -40], [-32, -20], [-30, 8], GAPROW.T1], D1: [[-26, -18], [-24, 10], GAPROW.D1] }), mk: RN, mkc: CUT, tg: { T1: IV, D1: IV, D2: IV } },
               { s: '가로지름', bm: headsTo(HY.map(y => [HX, y]), xy => [56, xy[1]]), mk: [], dur: 2.6 }
             ],
             seqMap: [1, 2, 3],
@@ -363,7 +363,7 @@
 
           { h: '쌍표격 = 무작위 대상 쪽 파란 표시의 넓은 직선 → 옆으로 · 맞으면 밀려남', cast: '쌍표격',
             cap: '쌍표격 = 무작위 파티원을 향해 파란 표시의 넓은 직선 공격 · 맞으면 밀려나고 「받는 피해량 증가」 → 옆으로 피하기',
-            d: [RECT, BOSS(IV), BD(BXY, SRDIR, 24, 1, 'warn', 2, { c: BLUE }), BD(BXY, SRDIR, 24, 3, 'bad', 3, { c: BLUE })],
+            d: [RECT, BOSS(IV), BD(BXY, SRDIR, 24, 1, 'warn', 2, { c: BLUE, clip: 1 }), BD(BXY, SRDIR, 24, 3, 'bad', 3, { c: BLUE, clip: 1 })],
             start: GAPROW,
             steps: [
               '[쌍표격 전조] 무작위 파티원(예: H1)을 향한 파란 표시의 넓은 직선: 곧 터집니다.',
@@ -469,7 +469,7 @@
             ],
             seq: [
               { s: '두 줄 등장', cast: '쌍표범 소환', by: IV, mk: [HD, NM(HD, HAX.length)], mkc: GOLD },
-              { s: '구석으로', mv: SW, bm: { [IV]: C0 }, mk: RN, mkc: CUT, tg: { T1: IV, D1: IV, D2: IV } },
+              { s: '구석으로', mv: Object.assign({}, SW, { T1: [[-28, -14], [-28, 8], SW.T1], D1: [[-18, -4], [-26, 14], SW.D1], D2: [[36, 34], [8, 50], SW.D2] }), bm: { [IV]: C0 }, mk: RN, mkc: CUT, tg: { T1: IV, D1: IV, D2: IV } },
               { s: '두 줄 지나감', bm: Object.assign(headsTo(HAX, xy => [56, xy[1]]), headsTo(HBX, xy => [xy[0], 56], HAX.length)), mk: [], dur: 2.6 }
             ],
             seqMap: [1, 2, 3],
