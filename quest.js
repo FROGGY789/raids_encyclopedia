@@ -98,6 +98,7 @@
       for (const k in x.m) S.m[k] = x.m[k];
       srvT = o.t || 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       draw(); badge();
+      { const e = enc(), a = s => String(s || '').split(',').filter(Boolean).sort().join(); if (a(e.r) !== a(o.r) || a(e.m) !== a(o.m)) { clearTimeout(saveT); saveT = setTimeout(push, 600); } } // 이 브라우저에만 있던 것(가입 전에 체크한 것)을 계정에도
     }).catch(() => badge());
   }
   function badge(err) {

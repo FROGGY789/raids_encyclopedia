@@ -23,7 +23,7 @@
   const BZK = { a: '로스트 기술', f: '돌발 교전', c: '비상 교전', m: '마물', n: '전과기록', r: '공성전' };
 
   /* ---------- 권한 ---------- */
-  const can = k => { const A = window.JamAuth; return !(A && A.active) || !!(A.ready && A.can(k) !== 'h'); };
+  const can = k => { const A = window.JamAuth; return !(A && A.active) || A.can(k) !== 'h'; };
 
   /* ---------- 자료 받기 ---------- */
   const V = {}, W = {};

@@ -92,7 +92,7 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
   let lastL = null;
   const list = () => { const L = TODO.filter(([k]) => (k !== 'review' || inSquad()) && (k === 'bell' || (A && A.card(k)))); if (onHub || !lastL || L.length > lastL.length) lastL = L; return lastL; };
   // 체크리스트에 없는 게시판은 아래 알약으로 (들어갈 수 있는 곳만 · 첫 화면에서 본 목록을 그대로 씀)
-  const chips = L => { const C = Object.keys(PGN).filter(k => !L.some(([x]) => x === k) && A && A.card(k)); if (onHub || !lastC || C.length > lastC.length) lastC = C; return lastC; };
+  const chips = L => { const C = Object.keys(PGN).filter(k => !L.some(([x]) => x === k) && (k !== 'review' || inSquad()) && A && A.card(k)); if (onHub || !lastC || C.length > lastC.length) lastC = C; return lastC; };
   const doneN = L => L.filter(([k]) => S.d && S.d[k]).length;
   function drawDr() {
     if (!dr) return;

@@ -388,7 +388,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     x.el.hidden = false; x.el.classList.remove('in'); void x.el.offsetWidth; x.el.classList.add('in');
     loadX(k).then(M => { if (cur === k && M) M.mount(x.el); }).catch(e => { x.el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; }); }
   function hideX(k) { const x = XP[k]; if (x && x.el) { x.el.hidden = true; if (window[x.g]) window[x.g].unmount(); } }
-  const xOff = k => AU() && !(window.JamAuth.ready && window.JamAuth.can(XP[k] && XP[k].pk || k) !== 'h');
+  const xOff = k => AU() && window.JamAuth.can(XP[k] && XP[k].pk || k) === 'h';
   /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
   const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   let bellEl = null, bpEl = null, bpT = 0, pipEl = null;
@@ -726,13 +726,13 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   // 비밀번호 없이 들어온 손님: 공략만 (회초리 · 전략게시판은 다시 비밀번호)
   const GUEST = 'jamkeon.guest';
   const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
-  const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
-  const tmapOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('tmap') !== 'h');
-  const achOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('ach') !== 'h');
-  const bookOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('book') !== 'h');
-  const subOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('sub') !== 'h');
-  const mobOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('mob') !== 'h');
-  const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
+  const gathOff = () => AU() && window.JamAuth.can('gath') === 'h';
+  const tmapOff = () => AU() && window.JamAuth.can('tmap') === 'h';
+  const achOff = () => AU() && window.JamAuth.can('ach') === 'h';
+  const bookOff = () => AU() && window.JamAuth.can('book') === 'h';
+  const subOff = () => AU() && window.JamAuth.can('sub') === 'h';
+  const mobOff = () => AU() && window.JamAuth.can('mob') === 'h';
+  const locked = () => AU() ? window.JamAuth.can('review') === 'h' : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   const noSq = () => AU() && window.JamAuth.ready && window.JamAuth.noSquad && window.JamAuth.noSquad(); // 공대 소속 없는 수호자
   function gate(force) {
     if (AU()) return; // 계정 모드: 로그인 화면은 auth.js
@@ -774,6 +774,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
+    if ((k === 'review' || k === 'board' || k === 'album') && AU() && window.JamAuth.noGo && window.JamAuth.noGo()) return; // 손님: 안내만
     if (k === 'find' && cur === 'find' && window.JamWiki) { window.JamWiki.home(); return; } // 검색 화면에서 한 번 더 누르면 첫 모습으로
     if (k === 'gath' && gathOff()) return;
     if (k === 'tmap' && tmapOff()) return;
@@ -821,6 +822,7 @@ html.jgated body{overflow:hidden}`;
     // FFLogs 로그인에서 돌아온 경우(?code=)엔 회초리가 바로 열리니 입구는 건너뜀
     if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; document.documentElement.classList.add('jp-notes'); navMark('review'); }
     else { cur = 'hub'; document.documentElement.style.overflow = 'hidden'; requestAnimationFrame(deal); }
+    { let b = null; try { b = sessionStorage.getItem('jamkeon.back'); sessionStorage.removeItem('jamkeon.back'); } catch (e) {} if (b && cur === 'hub' && b !== 'review' && b !== 'album') setTimeout(() => show(b), 60); } // 로그인하고 새로고침된 뒤: 보던 화면으로
     addEventListener('popstate', e => { const s = e.state || {}; if (s.rv) return; show(s.jh || 'hub', false); });
     addEventListener('jam:review-close', () => { if (cur === 'review') { try { history.back(); } catch (e) { show('hub'); } } });
     // 연말 앨범을 볼 수 있는 사람이면 손글씨 글꼴을 한가할 때 미리 받아 둠 (album-font.js)

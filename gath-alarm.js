@@ -112,6 +112,11 @@
         GS = 'ok';
       };
       if (!r.t) { if (hasLocal) { gsPush(); return; } GS = 'ok'; }   // 계정에 아직 없음 → 이 브라우저 것을 올림
+      else if (!m.u && hasLocal) { // 로그인 전에 체크한 것 + 계정 것
+        const o = [Object.assign({}, caughtMap()), lsJ(LKEY, {}), lsJ(SKEY, {}), lsJ(HKEY, {})]; take();
+        CA = Object.assign({}, o[0], caughtMap()); lsW(CKEY, CA); lsW(LKEY, Object.assign({}, o[1], lsJ(LKEY, {}))); lsW(SKEY, Object.assign({}, o[2], lsJ(SKEY, {}))); { const h = lsJ(HKEY, {}); for (const k in o[3]) h[k] = Math.max(+h[k] || 0, +o[3][k] || 0); lsW(HKEY, h); }
+        try { dispatchEvent(new CustomEvent('jam:gath-sync')); dispatchEvent(new CustomEvent('jam:hunt-sync')); dispatchEvent(new CustomEvent('jam:gath-caught', { detail: {} })); } catch (e) {} gsPush(); return;
+      }
       else if (m.u !== gsMe) take();                                  // 다른 계정이 쓰던 브라우저 → 계정 것으로
       else if (lt > (m.t || 0)) { gsPush(); return; }                 // 맞춘 뒤 이 브라우저에서 바꿈 → 올림
       else if (r.t > (m.t || 0)) take();                              // 다른 기기에서 바꿈 → 받아옴

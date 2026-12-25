@@ -358,9 +358,9 @@
 @media (max-width:860px){.jf .jdp .ops .bw{grid-template-columns:minmax(0,1fr)}.jf .jdp .ops .board{top:6px;z-index:2}.jf .jdp .ops .b3{aspect-ratio:4/3}.jf .jdp .ops .blg{display:none}}
 /* 한눈에 보기: 3D */
 .jdpp .v3{position:relative;border-radius:calc(1.4*var(--u));overflow:hidden;background:#17161f}
-.jdpp .pl3{display:grid;grid-template-columns:1.45fr 1fr;gap:calc(2*var(--u));flex:1;min-height:0}
-.jdpp .pl3 .v3{height:100%}
-.jdpp .side{display:flex;flex-direction:column;gap:calc(.9*var(--u));min-height:0}
+.jdpp .pl3{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:calc(2*var(--u));flex:1;min-height:0}
+.jdpp .pl3 .v3{height:100%;min-height:0}
+.jdpp .side{display:flex;flex-direction:column;gap:calc(.9*var(--u));min-height:0;overflow:hidden auto;scrollbar-width:none}.jdpp .side>*{flex:none}
 .jdpp .nowc{display:flex;gap:calc(1.4*var(--u));align-items:center;background:#ffffff12;border-radius:calc(1.4*var(--u));padding:calc(1.2*var(--u)) calc(1.4*var(--u))}
 .jdpp .nowc .t{font-size:calc(3*var(--u));font-weight:900;color:#a5b4fc;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:calc(8*var(--u))}
 .jdpp .nowc b{display:block;font-size:calc(1.7*var(--u));line-height:1.3;word-break:keep-all}.jdpp .nowc p{margin:calc(.3*var(--u)) 0 0;font-size:calc(1.3*var(--u));line-height:1.5;opacity:.85;word-break:keep-all}
@@ -370,15 +370,15 @@
 .jdpp .opt select{font:inherit;font-size:calc(1.2*var(--u));margin-left:calc(.5*var(--u));background:#ffffff18;color:#fff;border:1px solid #ffffff30;border-radius:999px;padding:calc(.3*var(--u)) calc(.8*var(--u))}
 .jdpp .opt option{color:#111}
 .jdpp .ex{font-size:calc(1.1*var(--u));opacity:.6;word-break:keep-all}
-.jdpp .pbar{display:flex;align-items:center;gap:calc(1*var(--u));margin-top:calc(1.2*var(--u))}
-.jdpp .pbar button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:calc(3.6*var(--u));min-width:calc(3.6*var(--u));padding:0 calc(1*var(--u));border-radius:999px;border:0;background:#fff;color:#1a1530;font:inherit;font-size:calc(1.4*var(--u));font-weight:900;cursor:pointer;white-space:nowrap}
-.jdpp .pbar .spd{background:#ffffff1c;color:#fff}
+.jdpp .ipb{display:flex;align-items:center;gap:calc(1*var(--u));margin-top:calc(1.2*var(--u))}
+.jdpp .ipb button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:calc(3.6*var(--u));min-width:calc(3.6*var(--u));padding:0 calc(1*var(--u));border-radius:999px;border:0;background:#fff;color:#1a1530;font:inherit;font-size:calc(1.4*var(--u));font-weight:900;cursor:pointer;white-space:nowrap}
+.jdpp .ipb .spd{background:#ffffff1c;color:#fff}
 .jdpp .trk{position:relative;flex:1;height:calc(3*var(--u));border-radius:calc(.8*var(--u));background:#ffffff0c;overflow:hidden}
 .jdpp .trk i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--c) 26%,transparent);border-left:2px solid var(--c)}
 .jdpp .trk em{position:absolute;top:30%;width:3px;height:40%;margin-left:-1.5px;border-radius:2px;background:#fff9}.jdpp .trk em.hot{background:#ff6b81;height:60%;top:20%}
 .jdpp .trk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .jdpp .trk::after{content:"";position:absolute;top:0;bottom:0;left:var(--p,0%);width:3px;background:#fff}
-.jdpp .pbar .tm{font-size:calc(1.3*var(--u));font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jdpp .ipb{flex:none}.jdpp .ipb .tm{min-width:calc(10.5*var(--u));text-align:right;font-size:calc(1.3*var(--u));font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jdpp .sub2{font-size:calc(1.45*var(--u));opacity:.8;margin:calc(-.6*var(--u)) 0 calc(1.2*var(--u));word-break:keep-all}
 .jdpp .cmp{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.6*var(--u));flex:1;min-height:0}
 .jdpp .pn{display:flex;flex-direction:column;gap:calc(.8*var(--u));border-radius:calc(1.6*var(--u));padding:calc(1.2*var(--u));background:#ffffff0a;border:1px solid #ffffff18;min-height:0}
@@ -528,7 +528,7 @@
 .jdpp .nowc{background:#fff;border:1px solid #eceef3}
 .jdpp .nowc .t{color:#7c5cff}.jdpp .nextc span{color:#0369a1}
 .jdpp .opt select{background:#fff;color:#1d2433;border:1px solid #d0d5dd}
-.jdpp .pbar button{background:#1d2433;color:#fff}.jdpp .pbar .spd{background:#fff;color:#1d2433;border:1px solid #d0d5dd}
+.jdpp .ipb button{background:#1d2433;color:#fff}.jdpp .ipb .spd{background:#fff;color:#1d2433;border:1px solid #d0d5dd}
 .jdpp .trk{background:#e9ecf2}.jdpp .trk em{background:#1d243366}.jdpp .trk::after{background:#1d2433}
 .jdpp .cmp{align-items:stretch}
 .jdpp .pn{background:#fff;border:1px solid #eceef3;box-shadow:0 12px 30px -22px #1d243366}
@@ -570,7 +570,8 @@
 .jdpp .sl.cmpS .bt.sm{margin-top:calc(.8*var(--u));gap:calc(1.2*var(--u))}.jdpp .sl.cmpS .bt.sm>div{padding-top:calc(.4*var(--u))}.jdpp .sl.cmpS .bt.sm b{font-size:calc(2*var(--u))}.jdpp .sl.cmpS .bt.sm span{font-size:calc(1.1*var(--u))}
 /* 롤 칩 · 강조 */
 .jdpp .ipl{display:flex;flex-direction:column;flex:1;min-height:0;margin-top:calc(1*var(--u))}
-.jdpp .rch{display:flex;flex-wrap:wrap;gap:calc(.5*var(--u))}
+.jdpp .rch{display:flex;gap:calc(.4*var(--u))}.jdpp .rch button.rch-b.rch-b{flex:1 1 auto;padding:0 calc(.3*var(--u))}
+.jdpp .opt label.optl.optl,.jf .jdp .ipl .opt label.optl.optl{display:inline-flex;align-items:center;gap:0;margin:0;font:inherit;color:inherit;white-space:nowrap}.jdpp .trk input.trk-i.trk-i,.jf .jdp .ipl .trk input.trk-i.trk-i{padding:0;border:0;border-radius:0;min-height:0}
 .jdpp .rch button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:calc(2.6*var(--u));line-height:calc(2.6*var(--u));padding:0 calc(1*var(--u));border-radius:999px;border:1.5px solid #ddd8cc;background:#fff;color:#333;font:inherit;font-size:calc(1.2*var(--u));font-weight:900;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .jdpp .rch button[aria-pressed=true]{background:var(--rc,#111);border-color:var(--rc,#111);color:#fff}
 .jdpp .rl div{transition:opacity .25s}.jdpp .rl div.dim{opacity:.3}.jdpp .rl div.me{font-weight:900;background:#ffe08a66;border-radius:8px;padding:2px 6px}
@@ -597,15 +598,15 @@
 .jf .jdp .ipl .rl div.dim{opacity:.3}.jf .jdp .ipl .rl div.me{font-weight:900;background:#ffe08a66;border-radius:8px;padding:2px 6px}
 .jf .jdp .ipl .opt{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;font-size:13px;font-weight:800}.jf .jdp .ipl .opt select{font:inherit;margin-left:6px;border:1px solid #ddd8cc;border-radius:999px;padding:3px 10px;background:#fff}
 .jf .jdp .ipl .ex{font-size:12px;color:#999;word-break:keep-all}
-.jf .jdp .ipl .pbar{display:flex;align-items:center;gap:10px;margin-top:12px}
-.jf .jdp .ipl .pbar button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-width:36px;padding:0 10px;border-radius:999px;border:0;background:#111;color:#fff;font:inherit;font-weight:900;cursor:pointer}
-.jf .jdp .ipl .pbar .spd{background:#fff;color:#111;border:1px solid #ddd8cc}
+.jf .jdp .ipl .ipb{display:flex;align-items:center;gap:10px;margin-top:12px}
+.jf .jdp .ipl .ipb button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-width:36px;padding:0 10px;border-radius:999px;border:0;background:#111;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.jf .jdp .ipl .ipb .spd{background:#fff;color:#111;border:1px solid #ddd8cc}
 .jf .jdp .ipl .trk{position:relative;flex:1;height:30px;border-radius:8px;background:#ece9e1;overflow:hidden}
 .jf .jdp .ipl .trk i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--c) 26%,transparent);border-left:2px solid var(--c)}
 .jf .jdp .ipl .trk em{position:absolute;top:30%;width:3px;height:40%;margin-left:-1.5px;border-radius:2px;background:#1112}.jf .jdp .ipl .trk em.hot{background:#ef4444;height:60%;top:20%}
 .jf .jdp .ipl .trk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .jf .jdp .ipl .trk::after{content:"";position:absolute;top:0;bottom:0;left:var(--p,0%);width:3px;background:#111}
-.jf .jdp .ipl .tm{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jf .jdp .ipl .tm{min-width:104px;text-align:right;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:760px){.jf .jdp .ipl .pl3{grid-template-columns:1fr}.jf .jdp .ipl .v3{height:62vw}}
 @media (max-width:760px){.jdpp .sl.cmpS .cmp{grid-template-columns:1fr}.jdpp .sl.cmpS .arw{display:none}.jdpp .top .ts{display:none}.jdpp .sl.cvS h1.cvh{font-size:calc(12*var(--u))}}
 @media print{
@@ -908,12 +909,14 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     // 카드 → 판
     const cards = [...S.el.querySelectorAll('.jdp .sc')];
     const act = i => { if (i === B.i && B.tt === SS[i].t) return; B.i = i; cards.forEach((c, k) => c.classList.toggle('on', k === i)); B.go(SS[i].t); };
-    B.io = new IntersectionObserver(() => { const mid = innerHeight * .4; let bi = B.i, bd = 1e9; cards.forEach((c, k) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const d = Math.abs((r.top + Math.min(r.height, 160) / 2) - mid); if (d < bd) { bd = d; bi = k; } }); act(bi); }, { threshold: [0, .25, .5, .75, 1], rootMargin: '-20% 0px -40% 0px' });
-    cards.forEach((c, k) => { B.io.observe(c); c.addEventListener('click', () => act(k)); c.addEventListener('keydown', e => { if (e.key === 'Enter') act(k); }); });
+    B.io = new IntersectionObserver(() => { if (B.hold) return; const mid = innerHeight * .4; let bi = B.i, bd = 1e9; cards.forEach((c, k) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const d = Math.abs((r.top + Math.min(r.height, 160) / 2) - mid); if (d < bd) { bd = d; bi = k; } }); act(bi); }, { threshold: [0, .25, .5, .75, 1], rootMargin: '-20% 0px -40% 0px' });
+    const pick = k => { B.hold = performance.now(); act(k); }, free = e => { if (B.hold && (e.type !== 'scroll' || performance.now() - B.hold > 1200)) B.hold = 0; };
+    ['wheel', 'touchmove', 'scroll'].forEach(n => S.el.addEventListener(n, free, { passive: true, capture: true })); if (S._dBf) ['wheel', 'touchmove', 'scroll'].forEach(n => S.el.removeEventListener(n, S._dBf, true)); S._dBf = free;
+    cards.forEach((c, k) => { B.io.observe(c); c.addEventListener('click', () => pick(k)); c.addEventListener('keydown', e => { if (e.key === 'Enter') pick(k); }); });
     cards[0] && cards[0].classList.add('on');
-    S.el.querySelectorAll('.jdp [data-dch]').forEach(b => b.addEventListener('click', () => { const c = C.chapters[+b.dataset.dch], k = SS.findIndex(s => s.t >= c[1]); if (k >= 0) { cards[k].scrollIntoView({ behavior: 'smooth', block: 'center' }); act(k); } }));
+    S.el.querySelectorAll('.jdp [data-dch]').forEach(b => b.addEventListener('click', () => { const c = C.chapters[+b.dataset.dch], k = SS.findIndex(s => s.t >= c[1]); if (k >= 0) { cards[k].scrollIntoView({ behavior: 'smooth', block: 'center' }); pick(k); } }));
     S.el.querySelectorAll('.jdp [data-dpat]').forEach(b => b.addEventListener('click', () => { S._dPat = +b.dataset.dpat; S.el.querySelectorAll('.jdp [data-dpat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      B.tr = track(C, C.pats.find(p => p.n === S._dPat)); const k = SS.findIndex(s => s.t >= 64); if (k >= 0) { cards[k].scrollIntoView({ behavior: 'smooth', block: 'center' }); act(k); } draw(); }));
+      B.tr = track(C, C.pats.find(p => p.n === S._dPat)); const k = SS.findIndex(s => s.t >= 64); if (k >= 0) { cards[k].scrollIntoView({ behavior: 'smooth', block: 'center' }); pick(k); } draw(); }));
     const pb = S.el.querySelector('.jdp [data-dplay]'); if (pb) pb.addEventListener('click', () => { const i = B.i, a = SS[i].t, b = SS[i + 1] ? SS[i + 1].t : C.win[1]; B.tc = a; B.go(b, 1); });
   }
 
@@ -1083,11 +1086,11 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
   function playHtml(C, M) {
     const SS = steps(C), x = t => ((t - C.win[0]) / (C.win[1] - C.win[0]) * 100).toFixed(2);
     const RC = { T: '#3d8fe0', H: '#1f9d55', D: '#d24545' };
-    return `<div class="ipl"><div class="pl3"><div class="v3" data-v="play"></div><div class="side"><div class="rch" role="group" aria-label="강조할 칸"><button type="button" data-fo="" aria-pressed="true">전원</button>${SLOTS(C).map(q => `<button type="button" data-fo="${esc(q[0])}" aria-pressed="false" style="--rc:${RC[q[2]] || '#888'}">${esc(q[0])}</button>`).join('')}</div>
+    return `<div class="ipl"><div class="pl3"><div class="v3" data-v="play"></div><div class="side"><div class="rch" role="group" aria-label="강조할 칸"><button type="button" class="rch-b" data-fo="" aria-pressed="true">전원</button>${SLOTS(C).map(q => `<button type="button" class="rch-b" data-fo="${esc(q[0])}" aria-pressed="false" style="--rc:${RC[q[2]] || '#888'}">${esc(q[0])}</button>`).join('')}</div>
       <div class="nowc"><span class="t">+0.0</span><div><b class="w"></b><p class="a"></p></div></div><div class="nextc"></div><div class="rl"></div>
-      <div class="opt">${C.pats ? `<label>인두질 무늬 <select data-pt>${C.pats.map(p => `<option value="${p.n}"${p.n === M.patTop ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}</div>
+      <div class="opt">${C.pats ? `<label class="optl">인두질 무늬 <select data-pt>${C.pats.map(p => `<option value="${p.n}"${p.n === M.patTop ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}</div>
       <div class="ex">🧊 얼음 · 🔥 불 · ⚡ 번개 · 징은 판마다 다른 사람에게 붙음 → 여기서는 한 판 예시</div></div></div>
-      <div class="pbar"><button type="button" class="pp" data-pp aria-label="재생">▶</button><button type="button" class="spd" data-spd>1×</button><div class="trk">${(C.chapters || []).map(c => `<i style="left:${x(c[1])}%;width:${(x(c[2]) - x(c[1])).toFixed(2)}%;--c:${c[3]}"></i>`).join('')}${SS.map(q => `<em class="${q.hot ? 'hot' : ''}" style="left:${x(q.t)}%" title="${esc(sec(q.t))} ${esc(q.w)}"></em>`).join('')}<input type="range" min="${C.win[0]}" max="${C.win[1]}" step="0.1" value="${C.win[0]}" aria-label="시각"></div><span class="tm"></span></div></div>`;
+      <div class="ipb"><button type="button" class="pp" data-pp aria-label="재생">▶</button><button type="button" class="spd" data-spd>1×</button><div class="trk">${(C.chapters || []).map(c => `<i style="left:${x(c[1])}%;width:${(x(c[2]) - x(c[1])).toFixed(2)}%;--c:${c[3]}"></i>`).join('')}${SS.map(q => `<em class="${q.hot ? 'hot' : ''}" style="left:${x(q.t)}%" title="${esc(sec(q.t))} ${esc(q.w)}"></em>`).join('')}<input type="range" class="trk-i" min="${C.win[0]}" max="${C.win[1]}" step="0.1" value="${C.win[0]}" aria-label="시각"></div><span class="tm"></span></div></div>`;
   }
   // 이상적인 움직임 재생기 (페이지 · 한눈에 보기 같이 씀). run(mk, every) = 3D/SVG 그리기
   function idealPlayer(el, C, M, run) {
@@ -1153,7 +1156,7 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     if (host.tagName === 'DIALOG') host.addEventListener('cancel', e => { if (ov.isConnected) e.preventDefault(); }, { once: true });
     ov.querySelector('.x').addEventListener('click', close); ov.querySelector('.fs').addEventListener('click', fs);
     ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
-    ov.querySelector('.stage').addEventListener('click', e => { if (e.target.closest('.v3,.pbar,.opt,.cmp,.tlw') || e.composedPath().some(n => n.classList && n.classList.contains('tlw'))) return; const r = e.currentTarget.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
+    ov.querySelector('.stage').addEventListener('click', e => { if (e.target.closest('.v3,.ipb,.opt,.cmp,.tlw') || e.composedPath().some(n => n.classList && n.classList.contains('tlw'))) return; const r = e.currentTarget.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
     ov.querySelectorAll('.tlw [data-dtl]').forEach(b => { try { bindTl(S, b); } catch (e) { console.warn('[deep tl ppt]', e); } });
     go(0);
   }
