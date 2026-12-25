@@ -236,7 +236,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jss{--line:#3a3550;--okb:#1d3329;--ac2:#2c2750}:root:not([data-theme=light]) .jss .sc,:root:not([data-theme=light]) .jss .stl,:root:not([data-theme=light]) .jss .sbx,:root:not([data-theme=light]) .jss .sfp,:root:not([data-theme=light]) .jss .sq,:root:not([data-theme=light]) .jss .swx,:root:not([data-theme=light]) .jss .stg.semo,:root:not([data-theme=light]) .jss .sck,:root:not([data-theme=light]) .jss .sib{background:#24212f}:root:not([data-theme=light]) .jss .stp{background:#33291a;border-color:#57452a}:root:not([data-theme=light]) .jss .sbx.shl{background:#2a2645}}
 :root[data-theme=dark] .jss{--line:#3a3550;--okb:#1d3329;--ac2:#2c2750}:root[data-theme=dark] .jss .sc,:root[data-theme=dark] .jss .stl,:root[data-theme=dark] .jss .sbx,:root[data-theme=dark] .jss .sfp,:root[data-theme=dark] .jss .sq,:root[data-theme=dark] .jss .swx,:root[data-theme=dark] .jss .stg.semo,:root[data-theme=dark] .jss .sck,:root[data-theme=dark] .jss .sib{background:#24212f}:root[data-theme=dark] .jss .stp{background:#33291a;border-color:#57452a}:root[data-theme=dark] .jss .sbx.shl{background:#2a2645}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 + 위 0.5px */
-.jss .swx.swx,.jss .stm.stm,.jss .stg.stg,.jss .spl.spl{line-height:22px;padding-top:.5px;padding-bottom:0}.jss .scn.scn{line-height:20px;padding-top:.5px;padding-bottom:0}
+.jss .swx.swx,.jss .stm.stm,.jss .stg.stg,.jss .spl.spl{line-height:22px;padding-top:0;padding-bottom:0}.jss .scn.scn{line-height:20px;padding-top:0;padding-bottom:0}
 `; document.head.appendChild(css);
   }
   function mount(el, ctx) {

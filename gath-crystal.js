@@ -48,7 +48,7 @@
 .jgc .cr::before{content:"";position:absolute;left:54px;top:0;bottom:0;width:2px;background:#ece8fb;z-index:0}
 .jgc .cr:first-child::before{top:50%}.jgc .cr:last-child::before{bottom:50%}
 .jgc .cr .tm{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
-.jgc .cr .tm b{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-width:66px;padding:1.5px 10px 0;border-radius:9px;background:#221d3d;color:#fff;font-size:15.5px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.jgc .cr .tm b{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-width:66px;padding:1px 10px 0;border-radius:9px;background:#221d3d;color:#fff;font-size:15.5px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .jgc .cr.on .tm b{background:#1f9d5c}.jgc .cr.fill .tm b{background:#8f8aa8}
 .jgc .cr .tm span{font-size:11px;line-height:14px;color:#8a87a3;background:#fff;padding:0 2px}
 .jgc .cr .tm em{font-style:normal;font-size:12px;line-height:15px;font-weight:750;color:#3b3170;background:#fff;padding:0 2px}
@@ -100,11 +100,11 @@
 .jgc .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .jgc .rc{padding:16px 16px 14px;display:flex;flex-direction:column;min-width:0}
 .jgc .rh{display:flex;align-items:flex-start;gap:10px}
-.jgc .rk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding-top:0;line-height:1;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.jgc .rk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding-top:1px;line-height:1;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .jgc .rt{flex:1;min-width:0}
 .jgc .rt b{display:block;font-size:15px;line-height:22px;font-weight:750;letter-spacing:-.01em}
 .jgc .rt .fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.jgc .sl{display:inline-flex;align-items:center;height:28px;padding:.5px 11px 0;box-sizing:border-box;line-height:1;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;background:#fff6e5;color:var(--warn)}
+.jgc .sl{display:inline-flex;align-items:center;height:28px;padding:1.5px 11px 0;box-sizing:border-box;line-height:1;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;background:#fff6e5;color:var(--warn)}
 .jgc .sl.on{background:#e6f7ef;color:var(--ok)}
 .jgc .sl::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;margin:-1px 6px 0 0;box-shadow:inset 0 0 0 1.6px currentColor}.jgc .sl.on::before{background:currentColor}
 .jgc .tw{margin-top:10px}
@@ -118,7 +118,7 @@
 .jgc .co{font-variant-numeric:tabular-nums}
 .jgc .or{display:block;margin-top:2px}
 .jgc .ra{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:auto;padding-top:12px}
-.jgc .mb{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:2.5px 14px 0;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.jgc .mb{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:1.5px 14px 0;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .jgc .mb:hover{background:#e4dcff}.jgc .mb:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgc .mb svg{flex:none;margin-top:-1px}
 .jgc .tw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -137,7 +137,7 @@
 .jgc .map text{font-weight:800;font-size:3.6px;paint-order:stroke;stroke:#fff;stroke-width:1.1px;stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jgc .map .pu{transform-box:fill-box;transform-origin:center;animation:jgcPu 1.8s ease-out infinite}@keyframes jgcPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
 .jgc .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12.5px;font-weight:650;color:#6b5a32;white-space:nowrap}
-.jgc .mlb{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;height:26px;padding:1px 10px 0;line-height:1;border-radius:999px;background:#ffffffde;font-size:11.5px;font-weight:700;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.jgc .mlb{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;height:26px;padding:0 10px;line-height:1;border-radius:999px;background:#ffffffde;font-size:11.5px;font-weight:700;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .jgc .nt{margin:14px 4px 0;font-size:12px;line-height:19px;color:var(--sub)}
 .jgc .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
 .jgc .emp b{display:block;color:var(--ink);font-size:15px;line-height:22px;margin-bottom:2px}
@@ -152,7 +152,7 @@
 .jgc .pl{background:#2e2b3a}.jgc .mb,.jgc .no{background:#2e2950;color:#cfc6ff}.jgc .gb{background:#15141b;border-color:#34313f;color:var(--ink)}.jgc .gb.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}.jgc .gb.all:not(.on){background:#eceaf3;border-color:#eceaf3;color:#16151a}.jgc .rk{background:#eceaf3;color:#16151a}
 .jgc .sl{background:#3a2f1a}.jgc .sl.on{background:#173a2b}.jgc .mlb{background:#1f1d28de;color:var(--ink)}}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 */
-.jgc .ch.ch.ch{line-height:29px;padding-top:.5px;padding-bottom:0}.jgc .pl.pl.pl{line-height:20px;padding-top:.5px;padding-bottom:0}.jgc .cr .l2 .rd.rd{line-height:22px;padding-top:.5px;padding-bottom:0}.jgc .mb.mb{line-height:33px;padding-top:1px;padding-bottom:0}
+.jgc .ch.ch.ch{line-height:29px;padding-top:.5px;padding-bottom:0}.jgc .pl.pl.pl{line-height:20px;padding-top:0;padding-bottom:0}.jgc .cr .l2 .rd.rd{line-height:22px;padding-top:1px;padding-bottom:0}.jgc .mb.mb{line-height:33px;padding-top:1px;padding-bottom:0}
 `;
   let stEl = null;
   function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
