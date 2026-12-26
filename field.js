@@ -51,7 +51,7 @@
   // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 1 }, ba(무기고 펼침), lz(로고스 지역) }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, ba: null, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
+    const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, arm: 0, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
     if (!o.L || typeof o.L !== 'object') o.L = { ae: 1, nm: 1, tr: 1, ar: 1 };
     if (!o.done || typeof o.done !== 'object') o.done = {};
     if (typeof o.dk !== 'string' || o.dk === 'start') o.dk = 'potd';
@@ -310,53 +310,26 @@
     const a6 = kinds.map(k => `<h5>${esc(k)}</h5><div class="rws">${D.rewards.filter(r => r.kind === k).map(r => `<div class="rw1"><b class="nw">${esc(r.ko)}</b><span>${esc(r.how || '')}</span></div>`).join('')}</div>`).join('');
     return acc('el', '🔮 속성 · 마정반', a1, true) + acc('lg', '🧩 로고스 기술', a2) + acc('nm', '👑 악명 높은 마물이 나오는 방식', a3) + acc('nw', '🌱 처음 가는 분께', a4) + acc('it', '💎 아이템 · 교환', a5) + acc('rw', '🎁 보상', a6);
   }
-  function baHtml(z) {
-    const b = D.ba, open = S.ba == null ? z.key === 'hydatos' : !!S.ba;
-    const head = `<div class="bah"><h3 class="nw">🗡️ ${esc(b.name.ko)}</h3><span class="pl">엘리멘탈레벨 60</span><span class="pl">최대 ${b.partyMax}명</span><span class="pl">처음 25분</span><button type="button" class="bt" data-ba aria-expanded="${open}">${open ? '접기' : '펼쳐 보기'}</button></div>
-      <p>${esc(b.note || '')} ${esc(D.systems.baEntry ? D.systems.baEntry.ko : '')}</p>`;
-    if (!open) return head;
-    const en = b.entry || {}, st = en.stabilizer || {};
-    const mlist = arr => `<ul class="mech">${arr.map(m => `<li><b class="${m.ko ? '' : 'en'}">${esc(m.ko || (m.bnpc && m.bnpc.ko) || m.en || '')}</b>${m.unverified ? chk : ''}${m.desc ? `<span> — ${esc(m.desc)}</span>` : ''}</li>`).join('')}</ul>`;
-    const boss = x => {
-      const nm = x.name.map(n => n.ko).join(' · ');
-      const elx = x.elements ? Object.entries(x.elements).map(([k, v]) => `<span class="ec"><i class="el" style="background:${EL[v] || '#888'}"></i>${esc(k)} ${esc(v)}</span>`).join('') : x.element ? `<span class="ec"><i class="el" style="background:${EL[x.element] || '#888'}"></i>${esc(x.element)}</span>` : '';
-      let h = `<div class="step"><span class="dot">${x.order}</span><h4><span class="nw">${esc(nm)}</span>${elx}</h4>${x.area ? `<p class="sub">${esc(x.area.ko)}</p>` : ''}`;
-      if (x.intro) h += `<p>${esc(x.intro)}</p>`;
-      if (x.precondition) h += `<p class="tp">💡 ${esc(x.precondition)}</p>`;
-      if (x.rules) h += ul(x.rules);
-      if (x.mechanicsArt) h += `<h5>${esc(x.name[0].ko)}</h5>` + mlist(x.mechanicsArt);
-      if (x.mechanicsOwain) h += `<h5>${esc(x.name[1] ? x.name[1].ko : '')}</h5>` + mlist(x.mechanicsOwain);
-      if (x.forms) h += '<h5>형태</h5>' + `<ul class="mech">${x.forms.map(f => `<li><b>${esc(f.form)}</b><span> — ${esc(f.shift || '')}${f.auto ? ' ' + esc(f.auto) : ''}</span></li>`).join('')}</ul>`;
-      if (x.mechanics) h += `<h5>기믹</h5>` + mlist(x.mechanics);
-      if (x.trueVirtueMechanics) h += `<h5>${esc((x.trueVirtueStatus && x.trueVirtueStatus.ko) || '강화 상태')}</h5>` + mlist(x.trueVirtueMechanics);
-      if (x.enrage) h += `<p class="tp">⏱️ ${esc(x.enrage)}</p>`;
-      if (x.after) h += `<p>${esc(x.after)}</p>`;
-      if (x.reward) h += `<p class="un">🎁 ${esc(x.reward)}</p>`;
-      return h + '</div>';
-    };
-    const route = (b.route || []).map((r, i) => `<div class="step"><span class="dot s">${i + 1}</span><h4><span class="nw">${esc(r.area ? r.area.ko : '')}</span></h4>${r.desc ? `<p>${esc(r.desc)}</p>` : ''}${(r.mobs || []).length ? `<ul class="mech">${r.mobs.map(m => `<li><b>${esc(m.ko)}</b>${m.note ? `<span> — ${esc(m.note)}</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`).join('');
-    const loot = b.loot || {};
-    return head + `<div class="bag">
-      <div><h4 class="bt4">들어가기</h4>${ul(b.requirements)}${ul(en.portals)}${st.item ? `<div class="kv"><span class="pl">${esc(st.item.ko)}</span><span>${esc(st.seller || '')} · ${esc(st.cost || '')}${st.costUnverified ? chk : ''}</span></div>` : ''}${en.elementalBuffTip ? `<p class="tp">💡 ${esc(en.elementalBuffTip)}</p>` : ''}
-        <h4 class="bt4">부활 · 죽음의 선고</h4>${ul((b.revive || {}).rules)}${b.markOfMortality ? `<p>${esc(b.markOfMortality.desc)}</p>` : ''}${b.traps ? `<p>${esc(b.traps.desc)}</p>` : ''}
-        <h4 class="bt4">로고스 기술 나눠 맡기</h4>${(b.logosRecommend || []).map(r => `<div class="kv"><span class="pl ac">${esc(r.who)}</span><span><b>${r.actions.map(esc).join(' · ')}</b> — ${esc(r.why)}</span></div>`).join('')}</div>
-      <div><h4 class="bt4">길</h4><div class="steps">${route}</div></div></div>
-      <h4 class="bt4">보스</h4><div class="steps">${(b.bosses || []).map(boss).join('')}</div>
-      <h4 class="bt4">보상</h4>${loot.fullRun ? `<p>${esc(loot.fullRun)}</p>` : ''}<div class="rws">${(loot.chests || []).map(c => `<div class="rw1"><b class="nw">${esc(c.where)}</b><span>${c.items.map(i => esc(i.ko) + (i.qty ? ' ×' + i.qty : '')).join(' · ')}</span></div>`).join('')}</div>
-      ${b.mount ? `<p class="un">🐎 ${esc(b.mount.ko)} — 업적 보상</p>` : ''}`;
+  /* ---------- 무기고 (field-ba.js) — 탭을 처음 열 때만 받아 옴 ---------- */
+  let baP = null;
+  function bax() {
+    const el = root && root.querySelector('[data-bax]'); if (!el) return;
+    if (window.JamFieldBa) { window.JamFieldBa.mount(el, { S: () => S, save: () => save(), slide, esc, BASE, VER, MAPURL, ovni: () => { S.arm = 0; S.z = D.zones.findIndex(z => z.key === 'hydatos'); S.sel = 1424; S.band = -1; S.q = ''; aimF = true; save(); draw(); aim(); } }); return; }
+    if (!baP) baP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-ba.js?v=' + VER; s.onload = () => (window.JamFieldBa ? ok() : no()); s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
+      .then(() => bax()).catch(() => { baP = null; const e = root && root.querySelector('[data-bax] .none'); if (e) e.innerHTML = '무기고 화면을 못 받았어요 <button type="button" class="bt gh" data-ddre>다시 받기</button>'; });
   }
   function eureka(now) {
     if (!D) return '<div class="card"><div class="none">에우레카 자료 받는 중…</div></div>';
     const z = zone();
     // 에우레카 오르토스 = 딥던전이지만 에우레카 쪽에 둠 (S.eo)
     const top = `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">10부 54장 · 그림을 넘기면서 하나씩 따라가는 첫 여행</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
-      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && i === (S.z | 0)}" class="zt${!S.eo && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button></div>`;
+      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && !S.arm && i === (S.z | 0)}" class="zt${!S.eo && !S.arm && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!S.eo && !!S.arm}" class="zt${!S.eo && S.arm ? ' on' : ''}" data-arm><span class="nw">무기고</span><i>Lv 60</i></button><button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button></div>`;
     if (S.eo) return top + DDX;
+    if (S.arm) return top + '<div data-bax><div class="card"><div class="none">무기고 화면 받는 중…</div></div></div>';
     return top + `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
-      <div class="row2"><div class="card"><h3 class="nw h3l">📈 이 구간에서 할 일<button type="button" class="lecz" data-lec="${[12, 34, 37, 38][S.z | 0] || 12}">📖 이 섬 처음 순서</button></h3>${stepsHtml(z)}</div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
-      <div class="card ba" data-r="ba">${baHtml(z)}</div>`;
+      <div class="row2"><div class="card"><h3 class="nw h3l">📈 이 구간에서 할 일<button type="button" class="lecz" data-lec="${[12, 34, 37, 38][S.z | 0] || 12}">📖 이 섬 처음 순서</button></h3>${stepsHtml(z)}</div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>`;
   }
 
   /* ---------- 📖 입문 강의 PPT (54장) — field-eudeck.js 를 누를 때만 받아 옴 · start: 처음 열 장 ---------- */
@@ -410,7 +383,7 @@
     if (o.tab === 'bz') { S.tab = 'bz'; save(); return true; } // 어느 마물 · 기술인지는 field-bz.js 가 읽고 비움
     window.JamOpenAt = null;
     if (o.tab === 'dd' || o.dd) { const k = ['potd', 'hoh', 'eo', 'pt'].includes(o.dd) ? o.dd : S.dk; if (k === 'eo') { S.tab = 'eureka'; S.eo = 1; } else { S.tab = 'dd'; S.dk = k; } if (o.floor != null) S.df[k] = Math.max(0, o.floor | 0); }
-    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
+    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; S.arm = o.arm ? 1 : 0; if (o.arm) S.as = o.as | 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
     save(); return true;
   }
   function onOpenAt() { if (openAt()) { draw(true); if (host) host.scrollTop = 0; aim(); } }
@@ -425,7 +398,7 @@
     const open = [...root.querySelectorAll('details.acc')].reduce((o, d) => (o[d.dataset.acc] = d.open, o), {});
     root.innerHTML = `<div class="jfd">${S.tab === 'dd' ? `<div class="top2"><h1 class="nw">특수필드</h1>${TB(T, 1)}<button type="button" class="intro" data-ddlec="${esc(S.dk)}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.6v10.8c0 .5.6.8 1 .5l8-5.4a.6.6 0 0 0 0-1L5 2.1c-.4-.3-1 0-1 .5z" fill="currentColor"/></svg>처음이라면 · 소개 보기</button></div>` : `<div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카 · 보즈야를 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
       ${TB(T)}`}${body}</div>`;
-    ddx(fresh === true);
+    ddx(fresh === true); if (window.JamFieldBa) window.JamFieldBa.off(); bax();
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
@@ -479,8 +452,9 @@
     if (d.ft) { S.tab = d.ft; save(); draw(); return; }
     if (S.tab === 'bz' && BZ && BZ.click(b, e)) return;
     if (d.ddre != null) { draw(); return; }
-    if (d.zeo != null) { S.eo = 1; S.sel = 0; save(); draw(); return; }
-    if (d.z != null) { S.eo = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
+    if (d.arm != null) { S.arm = 1; S.eo = 0; S.sel = 0; save(); draw(); return; }
+    if (d.zeo != null) { S.eo = 1; S.arm = 0; S.sel = 0; save(); draw(); return; }
+    if (d.z != null) { S.eo = 0; S.arm = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
     if (d.done) { const k = +d.done; if (S.done[k]) delete S.done[k]; else S.done[k] = 1; save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -490,7 +464,6 @@
     if (d.band != null) { S.band = +d.band; save(); draw(); return; }
     if (d.ord) { S.ord = d.ord; save(); redrawPart(); return; }
     if (d.lz != null) { S.lz = d.lz; save(); draw(); return; }
-    if (d.ba != null) { S.ba = !(S.ba == null ? zone().key === 'hydatos' : S.ba); save(); const c = root.querySelector('[data-r="ba"]'); if (c) c.innerHTML = baHtml(zone()); return; }
   }
   function onInput(e) {
     const t = e.target; if (!t.classList || !t.classList.contains('srch')) return;
@@ -654,12 +627,7 @@
 .jfd .rcp{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.jfd .mn1{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:.5px 8px 0;border-radius:8px;background:var(--soft);line-height:1;white-space:nowrap;word-break:keep-all}.jfd .rcp i{font-style:normal;color:var(--sub)}.jfd .rc em{font-style:normal;color:var(--sub);font-size:11px}
 .jfd .rws{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
 .jfd .rw1{background:var(--in);border:1px solid var(--ln);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}.jfd .rw1 b{color:var(--tx);font-size:13px;overflow:hidden;text-overflow:ellipsis}
-/* 발데시온 무기고 */
-.jfd .ba{margin-top:16px}
-.jfd .bah{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}.jfd .bah h3{margin:0 6px 0 0}.jfd .bah .bt{margin-left:auto}
-.jfd .bag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
 .jfd .bt4{margin:16px 0 6px;font-size:14px}
-.jfd .ba .ul,.jfd .ba .mech{font-size:13px;color:var(--sub)}
 /* 칸 (보즈야 큰 전투) */
 .jfd .ddi{background:var(--in);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;min-width:0}
 .jfd .ddi h4{margin:0;font-size:15px;line-height:22px;word-break:keep-all;color:var(--tx)}
@@ -669,9 +637,9 @@
 /* 딥던전 머리 (나머지는 field-dd.js) */
 .jfd .top2{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-bottom:20px}.jfd .top2 h1{margin:0;font:700 40px/50px "Gowun Batang",${F};letter-spacing:-.02em}.jfd .top2 .tabs{margin:0}.jfd .top2 .tab{line-height:34px;padding-top:0}@media(max-resolution:.85dppx){.jfd .top2 .tab{padding-top:0}.jfd .top2 .tab{padding-bottom:1px}}
 @media(max-width:760px){.jfd .top2 .tab{padding-top:2px}@media(min-resolution:1.9dppx){.jfd .top2 .tab{padding-top:.75px}}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
-@media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(5,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
+@media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(6,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
 @media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}}
-@media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .bag{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
+@media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
 @media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}}
 @media(max-width:760px){.jfd .now{flex-direction:column;align-items:stretch}.jfd .wl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.jfd{padding:16px 0 60px}.jfd h1{font-size:30px}.jfd .card{padding:14px;border-radius:18px}.jfd .mapc{padding:10px}.jfd .side{padding:12px}
@@ -691,6 +659,6 @@
     data().then(() => { draw(); pull(); aim(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
     clearInterval(tickT); tickT = setInterval(tick, 30000);
   }
-  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); removeEventListener('resize', onResize); removeEventListener('jam:openat', onOpenAt); host = null; root = null; }
+  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); if (window.JamFieldBa) window.JamFieldBa.off(); removeEventListener('resize', onResize); removeEventListener('jam:openat', onOpenAt); host = null; root = null; }
   window.JamField = { mount, unmount };
 })();
