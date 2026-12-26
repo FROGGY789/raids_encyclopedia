@@ -27,10 +27,10 @@ const fight = (i, t, kill) => { const dur = 2e5 + i * 3e4, P = PLY(dur, kill), b
 const FT = [0, 1, 2, 3, 4].map(i => fight(i, now - 3 * day + i * 9e5, i === 4));
 const LIST = [{ k: now - 3 * day, t: now - 3 * day, zone: FT[0].zone.name, day: '12/22', g: 'fk1', ids: FT.map(f => ({ id: f.id, m: f.month, start: f.start, dur: f.dur, pct: f.bossPct, kill: f.result === 'kill' ? 1 : 0, deaths: f.deaths.length, pt: NM.map((n, i) => [n, JB[i]]) })) }];
 // 공략 한 편: n 번째 공략을 열고 그 안의 단추(글)를 차례로 누름
-const guide = (n, ...t) => ({ open: async (p, b, boot) => { await boot(p); await p.evaluate(() => window.JamHub.go('notes')); await p.waitForTimeout(2500); await p.evaluate(n => { const L = [...document.querySelectorAll('button')].filter(e => /기믹 노트 열기/.test(e.textContent)); (L.at(n) || L[0]).click(); }, n); await p.waitForTimeout(4000);
+const guide = (id, ...t) => ({ open: async (p, b, boot) => { await boot(p); await p.evaluate(() => window.JamLater.root()); await p.evaluate(id => window.JamHub.open('notes', { raid: id }), id); await p.waitForTimeout(6000);
   for (const x of t) { await p.evaluate(x => { const e = [...document.querySelectorAll('button')].filter(e => e.offsetWidth).find(e => e.textContent.trim() === x); if (e) e.click(); }, x); await p.waitForTimeout(2500); } } });
 module.exports = {
-  guide: guide(0, '공략 보기'), guideraid: guide(-3, '공략 보기'), guidedrop: guide(0, '공략 보기', '드랍템'), guide3d: guide(0, '공략 보기', '3D로 보기'),
+  guide: guide('dun-shisui'), guideraid: guide('ucb'), guidedrop: guide('dun-shisui', '드랍템'), guide3d: guide('ucb', '3D로 보기'),
   auth: { init: account({ out: 1 }), open: async (p, b, boot) => { await boot(p); await p.addStyleTag({ content: '.jgate{display:flex!important}' }); await p.evaluate(() => window.JamAuth.need('로그인하면 저장돼요')); await p.waitForTimeout(700); } },
   admin: { init: account({ owner: 1 }), open: async (p, b, boot) => { await boot(p); await p.evaluate(() => window.JamAuth.openAdmin()); await p.waitForTimeout(1200); } },
   review: { init: account({ owner: 1 }), open: async (p, b, boot) => { await boot(p);

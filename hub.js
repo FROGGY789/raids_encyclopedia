@@ -122,7 +122,7 @@ html.jh-pad body{padding-top:0}
 /* 검색 막대는 위쪽 · 단축바는 맨 아래. 누르면 이 자리(.jh-fw)에서 아래로 펼쳐짐 (find.js 의 inl) */
 .jh-fw{position:relative;z-index:6;width:min(620px,100%);margin:clamp(40px,9vh,120px) auto 0;flex:none}.jh-in.jd>.jh-dock{margin-top:auto}
 @media(max-width:760px){.jh-fw{margin-top:46px}.jh-find{height:52px}.jh-find i{display:none}}
-@media(max-width:380px){.jd-ttl{font-size:30px}}
+@media(max-width:380px){.jd-ttl{font-size:30px}}@media(max-width:384px){.jnav.jnav .cn{display:none}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
 /* ---- 🔔 공용 알람 (오른쪽 위 늘 떠 있음) ---- */
