@@ -20,11 +20,12 @@
   //   → 넉백으로 끝나는 카드 다음 카드(chain)도 밀려난 자리에서 시작. 걷기(mv)만 있는 카드는 예전 셈 그대로
   const kbEnd = c => {
     const pt = v => !v ? null : Array.isArray(v) ? (v.length && (Array.isArray(v[0]) || (v[0] && v[0].at)) ? pt(v[v.length - 1]) : v.pol ? P(v[0], v[1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const items = c.d || [], AR0 = items.find(o => o && o.arena === 'rect' && !(+o.sq > 0)) || (items.some(o => o && o.arena === 'none' && !(+o.sq > 0)) ? { w: 1e6, h: 1e6 } : null), LATER = items.filter(o => o && o.arena && +o.sq > 0).sort((a, b) => a.sq - b.sq), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
+    const items = c.d || [], AR0 = items.find(o => o && /^(rect|poly)$/.test(o.arena) && !(+o.sq > 0)) || (items.some(o => o && o.arena === 'none' && !(+o.sq > 0)) ? { w: 1e6, h: 1e6 } : null), LATER = items.filter(o => o && o.arena && +o.sq > 0).sort((a, b) => a.sq - b.sq), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
     const unit = key => { const ex = U.find(u => u.b === String(key)); if (ex) return ex; const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return U.filter(u => u.b === m[1] || u.m === m[1])[n - 1]; };
     const boss = (items.find(o => o && o.b && (o.r || 11) >= 9) || {}).b || '';
-    const shapeOf = a => !a ? null : a.arena === 'none' ? { w: 1e6, h: 1e6 } : a.arena === 'rect' ? a : null; let AR = AR0; // 전장이 장면 중간에 바뀌면(arena 항목의 sq) 그 장면의 모양
+    const shapeOf = a => !a ? null : a.arena === 'none' ? { w: 1e6, h: 1e6 } : a.arena === 'rect' || a.arena === 'poly' ? a : null; let AR = AR0; // 전장이 장면 중간에 바뀌면(arena 항목의 sq) 그 장면의 모양
     const edgeRun = (s, ux, uy, lim) => {
+      if (AR && AR.pts && lim == null) { let t = Infinity; AR.pts.forEach((a, i) => { const b = AR.pts[(i + 1) % AR.pts.length], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez) || 1, sg = Math.sign(ex * -a[1] + ez * a[0]) || 1, nx = -ez / L * sg, nz = ex / L * sg, d = (s[0] - a[0]) * nx + (s[1] - a[1]) * nz - 5, v = ux * nx + uy * nz; if (v < -1e-6) t = Math.min(t, d / -v); }); return Math.max(0, t); } // 마름모 · 세모 전장
       if (AR && lim == null) { const Wd = (AR.w || 64) - 5, Hd = (AR.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
       const R = lim != null ? lim : 95, b = s[0] * ux + s[1] * uy, cc = s[0] * s[0] + s[1] * s[1] - R * R, dd = b * b - cc; return dd < 0 ? 0 : Math.max(0, -b + Math.sqrt(dd)); };
     Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
