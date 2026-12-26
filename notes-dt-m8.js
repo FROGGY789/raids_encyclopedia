@@ -16,7 +16,7 @@
   const M = 100 / 17; // 1m (처음 링)
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   // 나중에 솟을 기둥 자리의 바닥 예고 원: 원(c)은 기둥 꼭대기 높이에 떠 버려서 구멍이 거의 없는 도넛을 바닥에 눕힘
-  const GND = (xy, r, sq) => ({ z: 'donut', xy, r1: 0.2, r2: r, k: 'warn', sq, gq: sq, clip: 1, flat: 1 });
+  const GND = (xy, r, sq) => ({ z: 'c', xy, r, k: 'warn', sq, gq: sq, clip: 1, flat: 1 });
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k, clip: 1, sq, gq: gq || sq }, o);
@@ -119,7 +119,7 @@
   const GSP = { T1: [-62, -40], T2: [62, -40], D1: [-46, 6], D2: [46, 6], H1: [-80, 16], H2: [80, 16], D3: [-22, 42], D4: [22, 42] };
   const WLN = (sq, k, gq) => [-19, 19].map(x => BQ([x, -14], [x, -118], 6 * m, sq, k, gq));
   const TOW = (as, d, sq, k = 'bad', gq) => as.map(a => { const p = P(a, 96); return BQ(p, P(a + 180 + d, 250, p), 6 * K, sq, k, gq); });
-  const ROCK = (as, sq, gq) => as.map((a, i) => ({ plat: 'round', xy: P(a, 90), r: 13, h: 34, c: '#8a7460', sq, gq, topple: (a + 210) % 360, ...(i ? {} : { lb: '돌기둥' }) }));
+  const ROCK = (as, sq, gq) => as.map((a, i) => ({ plat: 'round', xy: P(a, 90), r: 13, h: 34, c: '#8a7460', sq, gq, in: 'rise', topple: (a + 210) % 360, ...(i ? {} : { lb: '돌기둥' }) }));
   const ARCP = (a, r = 90) => GO(['D1', 'T1', 'H1', 'D3', 'D4', 'H2', 'T2', 'D2'], [-24.5, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24.5].map((d, i) => P(a + d, i % 2 ? r - 6 : r + 4)));
 
   H.add({
@@ -297,7 +297,7 @@
             kp: ['둘을 함께 깎기'] },
 
           { h: '풍진광랑참 ×5 → 링이 12m 로 좁아짐', en: 'Ravenous Saber', cast: '풍진광랑참',
-            d: [...B0({ sq: 1 }), DN(C0, 12 * m, 97, 1, 'warn', 2), { z: 'donut', xy: C0, r1: 12 * m, r2: 103, k: 'shade', c: '#14101c', flat: 1, sq: 3 }, { z: 'donut', xy: C0, r1: 12 * m - 3, r2: 12 * m, k: 'buf', c: '#58c8e8', sq: 3 }],
+            d: [Object.assign({}, RIM, { gq: 3 }), ...B0({ sq: 1 }).slice(1), DN(C0, 12 * m, 97, 1, 'warn', 2), { arena: 'circle', r: 12 * m, sq: 3, rail: false, lay: 'round' }, { z: 'donut', xy: C0, r1: 12 * m - 3, r2: 12 * m, k: 'buf', c: '#58c8e8', sq: 3 }],
             cap: '풍진광랑참 = 전체 피해가 잇달아 다섯 번 → 끝나면 링 바깥쪽이 무너져 반지름 12m 만 남음',
             start: 0,
             steps: [
@@ -453,7 +453,7 @@
       + ' 자료: 공개 타임라인(cactbot r8n: 순서 · 시각) · 공개 모듈(BossmodReborn M08N: 크기 · 링 17m → 12m · 돌기둥 자리) · 영문 위키(처리 · 순서).'
       + ' 확인 못 함: 일반 군랑검의 바깥 원과 멈추는 자리의 정확한 거리(영웅 쪽 숫자로 맞춘 예시) · 군랑검 뒤 지열파 두 줄의 정확한 자리 · 처음 링에서 빛송곳니 넷의 간격과 잔영검 분신 거리(영웅 간격을 씀) · 돌기둥이 쓰러지는 방향 묶음 전부 · 방향과 표시 대상은 모두 예시.'
       + ' 그림에서 줄인 것: 링이 좁아진 뒤에는 1m 를 크게 그려 같은 크기로 보임 · 국지 지진 세 번을 한 번에 그림.'
-      + ' 엔진 바람: 한 카드 안에서 링 크기가 줄어드는 바닥 · 비스듬히 잘려 쓰러지는 기둥.'
+      + ' 엔진 바람: 비스듬히 잘려 쓰러지는 기둥.'
   });
 
   /* =========================== 영웅 · 전반 (반지름 12m 링 · 1m = 8.33) =========================== */
@@ -738,7 +738,7 @@
         wake: '기둥 사이에서 보고 바깥으로 기운 쪽과 그 맞은편이 안전.',
         cards: [
           { h: '대지의 부름 + 십자 빛송곳니: 숫자 징 한 곳으로', en: 'Terrestrial Titans + Fanged Crossing', cast: '대지의 부름',
-            d: [...B0(), ...PIL2.map(p => GND(p, 5 * K, 1)), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 17, h: 40, c: '#8a7460', sq: 2, gq: 4, topple: i ? 225 : 45, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
+            d: [...B0(), ...PIL2.map(p => GND(p, 5 * K, 1)), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 17, h: 40, c: '#8a7460', sq: 2, gq: 4, in: 'rise', topple: i ? 225 : 45, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
             cap: '동서 또는 남북에 반지름 5m 원 → 돌기둥 둘 → 참공검이 전체 피해와 함께 기둥을 벰 → 잘린 쪽으로 너비 10m 직선(무너짐) + 기둥이 없는 두 방향에 빛송곳니 하나씩, 하나는 십자 하나는 X자로 너비 7m 직선(십자 빛송곳니) → 안전한 숫자 징 둘 가운데 X자 빛송곳니 옆 징으로 · 방향은 예시',
             start: 0,
             steps: [

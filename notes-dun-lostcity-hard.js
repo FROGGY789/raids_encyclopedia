@@ -82,7 +82,7 @@
             cap: '매혹의 비늘가루로 무작위 파티원 쪽에 보스 앞 부채꼴 범위 공격 → 그쪽 범위에서 벗어나기 · 독소 비늘가루로 무작위 파티원과 선으로 이어진 독구름 → 구름이 닿으면 터져 피해와 받는 피해량 증가 · 바닥에 맹독 장판이 남음 → 대상은 경기장을 돌며 도망치고, 남은 장판에는 들어가지 않기',
             d: [BOSS(AC), CN(BXY, PSY_DIR, 90, 70, 2, 'warn', 2), CN(BXY, PSY_DIR, 90, 70, 3, 'bad', 3),
               B(TC, CLOUD0, BC[TC], { r: 9, sq: 4, gq: 6 }),
-              ZC(RUN_END, 12, 6, 'bad', 0, { c: POI, dl: 0.4 })],
+              ZC(RUN_END, 12, 6, 'bad', 0, { c: POI, dl: 0.4, keep: { gq: 1 } })],
             start: ENTRY,
             steps: [
               homeLine(AC),

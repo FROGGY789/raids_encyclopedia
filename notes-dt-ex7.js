@@ -67,6 +67,7 @@
   const HIGH4 = (sq, k = 'bad', o = {}) => [BQ(M(7.5, -5), M(7.5, 5), 5 * U, sq, k, sq, o), BQ(M(-7.5, 0), M(-7.5, 15), 5 * U, sq, k, sq, o)];
   const UPP = MM({ T1: [6.3, -3.7], T2: [8.7, -3.7], D1: [6.3, -1.2], D2: [8.7, -1.2], H1: [6.3, 1.2], H2: [8.7, 1.2], D3: [6.3, 3.7], D4: [8.7, 3.7] });
   const LOP = MM({ T1: [0.9, -9.6], T2: [3.3, -9.6], D1: [0.9, -7.2], D2: [3.3, -7.2], H1: [0.9, -4.8], H2: [3.3, -4.8], D3: [-1.5, -4.8], D4: [-1.5, -7.2] });
+  const viaT = (o, p) => Object.fromEntries(Object.entries(o).map(([r, v]) => [r, { to: [M(...p), v], tp: 1, dl: 0.5, c: '#7ab8ff' }])); // 전송장치를 밟고 위층으로
   const via = (o, p) => Object.fromEntries(Object.entries(o).map(([r, v]) => [r, [M(...p), v]]));
   /* 번개 비(16m)는 경감으로 버티는 방법이라 빨강 대신 주황으로 그림 */
   const RAIN = (x, z, sq, gq = sq) => ZC(M(x, z), 16 * U, sq, 'shade', gq, { c: '#e07820', clip: 'plat' }), HAND = (x, z, sq, gq = sq) => ZC(M(x, z), 13 * U, sq, 'safe', gq, { clip: 'plat' });
@@ -331,7 +332,7 @@
             seq: [
               { s: '모여서 유도', cast: '섬전', by: BB, form: F('팔'), mk: [], mv: ST([0.4, -9], R8, 0.55) },
               { s: '함께 벗어남', cast: '섬전', by: BB, form: F('팔'), mv: ST([7.6, -8.8], R8, 0.6) },
-              { s: '파랑 먼저', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: via(UPP, [3.6, -2.6]) },
+              { s: '파랑 먼저', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: viaT(UPP, [3.6, -2.6]) },
               { s: '아래층 전체', cast: '번개 숨결', by: BB, form: F('팔파란입') },
               { s: '위층 전체', cast: '전조등', by: BB, form: F('팔전조등'), mv: LOP }
             ],
@@ -394,7 +395,7 @@
             ],
             seq: [
               { s: '주황 먼저', cast: '전조등', by: BB, form: F('팔전조등'), mk: [], mv: Object.assign({}, LOP, Object.fromEntries(GE.map(r => [r, [M(-7.5, 1), M(-5.5, -3.6), LOP[r]]]))) },
-              { s: '위층으로', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: via(UPP, [3.6, -2.6]) },
+              { s: '위층으로', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: viaT(UPP, [3.6, -2.6]) },
               { s: '모여서 유도', cast: '섬전', by: BB, form: F('팔'), mv: ST([0.4, -9], R8, 0.55) },
               { s: '함께 벗어남', cast: '섬전', by: BB, form: F('팔'), mv: ST([-7.4, -8.8], R8, 0.6) },
               { s: '강공격 둘', cast: '번개 작렬', by: BB, form: F('팔'), mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12), MM({ D1: [-3, -3.6], D2: [0.6, -3.6], H1: [-3, -1.2], H2: [0.6, -1.2], D3: [-5.6, -2.4], D4: [2.9, -6] })) },
@@ -491,9 +492,9 @@
             seq: [
               { s: '상자 왼쪽', cast: '성능 강화', by: BB, form: Object.assign(F('팔구슬4'), TON(1)), face: TFACE, mk: [], mv: MM({ T1: [-3.4, -12.6], T2: [3.4, -12.6], D1: [-1.1, -12], D2: [1.2, -12], H1: [-3.4, -7], H2: [3.4, -7], D3: [-1.1, -7.6], D4: [1.2, -7.6] }) },
               { s: '동쪽 직선', cast: '일렉트로레이', by: TU, form: Object.assign(F('팔'), TON(1)), face: TFACE },
-              { s: '위층으로', cast: '번개 숨결', by: BB, form: Object.assign(F('팔파란입'), TOFF(1)), face: TFACE, mv: via(U6, [-3.5, -0.4]) },
+              { s: '위층으로', cast: '번개 숨결', by: BB, form: Object.assign(F('팔파란입'), TOFF(1)), face: TFACE, mv: viaT(U6, [-3.5, -0.4]) },
               { s: '아래층으로', cast: '전조등', by: BB, form: Object.assign(F('팔전조등'), TON(1)), face: TFACE, mv: via(L6, [-3.8, -1]) },
-              { s: '다시 위층', cast: '일렉트로레이', by: TU, form: Object.assign(F('팔'), TON(1)), face: TFACE, mv: via(U6, [-3.5, -0.4]) }
+              { s: '다시 위층', cast: '일렉트로레이', by: TU, form: Object.assign(F('팔'), TON(1)), face: TFACE, mv: viaT(U6, [-3.5, -0.4]) }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: SAME(['함께 움직임', '전송장치 가까이']),
@@ -567,7 +568,7 @@
             ],
             seq: [
               { s: '주황 먼저', cast: '전조등', by: BB, form: F('팔전조등'), mk: [], mv: L6 },
-              { s: '위층으로', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: via(U6, [-3.5, -0.4]) },
+              { s: '위층으로', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: viaT(U6, [-3.5, -0.4]) },
               { s: '강공격 둘', cast: '번개 작렬', by: BB, form: F('팔'), mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12.2), MM({ D1: [-1.6, -7.4], D2: [4, -5], H1: [-2.6, 5], H2: [7.6, 1.4], D3: [-2.4, 11], D4: [7, 9] })) },
               { s: '가운데로', cast: '섬전', by: BB, form: F('팔'), mk: [], mv: ST([0.4, -3], R8, 0.6) },
               { s: '6번 연속', cast: '탈선 난동', by: BB, form: F('팔'), tg: TGT(BB), mv: ST([0, -9.6], R8, 0.9) },

@@ -53,7 +53,7 @@
   async function clip(card, color, n = 0) { // n = 몇 번째 기믹(카메라 자리)
     const { T } = await window.Arena3D.libs(), S = await window.Arena3D.sceneOf(card.d, { pal: pal(color) });
     S.LBL.forEach(l => { l.material.visible = false; });
-    S.G.floor.children.forEach(m => { const q = m.geometry && m.geometry.parameters; if (q && q.width === 900) m.visible = false; }); // 아주 넓은 바닥 판은 뺌
+    S.G.floor.traverse(m => { const q = m.geometry && m.geometry.parameters; if (q && q.width === 900) m.material.visible = false; }); // 아주 넓은 바닥 판은 뺌
     const st = S.STEPS, from = st.length > 1 ? 1 : 0, du = st.slice(from).map(x => clamp(x.dur || 1, 0.7, 1.6) + 0.55), total = du.reduce((a, b) => a + b, 0);
     let last = -1;
     const C = { S, group: S.scene, step: 0, u: 0,
