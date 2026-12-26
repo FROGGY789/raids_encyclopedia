@@ -35,17 +35,60 @@
     d.forEach((o, i) => { if (!o || o.z !== 'c' || o.nc || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
       const over = rect ? Math.max(Math.abs(o.xy[0]) + o.r - rect[0], Math.abs(o.xy[1]) + o.r - rect[1]) : Math.hypot(o.xy[0], o.xy[1]) + o.r - 100;
       if (over <= 3) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
-  let LAST = null, BY = null, FACE = null, BASED = () => [];
+  // 보스 몸을 뚫지 않고 돌아가는 길 · 발판 판에서는 다리를 밟는 길을 넣음 (CUT 뒤에 부름)
+  const SEG = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y, q = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / L)) : 0; return Math.hypot(p[0] - a[0] - x * q, p[1] - a[1] - y * q); };
+  const BYP = (a, b, ob, ok) => {
+    const clear = (p, q, o) => SEG(o.p, p, q) >= Math.min(o.r, Math.hypot(p[0] - o.p[0], p[1] - o.p[1]) - 0.5, Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - 0.5);
+    const arc = (p, q, o) => { const A = v => Math.atan2(v[0] - o.p[0], -(v[1] - o.p[1])), a0 = A(p); let da = A(q) - a0; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const mk = d => { const n = Math.max(2, Math.ceil(Math.abs(d) / 0.7)); return Array.from({ length: n - 1 }, (_, i) => { const g = a0 + d * (i + 1) / n; return [o.p[0] + Math.sin(g) * (o.r * 1.1 + 1), o.p[1] - Math.cos(g) * (o.r * 1.1 + 1)]; }); };
+      const one = mk(da); return one.every(ok) ? one : mk(da > 0 ? da - Math.PI * 2 : da + Math.PI * 2); };
+    let w = [a, b];
+    for (let it = 0; it < 6; it++) { let hit = 0; for (let j = 0; j + 1 < w.length && !hit; j++) { const o = ob.find(x => !clear(w[j], w[j + 1], x)); if (o) { w.splice(j + 1, 0, ...arc(w[j], w[j + 1], o)); hit = 1; } } if (!hit) break; }
+    for (let j = 1; j < w.length - 1;) { if (ob.every(o => clear(w[j - 1], w[j + 1], o))) w.splice(j, 1); else j++; }
+    return w.length > 2 && w.every(ok) ? w.slice(1).map(v => v.map(r1)) : b; };
+  // 발판(둥근 판 · 다리) 위로만 걷는 길: 다리 양 끝을 이어 가장 짧은 길
+  const ONP = pl => { const R = pl.filter(o => o.plat === 'round'), B = pl.filter(o => o.plat === 'path'); return p => R.some(o => Math.hypot(p[0] - o.xy[0], p[1] - o.xy[1]) <= o.r + 1) || B.some(o => SEG(p, o.from, o.to) <= o.w / 2 + 0.8); };
+  const ISW = (a, b, pl) => { const R = pl.filter(o => o.plat === 'round'), B = pl.filter(o => o.plat === 'path'), on = ONP(pl);
+    const see = (p, q) => { const n = Math.max(2, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2)); for (let i = 1; i < n; i++) if (!on([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n])) return false; return true; };
+    if (!on(a) || !on(b) || see(a, b)) return b;
+    const N = [a, b]; B.forEach(o => { const L = Math.hypot(o.to[0] - o.from[0], o.to[1] - o.from[1]), at = d => [o.from[0] + (o.to[0] - o.from[0]) * d / L, o.from[1] + (o.to[1] - o.from[1]) * d / L]; const rf = R.find(c => Math.hypot(c.xy[0] - o.from[0], c.xy[1] - o.from[1]) < 1), rt = R.find(c => Math.hypot(c.xy[0] - o.to[0], c.xy[1] - o.to[1]) < 1); N.push(at(rf ? rf.r - 2 : 0), at(rt ? L - rt.r + 2 : L)); });
+    const D = N.map(() => 1e9), F = N.map(() => -1), done = N.map(() => 0); D[0] = 0;
+    for (let k = 0; k < N.length; k++) { let u = -1; N.forEach((_, i) => { if (!done[i] && (u < 0 || D[i] < D[u])) u = i; }); if (u < 0 || D[u] > 1e8) break; done[u] = 1; N.forEach((p, i) => { if (!done[i] && see(N[u], p)) { const d = D[u] + Math.hypot(p[0] - N[u][0], p[1] - N[u][1]); if (d < D[i]) { D[i] = d; F[i] = u; } } }); }
+    if (D[1] > 1e8) return b; const w = []; for (let i = 1; i > 0; i = F[i]) w.unshift(N[i].map(r1)); return w.length > 1 ? w : b; };
+  const ILE = (a, b, pl, ob) => { const w = ISW(a, b, pl), W = Array.isArray(w[0]) ? w : [w], on = ONP(pl), out = []; let p = a; W.forEach(q => { const z = BYP(p, q, ob, on); out.push(...(Array.isArray(z[0]) ? z : [z])); p = q; }); return out.length > 1 ? out : b; };
+  // 사람이 비키기 전에 서 있던(지나가던) 장판은 옮긴 뒤에 터지게 함
+  const INZ = (z, p) => { if (z.z === 'c') return Math.hypot(p[0] - z.xy[0], p[1] - z.xy[1]) < z.r; if (z.z === 'donut') { const d = Math.hypot(p[0] - z.xy[0], p[1] - z.xy[1]); return d > z.r1 && d < z.r2; }
+    if (z.z === 'cone') { const x = p[0] - z.xy[0], y = p[1] - z.xy[1], a = ((Math.atan2(x, -y) * 180 / Math.PI - z.dir) % 360 + 540) % 360 - 180; return Math.hypot(x, y) < z.len && Math.abs(a) < z.w / 2; }
+    if (z.z === 'band' && Array.isArray(z.a) && Array.isArray(z.b)) return SEG(p, z.a, z.b) < z.w / 2; return false; };
+  const WALK = PH => { PH.forEach(ph => ph.cards.forEach(c => { const us = {}, pos = Object.assign({}, c.start), A = c.d.find(o => o && o.arena), rect = A && A.arena === 'rect' ? [A.w, A.h] : null, pl = c.d.filter(o => o && o.plat);
+    const ok = v => (rect ? Math.abs(v[0]) < rect[0] - 3 && Math.abs(v[1]) < rect[1] - 3 : Math.hypot(v[0], v[1]) < 95);
+    c.d.forEach(o => { if (o && typeof o.b === 'string' && !us[o.b] && Array.isArray(o.xy) && o.r >= 7 && o.r < 25 && !/^연합/.test(o.b)) us[o.b] = { xy: o.xy, r: o.r, sq: o.sq || 0, gq: o.gq || 99 }; });
+    if (c.walkIn === undefined) c.walkIn = 'avoid';
+    c.seq.forEach((s, i) => { const n = i + 1, ob = [], plat = pl.length && pl.some(o => (o.sq || 0) <= n && n <= (o.gq || 99));
+      Object.entries(us).forEach(([k, u]) => { const v = s.bm && s.bm[k], q = v && pt(v), leap = v && v.leap, w = u.xy; if (q) u.xy = q; if (u.sq <= n && n <= u.gq && !(plat && leap)) { ob.push({ p: u.xy, r: u.r + 4 }); if (!leap && u.xy !== w && !s.mvAfter) ob.push({ p: w, r: u.r + 1 }); } });
+      const way = {};
+      if (s.mv) { const m2 = {}; Object.entries(s.mv).forEach(([r, v]) => { const a = pos[r], b = pt(v); m2[r] = !a || !b || !Array.isArray(v) || Array.isArray(v[0]) ? v : plat ? ILE(a, v, pl, ob) : BYP(a, v, ob, ok); if (b) { pos[r] = b; if (a) { const w = [a].concat(Array.isArray(m2[r]) && Array.isArray(m2[r][0]) ? m2[r] : [b]); way[r] = w.slice(1).flatMap((q, j) => [0.05, 0.3, 0.6].map(k => [w[j][0] + (q[0] - w[j][0]) * k, w[j][1] + (q[1] - w[j][1]) * k])); } } }); s.mv = m2; }
+      if (!s.kb) c.d.forEach(z => { if (z && z.sq === n && z.k === 'bad' && !z.env && !z.on && z.dl === undefined && Object.keys(way).some(r => !INZ(z, pos[r]) && way[r].some(p => INZ(z, p)))) z.dl = 0.5; });
+      [].concat(s.kb || []).forEach(k => R8.filter(r => !k.who || k.who.includes(r)).forEach(r => { const p = pos[r]; if (!p) return; if (k.dir !== undefined) { pos[r] = P(k.dir, k.d, p); return; } const f = Array.isArray(k.from) ? k.from : k.xy || C0, l = Math.hypot(p[0] - f[0], p[1] - f[1]) || 1; pos[r] = [r1(p[0] + (p[0] - f[0]) / l * k.d), r1(p[1] + (p[1] - f[1]) / l * k.d)]; }));
+    }); })); return PH; };
+  let LAST = null, BY = null, FACE = null, BASED = () => [], BAT = {}, BOLD = null; // BAT = 앞 카드가 끝날 때 보스 · 몹이 서 있던 자리
   // 카드: S = [[글, 장면, [장판 · 줄 · 유닛]], …] → 글 한 줄 = 장면 하나
   const C = (h, en, cast, cap, S, o = {}) => {
-    const start = o.start || LAST, d = [...BASED(), ...(o.D || [])], steps = [], seq = [], sw = {}, cur = Object.assign({}, start);
+    const start = o.start || LAST; if (o.top) S[S.length - 1][2] = [S[S.length - 1][2] || [], hold(o.top, 99)]; // top = 발판 위 바닥 표시(env): 맨 나중에 넣어야 발판과 겹쳐 깜박이지 않음
+    const d = [...BASED(), ...(o.D || []).flat(3).map(v => Object.assign({}, v))], steps = [], seq = [], sw = {}, cur = Object.assign({}, start);
+    if (BOLD !== BASED) { BAT = {}; BOLD = BASED; } d.forEach(v => { if (v && v.b && BAT[v.b]) v.xy = BAT[v.b]; });
+    const BB = (d.find(v => v && v.b && v.look === undefined) || {}).b; // 보스 방향(face)은 사람 모양 보스에게 안 먹혀서 uface 로도 적음
     S.forEach(([t, q0, z], i) => { const q = Object.assign({ mk: [] }, q0), n = i + 1; steps.push(t);
-      if (q.cast && q.by === undefined && BY) q.by = BY; if (q.by === null) delete q.by; if (q.face === undefined && FACE != null) q.face = FACE; if (q.sw) { sw[i] = q.sw; delete q.sw; } if (q.face === null) delete q.face;
+      if (q.cast && q.by === undefined && BY) q.by = BY; if (q.by === null) delete q.by; if (q.face === undefined && FACE != null) q.face = FACE; if (q.sw) { sw[i] = q.sw; delete q.sw; } if (q.face === null) delete q.face; if (BB && q.face !== undefined) q.uface = Object.assign({ [BB]: q.face }, q.uface);
       Object.entries(q.mv || {}).forEach(([r, v]) => { const p = pt(v); if (p) cur[r] = p; });
       if (q.mk === 'all') q.mk = R8.slice();
-      (z || []).flat(3).forEach(v => { const e = Object.assign({}, v), hh = e._h || 0; delete e._h; e.sq = n; if (hh !== 99) e.gq = n + hh + (hh ? 1 : 0); if (e.on && !e.xy) e.xy = cur[e.on]; if (e.wu) { e.a = cur[e.wu]; } d.push(e); });
+      (z || []).flat(3).forEach(v => { const e = Object.assign({}, v), hh = e._h || 0; delete e._h; e.sq = n; if (hh !== 99) e.gq = n + hh + (hh ? 1 : 0); if (e.on && !e.xy) e.xy = cur[e.on]; if (e.wu) { e.a = cur[e.wu]; }
+        if (n === 1 && e.k === 'shade') { delete e.sq; e.env = 1; } // 앞 카드에서 이어지는 구멍
+        if (n === 1 && e.b && BAT[e.b]) { delete e.sq; const w = BAT[e.b]; if (Math.hypot(w[0] - e.xy[0], w[1] - e.xy[1]) > 2) { if (!(q.bm && q.bm[e.b])) q.bm = Object.assign({}, q.bm, { [e.b]: e.xy }); e.xy = w; } } // 앞 카드 끝에 있던 몹은 그 자리에서 이어 움직임
+        d.push(e); });
       [].concat(q.kb || []).forEach(KB => (KB.who || Object.keys(cur)).forEach(r => { let u; if (KB.dir !== undefined) u = P(KB.dir, 1); else { const f = Array.isArray(KB.from) ? KB.from : KB.xy || C0; const dx = cur[r][0] - f[0], dy = cur[r][1] - f[1], L = Math.hypot(dx, dy) || 1; u = [dx / L, dy / L]; } cur[r] = [r1(cur[r][0] + u[0] * KB.d), r1(cur[r][1] + u[1] * KB.d)]; }));
       seq.push(q); });
+    BAT = {}; d.forEach(v => { if (!v || !v.b || v.gq <= S.length) return; delete v.gq; let p = v.xy; seq.forEach(q => { const w = q.bm && q.bm[v.b] && pt(q.bm[v.b]); if (w) p = w; }); if (v.look === undefined || v.sq) BAT[v.b] = p; });
     LAST = cur;
     return Object.assign({ h, en, cast, d, cap, start, steps, seq, seqMap: S.map((_, i) => i + 1), roles: R8.map(r => [(o.roles && o.roles[r]) || '', '']), kp: o.kp || [] }, Object.keys(sw).length ? { sw } : {}, o.fx ? { fx: o.fx } : {});
   };
@@ -125,27 +168,27 @@
       ], { start: GP([0, -32], 14, 14), kp: ['도는 쪽의 반대편', '산개는 서로 6m 밖'] }),
 
       C('사신 소환 ② 현무 = 물줄기 두 묶음 → 붙었다 안으로', 'Moonbound Genbu', '치솟는 물줄기', '대지 가르기 = 전체 피해 + 바닥에 꺾인 푸른 금 두 줄 → 한 금에서 9m 물줄기 여럿이 먼저 솟고 약 5초 뒤 다른 금에서 솟음 → 먼저 솟은 금 쪽으로 옮김 · 이어서 현무 진격(12m 원) 바로 밖에서 기다렸다가 안으로(맴도는 물줄기 = 바깥 전부) · 금 자리는 예시', [
-        ['[대지 가르기] 전체 피해와 함께 푸른 금 두 줄: 물이 끓는 금을 찾아 반대쪽 금으로.', { s: '금 둘', cast: '대지 가르기', by: GEN, face: 180, bm: { [KR]: NK }, tint: WTR, mv: GP([32, 14], 11, 13) }, [hold(U(GEN, [0, 70], 14, '#5080a0'), 2), [[[-72, -36], [-36, -4]], [[-36, -4], [-46, 48]], [[68, -36], [38, 6]], [[38, 6], [46, 54]]].map(([a, b]) => hold(band(a, b, 4, 'buf', { c: WAT }), 2))]],
+        ['[대지 가르기] 전체 피해와 함께 푸른 금 두 줄: 물이 끓는 금을 찾아 반대쪽 금으로.', { s: '금 둘', cast: '대지 가르기', by: GEN, face: 180, bm: { [KR]: NK }, tint: WTR, mv: GP([32, 14], 11, 13) }, [hold(U(GEN, [0, 70], 14, '#5080a0'), 99), [[[-72, -36], [-36, -4]], [[-36, -4], [-46, 48]], [[68, -36], [38, 6]], [[38, 6], [46, 54]]].map(([a, b]) => hold(band(a, b, 4, 'buf', { c: WAT }), 2))]],
         ['[치솟는 물줄기] 서쪽 금에서 9m 물줄기: 동쪽 금 위면 안전.', { s: '첫 금', cast: '치솟는 물줄기', by: null, face: 180, tint: WTR }, [[[-72, -36], [-38, -4], [-46, 48]].map(p => cir(p, m1(9)))]],
         ['[치솟는 물줄기] 곧 동쪽 금 차례: 방금 솟은 서쪽 금으로 옮김.', { s: '둘째 금', cast: '치솟는 물줄기', by: null, face: 180, tint: WTR, mv: GP([-36, 6], 12, 13) }, [[[68, -36], [38, 6], [46, 54]].map(p => cir(p, m1(9)))]],
-        ['[현무 진격] 12m 원으로 뛰어듦: 원 바로 밖에서 기다림.', { s: '바로 밖', cast: '현무 진격', by: GEN, face: 180, mv: LS([[-46, -12], [46, -12], [-34, 34], [34, 34], [-47, 9], [47, 9], [-13, 46], [13, 46]]) }, [cir(C0, m1(12)), arr([0, 66], [0, 16], 7, SKY)]],
-        ['[맴도는 물줄기] 바깥 전부가 물에 잠김: 곧바로 현무 곁으로.', { s: '안으로', cast: '맴도는 물줄기', by: GEN + '#2', face: 180, tint: WTR, mv: RG(C0, 27) }, [U(GEN + '#2', C0, 13, '#5080a0'), don(C0, m1(12), 97)]]
+        ['[현무 진격] 12m 원으로 뛰어듦: 원 바로 밖에서 기다림.', { s: '바로 밖', cast: '현무 진격', by: GEN, face: 180, bm: { [GEN]: { to: C0, leap: 1 } }, mv: LS([[-46, -12], [46, -12], [-34, 34], [34, 34], [-47, 9], [47, 9], [-13, 46], [13, 46]]) }, [cir(C0, m1(12)), arr([0, 66], [0, 16], 7, SKY)]],
+        ['[맴도는 물줄기] 바깥 전부가 물에 잠김: 곧바로 현무 곁으로.', { s: '안으로', cast: '맴도는 물줄기', by: GEN, face: 180, tint: WTR, mv: RG(C0, 27) }, [don(C0, m1(12), 97)]]
       ], { start: GP([0, -32], 14, 14), kp: ['먼저 솟은 금으로', '원 밖 → 안'], roles: { H1: '광역 치유', H2: '광역 치유' } }),
 
       C('사신 소환 ③ 주작 = 불덩이가 적은 쪽', 'Sunbound Suzaku', '주작 비상', '판이 반폭 20m 네모로 좁아짐 → 불티가 깔린 자리의 번짐불은 커져서 15m 원으로 터지고, 같은 때 주작이 폭 20m 직선으로 날아 지나감 → 첫 번째는 불덩이 둘의 반대쪽 구석, 두 번째는 불덩이 다섯이 비운 한 칸 → 이어서 스톤가 III 산개 · 자리는 예시', [
-        ['[번짐불] 동쪽에 불덩이 둘과 주작: 불덩이 반대쪽이면서 주작 앞을 비킨 구석으로.', { s: '빈 구석', cast: '번짐불', by: FB, face: 180, bm: { [KR]: [0, -84] }, mv: GP([-38, 51], 11, 11) }, [[[58, -44], [58, 44]].map((p, i) => hold(U(NM(FB, i), p, 8, '#ff8040', i ? { nl: 1 } : {}), 0)), [[58, -44], [58, 44]].map(p => cir(p, m1(3) + 8, 'warn')), hold(U(SUZ, [92, 0], 13, '#e05040'), 0), arr([76, 0], [-20, 0], 9, ORA)]],
-        ['[주작 비상] 불덩이가 15m로 커져 터지고 가운데를 날아 지나감: 구석이면 안전.', { s: '터짐 + 직선', cast: '주작 비상', by: null, face: 180, tint: FIRE }, [[[58, -44], [58, 44]].map(p => cir(p, m1(15))), hori(0, m1(20))]],
+        ['[번짐불] 동쪽에 불덩이 둘과 주작: 불덩이 반대쪽이면서 주작 앞을 비킨 구석으로.', { s: '빈 구석', cast: '번짐불', by: FB, face: 180, bm: { [KR]: [0, -84] }, mv: GP([-38, 51], 11, 11) }, [[[58, -44], [58, 44]].map((p, i) => hold(U(NM(FB, i), p, 8, '#ff8040', i ? { nl: 1 } : {}), 0)), [[58, -44], [58, 44]].map(p => cir(p, m1(3) + 8, 'warn')), hold(U(SUZ, [92, 0], 13, '#e05040', { out: 'fade' }), 1), arr([76, 0], [-20, 0], 9, ORA)]],
+        ['[주작 비상] 불덩이가 15m로 커져 터지고 가운데를 날아 지나감: 구석이면 안전.', { s: '터짐 + 직선', cast: '주작 비상', by: null, face: 180, bm: { [SUZ]: [-92, 0] }, tint: FIRE }, [[[58, -44], [58, 44]].map(p => cir(p, m1(15))), hori(0, m1(20))]],
         ['[주작 비상] 두 번째는 불덩이 다섯: 두 변과 구석이 막히니 비어 있는 남서쪽으로.', { s: '다섯 + 직선', cast: '주작 비상', by: null, face: 180, tint: FIRE, mv: LS([[-42, 2], [-54, 8], [-42, 28], [-54, 34], [-42, 15], [-54, 21], [-42, 41], [-54, 47]]) }, [[[-58, -58], [0, -58], [58, -58], [58, 0], [58, 58]].map(p => cir(p, m1(15))), vert(0, m1(20))]],
         ['[스톤가 III] 몇 초 뒤 여러 명에게 6m 산개: 넓어진 판에서 벌림.', { s: '산개', cast: '스톤가 III', face: 180, mk: ['H2', 'D3', 'D4'], mkc: YEL, mv: { T1: [0, -18], T2: [18, -6], D1: [-18, -4], D2: [12, 14], H1: [-10, 14], D3: [-54, 6], D4: [54, 6], H2: [2, 56] } }, [['H2', 'D3', 'D4'].map(r => on(r, m1(6)))]]
-      ], { start: GP([0, -32], 14, 14), D: [COMP([[-68, -68, 68, 68]], 'bad', { env: 1, c: '#ff7030' })], kp: ['불덩이가 적은 쪽', '직선 뒤 산개'] }),
+      ], { start: GP([0, -32], 14, 14), D: [COMP([[-68, -68, 68, 68]], 'bad', { sq: 1, gq: 3, c: '#ff7030' })], kp: ['불덩이가 적은 쪽', '직선 뒤 산개'] }),
 
       C('사신 소환 ④ 백호 = 붙은 벽 곁으로', 'Duskbound Byakko', '백호 약동', '둘레가 위험해지고 벽 여덟이 섬 → 백호가 벽에 붙으면 맞은편 벽까지 폭 12m로 뛰고(백호 약동), 내려앉은 벽에서 20m 원(예리한 송곳니) → 백호가 붙은 벽 곁에서 직선만 비킴 · 네 번 · 뒤로 갈수록 발밑 퀘이크 10m가 겹침 · 벽 순서는 예시', [
-        ['[백호 약동] 백호가 북서쪽 벽에 붙음: 그 벽 가까이에서 직선이 지나갈 길을 비킴.', { s: '벽 곁으로', cast: '백호 약동', by: BYA, face: 180, bm: { [KR]: C0 }, mv: GP([-61, 4], 11, 12) }, [hold(U(BYA, P(315, 86), 13, '#e0e0f0'), 0), arr(P(315, 70), P(135, 60), 9, ORA)]],
-        ['[백호 약동] 판을 가로질러 맞은편 벽으로: 옆에 있으면 안전.', { s: '가로지르기', cast: '백호 약동', by: null, face: 180, tint: FLASH }, [band(P(315, 91), P(135, 91), m1(12))]],
-        ['[예리한 송곳니] 내려앉은 벽 앞 20m 원: 처음 벽 쪽이면 닿지 않음.', { s: '착지 원', cast: '예리한 송곳니', by: BYA + '#2', face: 180, tint: FLASH }, [hold(U(BYA + '#2', P(135, 86), 13, '#e0e0f0'), 0), cir(P(135, 86), m1(20))]],
-        ['[퀘이크] 다음 벽은 동쪽(예시) + 발밑 10m 원: 원을 두고 백호가 붙은 벽 곁으로 옮김.', { s: '발밑 원 + 다음 벽', cast: '퀘이크', face: 180, mv: LS([[34, 38], [46, 38], [34, 50], [46, 50], [58, 38], [70, 38], [58, 50], [22, 46]]) }, [hold(U(BYA + '#3', [86, 0], 13, '#e0e0f0'), 0), [[-62, 4], [6, -58]].map(p => cir(p, m1(10))), arr([70, 0], [-50, 0], 9, ORA)]],
-        ['[백호 약동] 다시 가로지르고 서쪽에 20m 원: 원을 피하느라 직선에 들어가지 않게.', { s: '직선 + 원', cast: '백호 약동', by: null, face: 180, tint: FLASH }, [band([91, 0], [-91, 0], m1(12)), cir([-86, 0], m1(20))]]
-      ], { start: GP([0, 32], 14, 14), D: [WALLS, Object.assign(don(C0, m1(27), 98, 'bad', { c: '#e09040' }), { env: 1 })], kp: ['백호가 붙은 벽 곁', '직선 폭 12m 밖'] }),
+        ['[백호 약동] 백호가 북서쪽 벽에 붙음: 그 벽 가까이에서 직선이 지나갈 길을 비킴.', { s: '벽 곁으로', cast: '백호 약동', by: BYA, face: 180, bm: { [KR]: C0 }, mv: GP([-61, 4], 11, 12) }, [hold(U(BYA, P(315, 86), 13, '#e0e0f0'), 99), arr(P(315, 70), P(135, 60), 9, ORA)]],
+        ['[백호 약동] 판을 가로질러 맞은편 벽으로: 옆에 있으면 안전.', { s: '가로지르기', cast: '백호 약동', by: null, face: 180, bm: { [BYA]: { to: P(135, 86), leap: 1 } }, tint: FLASH }, [band(P(315, 91), P(135, 91), m1(12))]],
+        ['[예리한 송곳니] 내려앉은 벽 앞 20m 원: 처음 벽 쪽이면 닿지 않음.', { s: '착지 원', cast: '예리한 송곳니', by: BYA, face: 180, tint: FLASH }, [cir(P(135, 86), m1(20))]],
+        ['[퀘이크] 다음 벽은 동쪽(예시) + 발밑 10m 원: 원을 두고 백호가 붙은 벽 곁으로 옮김.', { s: '발밑 원 + 다음 벽', cast: '퀘이크', face: 180, bm: { [BYA]: { to: [86, 0], leap: 1 } }, mv: LS([[34, 38], [46, 38], [34, 50], [46, 50], [58, 38], [70, 38], [58, 50], [22, 46]]) }, [[[-62, 4], [6, -58]].map(p => cir(p, m1(10))), arr([70, 0], [-50, 0], 9, ORA)]],
+        ['[백호 약동] 다시 가로지르고 서쪽에 20m 원: 원을 피하느라 직선에 들어가지 않게.', { s: '직선 + 원', cast: '백호 약동', by: null, face: 180, bm: { [BYA]: { to: [-86, 0], leap: 1 } }, tint: FLASH }, [band([91, 0], [-91, 0], m1(12)), cir([-86, 0], m1(20))]]
+      ], { start: GP([0, 32], 14, 14), D: [WALLS, don(C0, m1(27), 98, 'bad', { c: '#e09040', sq: 1, dl: 0.5 })], kp: ['백호가 붙은 벽 곁', '직선 폭 12m 밖'] }),
 
       C('회전 주먹(밖 → 안) · 오른손 / 왼손 강타(반대편)', 'Wringer · Striking Right/Left', '회전 주먹', '사신이 물러난 뒤 다시 거대 팔 창조 · 회전 주먹 = 기린 둘레 14m → 팔이 그 바깥 전부(치명적 회전) · 오른손 / 왼손 강타 = 기린 옆 10m 원 → 줄로 이어진 그쪽 팔이 30m 원(치명타) → 줄이 이어진 팔의 반대편 멀리로 · 손은 예시', [
         ['[회전 주먹] 기린 둘레 14m 원: 원 바로 밖으로.', { s: '밖으로', cast: '회전 주먹', face: 180, mv: RG(C0, 57, 22.5) }, [ARMS(3), cir(C0, m1(14))]],
@@ -221,17 +264,17 @@
   BASED = () => [DECK, ULU()]; BY = OM; FACE = null;
   A3.cards.push(
       C('견인 구역 = 불타는 갑판에서 초록 선까지 달리기', 'Tractor Field · Multi-missile · Citadel Siege', '견인 구역', '모두 동쪽 끝으로 끌려가 잠깐 기절 → 두 보스가 사라짐 → 서쪽 끝 초록 선으로 뛰어내려야 삶 · 다중 미사일 원(6m · 10m)이 떨어지고 동쪽부터 폭 10m씩 갑판이 불탐(공성) → 첫 불줄을 피한 뒤 원이 터진 자리로 이어 달림 · 원 자리는 예시', [
-        ['[견인 구역] 동쪽 끝으로 끌려가 기절: 풀리면 서쪽을 봄.', { s: '끌려감', cast: '견인 구역', by: UL, tint: THU, mv: GP([-20, 0], 13, 14), kb: { dir: 90, d: 78, arrow: true, wall: false } }, [hold(band([-79, -98], [-79, 98], 12, 'safe'), 3)]],
-        ['[다중 미사일 + 공성] 동쪽 10m가 불타고 큰 원이 쏟아짐: 원 사이로 빠져나옴.', { s: '첫 불줄', cast: '공성', by: UL, tint: FIRE, mv: GP([14, 4], 12, 13) }, [hold(band([64, -100], [64, 100], 42, 'bad', { c: '#ff6030' }), 2), cir([-22, -54], m2(10)), cir([-20, 62], m2(10)), cir([-62, 8], m2(6))]],
+        ['[견인 구역] 동쪽 끝으로 끌려가 기절: 풀리면 서쪽을 봄.', { s: '끌려감', cast: '견인 구역', by: UL, tint: THU, mv: GP([-20, 44], 13, 14), kb: { dir: 90, d: 78, arrow: true, wall: false } }, [hold(band([-79, -98], [-79, 98], 12, 'safe'), 3)]],
+        ['[다중 미사일 + 공성] 동쪽 10m가 불타고 큰 원이 쏟아짐: 원 사이로 빠져나옴.', { s: '첫 불줄', cast: '공성', by: UL, tint: FIRE, mv: GP([14, 4], 12, 13) }, [hold(band([64, -100], [64, 100], 42, 'bad', { c: '#ff6030' }), 2), cir([-22, -54], m2(10)), cir([-20, 62], m2(10)), cir([-59, 8], m2(6))]],
         ['[다중 미사일 + 공성] 둘째 불줄: 터진 원 자리를 따라 서쪽으로.', { s: '둘째 불줄', cast: '공성', by: UL, tint: FIRE, mv: GP([-28, 4], 12, 13) }, [hold(band([21, -100], [21, 100], 43, 'bad', { c: '#ff6030' }), 1), cir([-62, -64], m2(10)), cir([-60, 74], m2(10))]],
         ['[초록 선] 끝까지 달려 아래 배로 뛰어내림: 남아 있으면 불에 휩싸여 쓰러짐.', { s: '뛰어내림', cast: '공성', by: UL, tint: FIRE, mv: LS([[-72, -26], [-72, 0], [-72, -13], [-72, 13], [-72, -39], [-72, 26], [-72, -52], [-72, 39]]) }, [band([-22, -100], [-22, 100], 43, 'bad', { c: '#ff6030' }), arr([-58, 70], [-84, 70], 9, GRN), arr([-58, -74], [-84, -74], 9, GRN)]]
-      ], { kp: ['서쪽 초록 선으로', '원이 터진 뒤 그 자리로'], fx: [['d', '기절', '견인 구역', '몇 초', '']] }));
+      ], { D: [Object.assign(OMU({ out: 'fade' }), { gq: 1 })], kp: ['서쪽 초록 선으로', '원이 터진 뒤 그 자리로'], fx: [['d', '기절', '견인 구역', '몇 초', '']] }));
   BASED = () => [DECK, ULU(), OMU()]; BY = OM; FACE = 'T1';
   A3.cards.push(
       C('공성포(큰 전체) → 초파동 광선(가운데에서 멀리)', 'Citadel Buster · Hyper Pulse', '공성포', '아래 배에서 다시 시작 · 공성포 = 가장 아픈 전체 피해, 경감과 보호막을 여기에 · 초파동 광선 = 가운데에 내려앉는 오메가에게서 멀수록 덜 아픔 → 연합마다 다른 구석으로', [
-        ['[공성포] 가장 아픈 전체 피해: 경감 · 보호막을 겹치고 바로 치유.', { s: '큰 전체', cast: '공성포', by: UL, tint: { c: '#6080ff', a: 0.3 }, bm: { [OM]: [0, -150] }, face: 180, mv: GP([0, 30], 14, 15) }],
-        ['[초파동 광선] 오메가가 가운데로 내려앉을 자리: 연합끼리 구석으로 나뉨.', { s: '구석으로', cast: '초파동 광선', by: null, bm: { [OM]: [0, -150] }, face: 180, mv: GP([-60, 78], 12, 14) }, [cir(C0, 68, 'warn'), ALU('B', [62, 80], 12), ALU('C', [-62, -80], 12)]],
-        ['[초파동 광선] 가운데일수록 아픔: 구석에서 치유로 버팀.', { s: '멀리', cast: '초파동 광선', bm: { [OM]: C0 }, face: 180, tint: THU }, [cir(C0, 68), ALU('B', [62, 80], 12), ALU('C', [-62, -80], 12)]]
+        ['[공성포] 가장 아픈 전체 피해: 경감 · 보호막을 겹치고 바로 치유.', { s: '큰 전체', cast: '공성포', by: UL, tint: { c: '#6080ff', a: 0.3 }, bm: { [OM]: { to: [0, -150], leap: 1 } }, face: 180, mv: GP([0, 30], 14, 15) }],
+        ['[초파동 광선] 오메가가 가운데로 내려앉을 자리: 연합끼리 구석으로 나뉨.', { s: '구석으로', cast: '초파동 광선', by: null, face: 180, mv: GP([-60, 78], 12, 14) }, [cir(C0, 68, 'warn'), ALU('B', [62, 80], 12), ALU('C', [-62, -80], 12)]],
+        ['[초파동 광선] 가운데일수록 아픔: 구석에서 치유로 버팀.', { s: '멀리', cast: '초파동 광선', bm: { [OM]: { to: C0, leap: 1 } }, face: 180, tint: THU }, [cir(C0, 68), ALU('B', [62, 80], 12), ALU('C', [-62, -80], 12)]]
       ], { start: GP([0, 30], 14, 15), kp: ['경감은 공성포에', '가운데에서 멀리'], roles: { T1: '파티 경감', H1: '광역 치유', H2: '보호막', D1: '경감' } }),
 
       C('반사판 셋 = 광선이 두 번 꺾임 → 대인 미사일', 'Mana Screen ×3 · Anti-personnel Missile', '마나 반사판', '아래 배에서는 거울이 셋 → 구체 광선이 거울 둘에 차례로 꺾여 줄이 세 개가 됨 · 거울 하나는 광선이 닿지 않으니, 구체에서부터 닿는 거울만 따라감 → 끝난 뒤 바로 대인 미사일 산개 · 견인 광선과 예측 사격도 다시 나옴 · 거울 자리는 예시', [
@@ -255,10 +298,10 @@
     wake: '어떤 속성을 검에 담는지 외우는 싸움. 크리스탈 소환 뒤에는 난간이 없어 밀리면 떨어짐.',
     cards: [
       C('쿠핌: 크라켄 · 알키오네우스', 'Qufim · Kraken · Alkyoneus', '빨아들이기', '크라켄의 빨아들이기 = 15m 끌어당긴 뒤 바로 둘레 8m(플러드) → 멀리 떨어짐 · 알키오네우스의 충격의 포효는 전체, 암석 투척은 발밑 6m · 밴시의 파라이가와 빛 원소의 배니시가도 6m 원 · 거인 순찰대원의 강력 공격은 앞 120도 · 자리는 예시', [
-        ['[빨아들이기] 크라켄이 15m 끌어당김: 미리 멀리 떨어져 있음.', { s: '멀리', cast: '빨아들이기', by: KKN, uface: { [KKN]: 180 }, tint: WTR, mv: LS([[-54, -56], [54, -56], [-52, 64], [52, 64], [-72, -14], [72, -14], [-18, 78], [18, 78]]), kb: { from: [0, -14], d: -20, arrow: true, wall: false } }, [hold(U(KKN, [0, -14], 14, '#8060a0'), 1)]],
-        ['[플러드] 이어서 크라켄 둘레 8m: 원 밖이면 안전.', { s: '둘레 8m', cast: '플러드', by: KKN, uface: { [KKN]: 180 }, tint: WTR }, [cir([0, -14], m0(8))]],
+        ['[빨아들이기] 크라켄이 15m 끌어당김: 미리 멀리 떨어져 있음.', { s: '멀리', cast: '빨아들이기', by: KKN, uface: { [KKN]: 180 }, tint: WTR, mv: LS([[-82, 26], [82, 26], [-54, 48], [54, 48], [-30, 60], [30, 60], [-34, 84], [34, 84]]), kb: { from: [0, -46], d: -60, arrow: true, wall: false } }],
+        ['[플러드] 이어서 크라켄 둘레 8m: 원 밖이면 안전.', { s: '둘레 8m', cast: '플러드', by: KKN, uface: { [KKN]: 180 }, tint: WTR, tg: TGT(KKN) }, [cir([0, -46], m0(8))]],
         ['[암석 투척] 알키오네우스가 고른 발밑 6m 원: 비키고, 충격의 포효는 치유.', { s: '발밑 원', cast: '암석 투척', by: ALK2, uface: { [ALK2]: 'T1', [ASC]: 'T1', [BAN]: 'T1' }, mv: { T1: [0, -56], T2: [44, -44], D1: [-28, 14], D2: [26, 16], H1: [-34, 60], H2: [34, 56], D3: [-10, 38], D4: [10, 44] }, tg: TGT(ALK2) }, [U(ALK2, [0, -18], 15, '#a07a50'), U(ASC, [-40, -26], 11, '#b08a60'), U(BAN, [38, -14], 8, '#b0b0e0'), cir([-64, 30], m0(6)), cir([64, 26], m0(6))]]
-      ], { start: { T1: [0, 40], T2: [18, 46], D1: [-18, 50], D2: [18, 62], H1: [-28, 68], H2: [30, 74], D3: [-8, 72], D4: [8, 74] }, kp: ['끌려도 8m 밖'], roles: { T1: '쫄을 모음', H1: '광역 치유' } })
+      ], { start: { T1: [0, 40], T2: [18, 46], D1: [-18, 50], D2: [18, 62], H1: [-28, 68], H2: [30, 74], D3: [-8, 72], D4: [8, 74] }, D: [U(KKN, [0, -46], 14, '#8060a0', { gq: 2, out: 'fade' })], kp: ['끌려도 8m 밖'], roles: { T1: '쫄을 모음', H1: '광역 치유' } })
     ] };
   BASED = () => [EDGE('#d8b050'), U(KM, C0, 12, KMC)]; BY = KM; FACE = 'T1';
   const PUD = Object.assign(cir(C0, m3(5), 'bad', { c: '#7040a0' }), { env: 1 });
@@ -268,10 +311,10 @@
   A4.cards.push(
       C('약동하는 검(전체) → 결전장 → 마법검 둘 + 부채꼴', 'Enspirited Swordplay · Proving Ground · Sublime Elements', '마법검격', '결전장 = 보스 발밑 5m가 밟으면 지속 피해인 웅덩이로 남음 · 마법검 = 여섯 속성(불 · 바람 · 번개 · 얼음 · 땅 · 물) 가운데 둘을 차례로 검에 담음 → 마법검격에서 그 속성만 크게 퍼짐(20도 → 100도) → 담은 색을 외우고 먼 조각으로 · 속성과 방향은 예시', [
         ['[약동하는 검] 전체 피해: 광역 치유.', { s: '전체', cast: '약동하는 검', tint: HOLY, mv: HM3, tg: TGT(KM) }],
-        ['[결전장] 발밑 5m가 웅덩이로 바뀜: 이제 가운데를 가로지르지 않음.', { s: '웅덩이', cast: '결전장' }, [hold(cir(C0, m3(5), 'bad', { c: '#7040a0' }), 2)]],
+        ['[결전장] 발밑 5m가 웅덩이로 바뀜: 이제 가운데를 가로지르지 않음.', { s: '웅덩이', cast: '결전장' }, [hold(cir(C0, m3(5), 'bad', { c: '#7040a0' }), 99)]],
         ['[마법검] 불과 바람을 차례로 담음(예시): 두 색을 외움.', { s: '색 외우기', cast: '마법검', form: { [KM]: '마검' } }, [cone(C0, 0, 26, 60, 'buf', { c: EL6[0][1] }), cone(C0, 60, 26, 60, 'buf', { c: EL6[1][1] })]],
-        ['[마법검격] 부채꼴 여섯이 보임: 담은 두 색에서 가장 먼 조각으로.', { s: '먼 조각으로', cast: '마법검격', form: { [KM]: '마검' }, mv: LS([P(202, 42), P(218, 42), P(202, 70), P(218, 70), P(202, 56), P(218, 56), P(204, 84), P(216, 84)]) }, [PUD, FAN([], 0, 'warn')]],
-        ['[마법검격] 불과 바람만 100도로 커짐: 작은 조각 사이에서 버팀.', { s: '커진 둘', cast: '마법검격', tint: HOLY }, [PUD, FAN([0, 1], 0, 'bad')]]
+        ['[마법검격] 부채꼴 여섯이 보임: 담은 두 색에서 가장 먼 조각으로.', { s: '먼 조각으로', cast: '마법검격', form: { [KM]: '마검' }, mv: LS([P(202, 42), P(218, 42), P(202, 70), P(218, 70), P(202, 56), P(218, 56), P(204, 84), P(216, 84)]) }, [FAN([], 0, 'warn')]],
+        ['[마법검격] 불과 바람만 100도로 커짐: 작은 조각 사이에서 버팀.', { s: '커진 둘', cast: '마법검격', tint: HOLY }, [FAN([0, 1], 0, 'bad')]]
       ], { kp: ['담은 색 = 커지는 색', '작은 색 사이로'], roles: { H1: '광역 치유', H2: '광역 치유' }, fx: [['d', '고통', '결전장 웅덩이', '', '밟는 동안 지속 피해']] }),
 
       C('마법검격 ② 줄 여섯 → 강력 베기(탱커 셋)', 'Sublime Elements (lines) · Princely Blow', '강력 베기', '두 번째 무늬는 가로 셋 · 세로 셋 줄 → 담은 속성 줄이 폭 5m에서 20m로 커짐 → 작은 줄 사이 네모로 · 강력 베기 = 세 연합 탱커에게 폭 10m 직선 + 30m 밀림 → 벽을 등지고 서로 다른 방향으로 · 줄 자리와 속성은 예시', [
@@ -286,10 +329,11 @@
         ['[서블라임 에스톡] 검끝 쪽으로 일제히 직선: 칼등 쪽이면 안전.', { s: '일제 발사', cast: '서블라임 에스톡', by: EST, face: 0, tint: HOLY }, [band([0, -50], [97, -50], 96), band([0, 50], [-97, 50], 96)]],
         ['[대풍차] 둘레 10m 원: 원 바로 밖에서 어디를 보는지 기다림.', { s: '밖으로', cast: '대풍차', face: 0, mv: RG(C0, 46) }, [cir(C0, m3(10))]],
         ['[대풍차] 동쪽으로 몸을 돌려 앞 180도: 등 뒤인 서쪽으로.', { s: '등 뒤로', cast: '대풍차', face: 90, tint: FLASH, mv: GP([-40, 0], 14, 14) }, [cone(C0, 90, 180, 97)]]
-      ], { kp: ['검끝의 반대쪽', '밖 → 등 뒤'] }));
+      ], { D: [Object.assign({}, PUD)], kp: ['검끝의 반대쪽', '밖 → 등 뒤'] }));
   // 후반: 반지름 20m 판 + 다리 셋 (전체 반지름 100 = 40m)
   const m4 = v => r1(v * 2.5), BR = [0, 120, 240];
-  const PLT4 = () => [Object.assign(don(C0, 0.5, 97, 'shade', { c: '#201838', clip: 0 }), { env: 1 }), ...BR.map(a => ({ plat: 'path', from: P(a, 48), to: P(a, 99), w: m4(10), h: 0.26, c: '#8a8068' })), { plat: 'round', xy: C0, r: 50, h: 0.27, c: '#9a9078' }];
+  let sh1 = { sq: 1, dl: 0.5 }; // 첫 카드에서는 충격파와 함께 판이 바뀜
+  const PLT4 = () => [(() => { const o = Object.assign(don(C0, 0.5, 97, 'shade', { c: '#201838', clip: 0 }), sh1 || { env: 1 }); sh1 = null; return o; })(), ...BR.map(a => ({ plat: 'path', from: P(a, 48), to: P(a, 99), w: m4(10), h: 0.26, c: '#8a8068' })), { plat: 'round', xy: C0, r: 50, h: 0.27, c: '#9a9078' }];
   BASED = () => [...PLT4(), U(KM, C0, 9, KMC)]; BY = KM; FACE = null;
   const PAL = BR.map(a => Object.assign(band(P(a, 51), P(a, 98), m4(10), 'bad', { c: '#a050e0' }), { env: 1 }));
   const TIPS = BR.map(a => Object.assign(band(P(a, 93), P(a, 99), m4(10), 'bad', { c: '#a050e0' }), { env: 1 }));
@@ -306,26 +350,26 @@
         ['[속성 반응] 첫 고리는 불색(예시): 불 크리스탈의 반대편으로.', { s: '첫 고리', cast: '크리스탈 연동', face: 180, mv: GP(P(240, 29), 10, 10) }, [CR(0, 60, 40, 2), CR(1, 180, 40, 2), CR(2, 300, 40, 2), ringL(C0, 26, EL6[0][1]), cir(P(60, 40), m4(18))]],
         ['[속성 반응] 둘째 고리는 바람색: 남쪽 크리스탈에서 멀리 북쪽으로.', { s: '둘째 고리', cast: '크리스탈 연동', face: 180, mv: GP([0, -27], 10, 10) }, [ringL(C0, 26, EL6[1][1]), cir(P(180, 40), m4(18))]],
         ['[속성 반응 + 배니시가 III] 셋째는 번개색: 동쪽에서 6m 밖으로 벌려 산개도 함께.', { s: '셋째 + 산개', cast: '배니시가 III', face: 180, mk: ['H2', 'D3', 'D4'], mkc: GOL, tint: HOLY, mv: { T1: [15, -3], T2: [25, 1], D1: [17, 10], D2: [8, 30], H1: [16, 22], D3: [22, -38], D4: [44, 6], H2: [20, 41] } }, [ringL(C0, 26, EL6[2][1]), cir(P(300, 40), m4(18)), ['H2', 'D3', 'D4'].map(r => on(r, m4(5)))]]
-      ], { start: P20, D: [PAL], kp: ['같은 색 크리스탈의 반대편', '마지막에 산개'] }),
+      ], { start: P20, top: PAL, kp: ['같은 색 크리스탈의 반대편', '마지막에 산개'] }),
 
       C('환광체(분신 셋) → 방패 가격 = 다리 쪽으로 밀리기 → 배니시 IV', 'Illumed Facet · Shield Bash · Banish IV', '방패 가격', '환광체 = 분신 셋이 판을 가로지르는 폭 13m 직선(환광검, 장판이 늦음) → 직선 사이 세모난 가장자리로 · 방패 가격 = 가운데서 30m 밀림 → 보스 곁에서 다리 쪽을 등지거나 넉백 무시 · 다리 끝 자락은 위험 · 배니시 IV = 한 명에게 쉐어 · 분신 방향은 예시', [
         ['[환광검] 분신 셋이 저마다 앞을 가로질러 벰: 다리가 시작되는 가장자리로 나뉨.', { s: '직선 셋', cast: '환광체', face: 180, mv: LS([[0, -40], P(120, 40), [6, -52], P(114, 52), [-6, -52], P(126, 52), P(240, 40), P(240, 53)]) }, [[30, 270, 150].map((a, i) => U(KM + '#' + (i + 2), P(a, 46), 9, '#f0e0a0', { nl: 1, md: '분신' })), [30, 90, 150].map(a => band(P(a, 52), P(a + 180, 52), m4(13)))]],
         ['[방패 가격] 가운데서 30m 밀림: 보스 곁에서 다리 쪽으로 · 넉백 무시를 쓰면 제자리.', { s: '다리로 밀림', cast: '방패 가격', face: 180, tint: FLASH, mv: { T1: [0, -14], T2: P(120, 14), D3: P(240, 14), D1: [-24, -10], D2: [24, -10], H1: [-15, 28], H2: [15, 28], D4: [0, 34] }, kb: { from: C0, d: m4(30), who: ['T1', 'T2', 'D3'], arrow: true, wall: false } }, [BR.map(a => arr(P(a, 24), P(a, 70), 9, GRN))]],
         ['[배니시 IV] H1에게 쉐어: 모두 모여 나눠 받음.', { s: '쉐어', cast: '배니시 IV', face: 180, mk: ['H1'], mkc: GRN, tint: HOLY, mv: RC1([0, 27], 12.3) }, [on('H1', 15, 'safe')]]
-      ], { D: [TIPS], kp: ['직선 사이 세모', '밀릴 곳은 다리'], roles: { H1: '쉐어 자리', T1: '북쪽 다리', T2: '동쪽 다리' } }),
+      ], { top: TIPS, kp: ['직선 사이 세모', '밀릴 곳은 다리'], roles: { H1: '쉐어 자리', T1: '북쪽 다리', T2: '동쪽 다리' } }),
 
       C('강력 베기 ② = 탱커마다 다리 하나 → 마법검 셋', 'Princely Blow II · Elemental Blade ×3', '마법검', '강력 베기는 이제 30m 밀리면 떨어지니 탱커 셋이 다리를 하나씩 맡음(넉백 무시도 됨) · 다시 결전장 웅덩이 → 마법검이 셋을 담음 → 부채꼴이면 한 조각만, 줄이면 작은 구석 둘만 남음 → 커질 셋을 외우고 남는 자리로 · 속성과 방향은 예시', [
         ['[강력 베기] 탱커 셋이 다리를 하나씩 등지고 밀림: 나머지는 다리 사이로.', { s: '다리 하나씩', cast: '강력 베기', face: 180, mk: ['T1', 'T2'], mkc: RED, tint: FLASH, mv: { T1: [0, -13], T2: P(120, 13), D1: [-10, 24], D2: [10, 24], H1: [-5, 35], H2: [5, 45], D3: [-14, 41], D4: [15, 36] }, kb: { from: C0, d: m4(30), who: ['T1', 'T2'], arrow: true, wall: false } }, [BR.map(a => band(C0, P(a, 97), m4(10))), ALK('C', P(240, 88))]],
-        ['[마법검] 셋을 차례로 담음(예시: 불 · 번개 · 얼음): 색 셋을 외움.', { s: '색 셋', cast: '마법검', face: 180, form: { [KM]: '마검' }, mv: { T1: [0, -26], T2: P(120, 28), H2: [18, 41], D1: [-22, 14], D2: [22, 30], D4: [32, 42] } }, [cone(C0, 150, 26, 40, 'buf', { c: EL6[0][1] }), cone(C0, 270, 26, 40, 'buf', { c: EL6[3][1] }), cone(C0, 210, 26, 40, 'buf', { c: EL6[2][1] })]],
+        ['[마법검] 셋을 차례로 담음(예시: 불 · 번개 · 얼음): 색 셋을 외움.', { s: '색 셋', cast: '마법검', face: 180, form: { [KM]: '마검' }, mv: { T1: [0, -26], T2: P(120, 28), H2: [18, 41], D1: [-22, 14], D2: [22, 30], D4: [28, 38] } }, [cone(C0, 150, 26, 40, 'buf', { c: EL6[0][1] }), cone(C0, 270, 26, 40, 'buf', { c: EL6[3][1] }), cone(C0, 210, 26, 40, 'buf', { c: EL6[2][1] })]],
         ['[마법검격] 부채꼴 셋이 100도로 커짐: 남는 한 조각(예시: 북쪽)에 모두.', { s: '한 조각', cast: '마법검격', face: 180, tint: HOLY, mv: SLICE }, [cir(C0, m4(5), 'bad', { c: '#7040a0' }), [150, 210, 270].map(a => cone(C0, a, 100, 97)), [30, 90, 330].map(a => cone(C0, a, 20, 97))]]
-      ], { D: [TIPS], kp: ['탱커마다 다리 하나', '셋을 외우면 자리는 하나'], roles: { T1: '경감 · 북쪽 다리', T2: '경감 · 동쪽 다리' } }),
+      ], { top: TIPS, kp: ['탱커마다 다리 하나', '셋을 외우면 자리는 하나'], roles: { T1: '경감 · 북쪽 다리', T2: '경감 · 동쪽 다리' } }),
 
       C('되풀이 = 크리스탈 여섯 · 분신 둘 + 방패 가격', 'Later combinations', '크리스탈 연동', '되풀이에서는 크리스탈이 여섯, 고리도 한 번에 두 색 → 두 원이 닿지 않는 쪽으로 세 번 · 환광체는 분신 둘이 다리 둘을 막음 → 직선 뒤 남은 다리 쪽으로 방패 가격 · 광륜검에는 배니시가 III, 대풍차에는 배니시 IV가 겹침 · 색과 차례는 예시', [
         ['[속성 반응] 고리가 두 색: 두 크리스탈에서 모두 먼 북서쪽으로.', { s: '두 색 ①', cast: '크리스탈 연동', face: 180, mv: GP(P(300, 30), 10, 10) }, [EL6.map((_, i) => CR(i, 30 + i * 60, 45, 1)), ringL(C0, 24, EL6[1][1]), ringL(C0, 30, EL6[2][1]), cir(P(90, 45), m4(18)), cir(P(150, 45), m4(18))]],
         ['[속성 반응] 다음 두 색: 이번에는 동쪽으로 돌아감.', { s: '두 색 ②', cast: '크리스탈 연동', face: 180, mv: LS([[16, -5], [16, 5], [26, -11], [26, 0], [26, 11], [35, -19], [35, 19], [36, -9]]) }, [ringL(C0, 24, EL6[3][1]), ringL(C0, 30, EL6[5][1]), cir(P(210, 45), m4(18)), cir(P(330, 45), m4(18))]],
         ['[환광검] 분신 둘이 다리 둘을 막음: 남은 북쪽 다리 앞으로.', { s: '분신 둘', cast: '환광체', face: 180, tint: HOLY, mv: LS([[0, -28], [6, -38], [-6, -38], [6, -49], [-6, -49], [6, -60], [-6, -60], [0, -71]]) }, [[120, 240].map((a, i) => U(KM + '#' + (i + 2), P(a, 46), 9, '#f0e0a0', { nl: 1, md: '분신' })), [120, 240].map(a => band(P(a, 98), P(a + 180, 52), m4(13)))]],
         ['[방패 가격] 남은 다리 쪽으로 밀림: 보스 바로 앞에 서야 다리 끝에서 멈춤.', { s: '남은 다리로', cast: '방패 가격', face: 180, tint: FLASH, mv: { T1: [0, -14], T2: [24, -14], D1: [-24, -14], D2: [30, 4], H1: [-15, 26], H2: [15, 26], D3: [-30, 4], D4: [0, 34] }, kb: { from: C0, d: m4(30), who: ['T1'], arrow: true, wall: false } }, [arr([0, -24], [0, -70], 9, GRN)]]
-      ], { D: [TIPS], kp: ['두 원에서 모두 멀리', '남은 다리 확인'] }));
+      ], { top: TIPS, kp: ['두 원에서 모두 멀리', '남은 다리 확인'] }));
 
   /* ---------- 5. 엘드나슈 (네모 반폭 24m · 16m 칸 아홉) ---------- */
   const m5 = v => r1(v * 100 / 24), SQ = 66.7;
@@ -354,7 +398,7 @@
 
       C('워프 → 슬리플가 = 옮겨 간 구석의 등 뒤로', 'Warp · Sleepga', '슬리플가', '워프 = 붉은 원 둘(지금 자리와 옮겨 갈 구석) → 구석으로 옮긴 뒤 판 쪽을 보고 슬리플가(앞 절반, 장판이 늦음) → 구석 원으로 먼저 달려가 등 뒤에 섬 · 맞으면 수면, 에스나로 해제 · 구석은 예시', [
         ['[워프] 발밑과 북동쪽 구석에 붉은 원: 구석 쪽으로 달림.', { s: '구석 원', cast: '워프', face: 0, mv: LS([[38, -26], [50, -38], [28, -38], [52, -22], [40, -50], [62, -30], [30, -60], [66, -14]]) }, [cir(C0, m5(6), 'warn', { c: RED }), cir([64, -64], m5(6), 'warn', { c: RED })]],
-        ['[슬리플가] 구석에서 판 쪽을 봄: 엘드나슈 등 뒤 구석에 모두 모임.', { s: '등 뒤로', cast: '슬리플가', bm: { [EL]: [64, -64] }, face: 225, mv: LS([[94, -48], [94, -60], [94, -72], [94, -84], [82, -94], [70, -94], [58, -94], [46, -94]]) }, [cone([64, -64], 225, 180, 230, 'warn')]],
+        ['[슬리플가] 구석에서 판 쪽을 봄: 엘드나슈 등 뒤 구석에 모두 모임.', { s: '등 뒤로', cast: '슬리플가', bm: { [EL]: { to: [64, -64], tp: 1 } }, face: 225, mv: LS([[94, -48], [94, -60], [94, -72], [94, -84], [82, -94], [70, -94], [58, -94], [46, -94]]) }, [cone([64, -64], 225, 180, 230, 'warn')]],
         ['[슬리플가] 앞 전부가 잠듦: 뒤에 있으면 안전 · 잠든 사람은 에스나.', { s: '앞 전부', cast: '슬리플가', face: 225, tint: DK }, [cone([64, -64], 225, 180, 230)]]
       ], { kp: ['구석 원 = 옮겨 갈 자리', '등 뒤로'], roles: { H1: '수면 해제(에스나)', H2: '수면 해제(에스나)' }, fx: [['d', '수면', '슬리플가에 맞음', '15초', '에스나로 해제']] }),
 
@@ -381,25 +425,25 @@
       ], { kp: ['이어진 칸에서 내려오기', '십자는 바뀐 자리로'] }),
 
       C('별빛 폭발 = 갇힌 한 명에게 24인 쉐어', 'Stellar Burst', '별빛 폭발', '한 명이 엘드나슈 곁으로 끌려가 크리스탈에 갇힘 → 그 사람에게 쉐어 표시 → 세 연합이 모두 모여 나눠 받음 · 전체 피해가 겹친 만큼 경감도 함께 · 대상은 예시', [
-        ['[별빛 폭발] D4가 엘드나슈 앞으로 끌려가 갇힘: 모두 그쪽으로 모일 준비.', { s: '끌려가 갇힘', cast: '별빛 폭발', face: 180, mk: ['D4'], mkc: GRN, mv: { D4: [0, 74], T1: [-50, 30], T2: [50, 30], D1: [-36, 44], D2: [36, 44], H1: [-50, 58], H2: [50, 58], D3: [-26, 64] }, kb: { from: C0, who: ['D4'], d: -30, arrow: true, wall: false } }, [HOLE(0, 1, 1), U(PRI, [0, 44], 8, '#a0f0f0'), ALU('B', [-60, 82], 11), ALU('C', [60, 82], 11)]],
+        ['[별빛 폭발] D4가 엘드나슈 앞으로 끌려가 갇힘: 모두 그쪽으로 모일 준비.', { s: '끌려가 갇힘', cast: '별빛 폭발', face: 180, mk: ['D4'], mkc: GRN, mv: { D4: [0, 74], T1: [-50, 44], T2: [50, 44], D1: [-34, 48], D2: [34, 48], H1: [-46, 60], H2: [46, 60], D3: [-26, 64] }, kb: { from: C0, who: ['D4'], d: -30, arrow: true, wall: false } }, [HOLE(0, 1, 1), U(PRI, [0, 44], 8, '#a0f0f0'), ALU('B', [-60, 82], 11), ALU('C', [60, 82], 11)]],
         ['[별빛 폭발] 세 연합이 D4 둘레에 모여 나눠 받음: 경감도 함께.', { s: '24인 쉐어', cast: '별빛 폭발', face: 180, mk: ['D4'], mkc: GRN, tint: HOLY, mv: SH([0, 44], 'D4', 14, []) }, [U(PRI, [0, 44], 8, '#a0f0f0'), cir([0, 50], 40, 'safe'), ALU('B', [-29, 61], 9), ALU('C', [29, 61], 9)]]
       ], { kp: ['갇힌 사람에게 모이기'], roles: { T1: '파티 경감', H1: '광역 치유', H2: '보호막' } }),
 
       C('삼연속 고대마법 ① 플러드 = 멀리 → 안으로 → 번지는 고리', 'Ancient Triad · Flood / Quake / Flare', '삼연속 고대마법', '세 가지가 한꺼번에: ① 한 줄 세 칸(퀘이크 = 모래늪, 오래 밟으면 전멸 / 프리즈 = 미끄러지는 얼음) ② 5m 원들(플레어 = 불구슬이 앞으로 폭 6m 직선 / 버스트 = 번개 구슬) ③ 가운데(플러드 = 멀수록 덜 아픔 → 8m → 바깥으로 번지는 고리 / 토네이도) → ③부터 피함 · 자리는 예시', [
-        ['[플러드 + 퀘이크 + 플레어] 동쪽 줄은 모래늪, 5m 원 셋, 가운데는 멀리: 남서쪽 구석으로.', { s: '멀리', cast: '삼연속 고대마법', face: 180, tint: WTR, mv: GP([-74, 84], 12, 13) }, [HOLE(1, 0, 3), hold(band([67, -100], [67, 100], SQ, 'bad', { c: '#c09850' }), 3), cir(C0, 62), [[-68, 18], [8, 78], [-70, -62]].map(p => cir(p, m5(5)))]],
-        ['[플러드] 이어서 가운데 8m: 원 바로 밖에서 기다리며 불구슬 방향을 봄.', { s: '바로 밖', cast: '플러드', by: null, face: 180, tint: WTR, mv: LS([[-39, 14], [12, 40], [-39, -2], [-3, 42], [-37, -17], [-17, 38], [-36, 28], [-28, 48]]) }, [cir(C0, m5(8)), [[-68, 18], [8, 78], [-70, -62]].map((p, i) => hold(U(NM(FLM, i), p, 7, '#ff7030', i ? { nl: 1 } : {}), 1)), band([-68, -100], [-68, 100], m5(6), 'warn'), band([-100, 78], [33, 78], m5(6), 'warn'), band([-100, -62], [-33, -62], m5(6), 'warn')]],
+        ['[플러드 + 퀘이크 + 플레어] 동쪽 줄은 모래늪, 5m 원 셋, 가운데는 멀리: 남서쪽 구석으로.', { s: '멀리', cast: '삼연속 고대마법', face: 180, tint: WTR, mv: GP([-74, 84], 12, 13) }, [HOLE(0, 1, 3), hold(band([67, -100], [67, 100], SQ, 'bad', { c: '#c09850' }), 3), cir(C0, 62), [[-68, 46], [8, 78], [-70, -62]].map(p => cir(p, m5(5)))]],
+        ['[플러드] 이어서 가운데 8m: 원 바로 밖에서 기다리며 불구슬 방향을 봄.', { s: '바로 밖', cast: '플러드', by: null, face: 180, tint: WTR, mv: LS([[-28, 43], [26, 38], [-14, 40], [12, 40], [-20, 56], [18, 54], [-6, 55], [6, 53]]) }, [cir(C0, m5(8)), [[-68, 46], [8, 78], [-70, -62]].map((p, i) => hold(U(NM(FLM, i), p, 7, '#ff7030', i ? { nl: 1 } : {}), 1)), band([-68, -100], [-68, 100], m5(6), 'warn'), band([-100, 78], [33, 78], m5(6), 'warn'), band([-100, -62], [-33, -62], m5(6), 'warn')]],
         ['[플러드 + 플레어] 8~16m 고리와 불 직선: 방금 터진 가운데로.', { s: '안으로', cast: '플레어', by: FLM, face: 180, tint: FIRE, mv: RG(C0, 23, 22.5) }, [don(C0, m5(8), m5(16)), band([-68, -100], [-68, 100], m5(6)), band([-100, 78], [33, 78], m5(6)), band([-100, -62], [-33, -62], m5(6))]],
         ['[플러드] 고리가 16~24m, 그 바깥으로 번짐: 가운데에 머묾.', { s: '번져 나감', cast: '플러드', by: null, face: 180, tint: WTR }, [don(C0, m5(16), m5(24))]]
       ], { kp: ['가운데 기술부터', '원 밖 → 안'], roles: { H1: '광역 치유' }, fx: [['d', '침하', '모래늪을 밟음', '짧음', '끝나기 전에 나오지 않으면 전멸']] }),
 
       C('삼연속 고대마법 ② 토네이도 = 끌려올 만큼 멀리', 'Ancient Triad · Tornado / Freeze / Burst', '토네이도', '토네이도 = 가운데로 16m 끌려간 뒤 발밑 5m → 끝 가까이에 있다가 끌려와도 원 밖에 섬 → 작은 바람이 돌아다니니 닿지 않게 · 버스트 뒤의 번개 구슬은 줄이 이어진 사람을 쫓아옴 → 따라잡히지 않게 달림 · 얼음 칸에서는 미끄러짐 · 자리는 예시', [
-        ['[토네이도 + 프리즈 + 버스트] 남쪽 줄은 얼음, 5m 원 둘: 동쪽과 서쪽 끝으로.', { s: '끝으로', cast: '토네이도', face: 180, tint: WND, mv: LS([[-94, -78], [94, -78], [-94, -38], [94, -38], [-94, -2], [94, -2], [-94, 30], [94, 30]]) }, [HOLE(1, 0, 3), hold(band([-100, 67], [100, 67], SQ, 'buf', { c: ICE }), 3), cir(C0, m5(5), 'warn'), [[-52, -46], [50, 14]].map(p => cir(p, m5(5), 'warn'))]],
+        ['[토네이도 + 프리즈 + 버스트] 남쪽 줄은 얼음, 5m 원 둘: 구멍 위를 지나지 않을 북쪽과 동쪽 끝으로.', { s: '끝으로', cast: '토네이도', face: 180, tint: WND, mv: LS([[-78, -94], [94, -78], [-42, -94], [94, -2], [-60, -94], [94, -38], [60, -94], [94, 30]]) }, [HOLE(0, 1, 3), hold(band([-100, 67], [100, 67], SQ, 'buf', { c: ICE }), 3), cir(C0, m5(5), 'warn'), [[-52, -46], [50, 14]].map(p => cir(p, m5(5), 'warn'))]],
         ['[토네이도] 16m 끌려감: 멀리 있었으면 가운데 원에 닿지 않음.', { s: '끌려감', cast: '토네이도', by: null, face: 180, tint: WND, kb: { from: C0, d: -66.7, arrow: true, wall: false } }, [cir(C0, m5(5))]],
-        ['[토네이도 + 버스트] 작은 바람 셋이 돌아다니고 번개 구슬이 줄로 이어짐: D1 · D4가 달아남.', { s: '달아나기', cast: '토네이도', by: null, face: 180, mk: ['D1', 'D4'], mkc: PUR, mv: { T1: [-46, 8], T2: [46, 22], H1: [-28, 20], H2: [28, 24], D2: [48, 6], D3: [-46, 22], D1: [-88, -72], D4: [88, 60] } }, [[[-24, -28], [30, -24], [4, 44]].map((p, i) => cir(p, m5(3), 'bad', { c: '#90d8b0' })), [[-24, -28], [30, -24], [4, 44]].map((p, i) => U(NM(WIN, i), p, 8, '#90d8b0', i ? { nl: 1 } : {})), U(LEV, [-52, -46], 7, '#b0a0ff'), U(LEV + '#2', [58, 30], 7, '#b0a0ff', { nl: 1 }), te(LEV, 'D1', [-52, -46], [-88, -72], PUR), te(LEV + '#2', 'D4', [58, 30], [88, 60], PUR)]]
+        ['[토네이도 + 버스트] 작은 바람 셋이 돌아다니고 번개 구슬이 줄로 이어짐: D1 · D4가 달아남.', { s: '달아나기', cast: '토네이도', by: null, face: 180, mk: ['D1', 'D4'], mkc: PUR, mv: { T1: [-30, -66], T2: [48, 6], H1: [-10, -62], H2: [46, 22], D2: [28, 24], D3: [10, -62], D1: [-88, -72], D4: [88, -66] } }, [[[-24, -28], [30, -24], [4, 44]].map((p, i) => cir(p, m5(3))), [[-24, -28], [30, -24], [4, 44]].map((p, i) => U(NM(WIN, i), p, 8, '#90d8b0', i ? { nl: 1 } : {})), U(LEV, [-52, -46], 7, '#b0a0ff'), U(LEV + '#2', [58, 30], 7, '#b0a0ff', { nl: 1 }), te(LEV, 'D1', [-52, -46], [-88, -72], PUR), te(LEV + '#2', 'D4', [58, 30], [88, -66], PUR)]]
       ], { kp: ['끝에서 끌려오기', '번개 줄은 달아나기'], fx: [['d', '마비', '번개 구슬에 닿음', '', '에스나로 해제']] }),
 
       C('가이아 격류 두 번 → 크로노스 선회 / 우라노스 직하', 'Gaea Stream ×2', '가이아 격류', '후반의 가이아 격류는 첫 줄이 나아가는 사이 같은 자리에서 둘째 줄이 또 시작 → 첫 줄 자국으로 들어갔다가 둘째 줄이 오기 전에 한 칸 바깥 자국으로 → 끝나면 크로노스 선회나 우라노스 직하 · 이 뒤로 앞의 기술이 되풀이됨 · 뒤에 오는 기술은 예시', [
-        ['[가이아 격류] 첫 줄: 줄 바로 앞에서 기다림.', { s: '첫 줄', cast: '가이아 격류', face: 180, mv: LANE(-26) }, [HOLE(1, 0, 4), STRM(0)]],
+        ['[가이아 격류] 첫 줄: 줄 바로 앞에서 기다림.', { s: '첫 줄', cast: '가이아 격류', face: 180, mv: LANE(-26) }, [HOLE(0, 1, 4), STRM(0)]],
         ['[가이아 격류] 한 칸 나아감: 첫 줄 자국으로.', { s: '자국으로', cast: '가이아 격류', face: 180, mv: LANE(-8.3) }, [STRM(1)]],
         ['[가이아 격류] 둘째 줄이 같은 자리에서 시작: 한 칸 바깥 자국으로.', { s: '둘째 줄 시작', cast: '가이아 격류', face: 180, mv: LANE(-25) }, [STRM(2), STRM(0)]],
         ['[가이아 격류] 둘째 줄도 나아감: 다시 안쪽 자국으로.', { s: '다시 안으로', cast: '가이아 격류', face: 180, mv: LANE(-8.3) }, [STRM(3), STRM(1)]],
@@ -415,7 +459,7 @@
       wipe: '획린 전에 거대 팔 둘을 못 부숨',
       text: '보스 넷과 길목 싸움. 론폴 → 신의의 기린(양손 강타 · 앞뒤 불 · 사신 소환 · 연계 공격 · 탱커 탑과 거대 팔) → 비공정 → 공포의 알테마 · 경외의 오메가(구체와 사격 · 견인 광선 · 대지 미사일 · 거울 · 탈출 · 화학 폭탄) → 쿠핌 → 캄라나트(마법검 · 광륜검 · 대풍차 · 크리스탈 · 분신과 방패) → 엘드나슈(카드 · 워프 · 가이아 격류 · 복제 · 낙원의 환영 · 24인 쉐어 · 삼연속 고대마법).',
       flow: [['신의의 기린', '몸 → 팔', '사신 소환', KRC], ['알테마 · 오메가', '꺾이는 광선', '배 탈출', ULC], ['캄라나트', '담은 속성', '다리로 밀림', KMC], ['엘드나슈', '카드 모양', '칸 아홉', ELC]] },
-    PH: CUT(chain([A1, A2, A3, A4, A5])),
+    PH: WALK(CUT(chain([A1, A2, A3, A4, A5]))),
     GL: [
       ['양손 강타', '어디로 피해?', '기린이 친 자리로 다시 들어감. 끝의 가운데 줄은 두 번 다 안전할 때도 있음.'],
       ['진홍 수수께끼', '앞이야 뒤야?', '입에 불 = 앞 절반 · 꼬리 빛 = 뒤 절반.'],

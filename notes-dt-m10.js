@@ -19,8 +19,8 @@
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq, gq: gq || sq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
-  const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 200, k, clip: 1, sq, gq: gq || sq }, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k, clip: 1, sq, gq: gq || sq }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, Array.isArray(xy) && Math.max(Math.abs(xy[0]), Math.abs(xy[1])) + rad > 100 ? { clip: 1 } : {}, o); // xy = 그 장면의 도착 자리 · 무대 밖은 자름
   const AW = (a, b, sq, gq, c = ORA) => ({ z: 'arrow', a, b, w: 6, k: 'buf', c, sq, gq: gq || sq });
   const rad = a => a * Math.PI / 180, r1 = v => +v.toFixed(1);
   const P = (a, d, o = [0, 0]) => [r1(o[0] + Math.sin(rad(a)) * d), r1(o[1] - Math.cos(rad(a)) * d)];
@@ -42,6 +42,28 @@
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
+  // 사람이 두 보스 · 감옥 몸을 뚫고 걷지 않게 돌아가는 길을 넣음 (LINK 뒤에 부름)
+  const SEG = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y, q = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / L)) : 0; return Math.hypot(p[0] - a[0] - x * q, p[1] - a[1] - y * q); };
+  const BYP = (a, b, ob) => {
+    const clear = (p, q, o) => SEG(o.p, p, q) >= Math.min(o.r, Math.hypot(p[0] - o.p[0], p[1] - o.p[1]) - 0.5, Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - 0.5);
+    const arc = (p, q, o) => { const A = v => Math.atan2(v[0] - o.p[0], -(v[1] - o.p[1])), a0 = A(p); let da = A(q) - a0; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const mk = d => { const n = Math.max(2, Math.ceil(Math.abs(d) / 0.7)); return Array.from({ length: n - 1 }, (_, i) => { const g = a0 + d * (i + 1) / n; return [o.p[0] + Math.sin(g) * (o.r * 1.1 + 1), o.p[1] - Math.cos(g) * (o.r * 1.1 + 1)]; }); };
+      const one = mk(da); return one.every(v => Math.abs(v[0]) < 97 && Math.abs(v[1]) < 97) ? one : mk(da > 0 ? da - Math.PI * 2 : da + Math.PI * 2); };
+    let w = [a, b];
+    for (let it = 0; it < 6; it++) { let hit = 0; for (let j = 0; j + 1 < w.length && !hit; j++) { const o = ob.find(x => !clear(w[j], w[j + 1], x)); if (o) { w.splice(j + 1, 0, ...arc(w[j], w[j + 1], o)); hit = 1; } } if (!hit) break; }
+    for (let j = 1; j < w.length - 1;) { if (ob.every(o => clear(w[j - 1], w[j + 1], o))) w.splice(j, 1); else j++; }
+    return w.length > 2 ? w.slice(1).map(v => v.map(r1)) : b; };
+  // 보드에서 내린 장면(form 을 안 적은 장면)에서는 원래 모습으로 돌아옴
+  const LAND = c => [RH, DB].forEach(b => { const u = c.d.find(o => o && o.b === b); let f = (u && u.md) || ''; c.seq.forEach(s => { const v = s.form && s.form[b]; if (v !== undefined) f = v; else if (f) { s.form = S(s.form, { [b]: '' }); f = ''; } }); });
+  const WALK = PH => { PH.forEach(ph => ph.cards.forEach(c => { const U = {}, pos = S(c.start); LAND(c);
+    c.d.forEach(o => { if (o && typeof o.b === 'string' && !U[o.b] && Array.isArray(o.xy) && o.r >= 9) U[o.b] = { xy: o.xy, r: o.r, sq: o.sq || 0, gq: o.gq || 99 }; });
+    if (c.walkIn === undefined) c.walkIn = 'avoid';
+    c.seq.forEach((s, i) => { const n = i + 1, ob = [];
+      Object.entries(U).forEach(([k, u]) => { const v = s.bm && s.bm[k], q = v && LAST(v.to || v), leap = v && v.leap, w = u.xy; if (Array.isArray(q)) u.xy = q; if (u.sq <= n && n <= u.gq) { ob.push({ p: u.xy, r: u.r + 4 }); if (!leap && u.xy !== w && !s.mvAfter) ob.push({ p: w, r: u.r + 1 }); } });
+      if (s.mv) { const m2 = {}; Object.entries(s.mv).forEach(([r, v]) => { const a = pos[r]; m2[r] = !a || !Array.isArray(v) || Array.isArray(v[0]) ? v : BYP(a, v, ob); pos[r] = LAST(v.to || v); }); s.mv = m2; }
+      [].concat(s.kb || []).forEach(k => R8.filter(r => (!k.who || k.who.includes(r)) && !(k.resist || []).includes(r)).forEach(r => { const p = pos[r]; if (!p) return; if (k.dir != null) { pos[r] = P(k.dir, k.d, p); return; } const f = k.from || [0, 0], l = Math.hypot(p[0] - f[0], p[1] - f[1]) || 1; pos[r] = [p[0] + (p[0] - f[0]) / l * k.d, p[1] + (p[1] - f[1]) / l * k.d]; }));
+    }); })); return PH; };
+
 
   /* ---- 바닥 · 보스 · 징 ---- */
   const FIRE = '#ff5a20', WAT = '#3a9ae8';
@@ -53,7 +75,7 @@
   // 불바다: 터진 뒤 바닥에 남음 · FP 원 · FC 부채꼴 · FB2 띠 · (sq 0 = 카드 시작부터)
   const EN = sq => sq ? {} : { env: 1 }, KEEP = 99;
   const FP = (L, r, sq, gq = KEEP) => L.map(p => Object.assign({ z: 'c', xy: p, r, k: 'bad', c: FIRE, clip: 1, gq }, sq ? { sq } : { env: 1 }));
-  const FC = (xy, dir, w, sq, gq = KEEP, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 200, k: 'bad', c: FIRE, clip: 1, gq }, sq ? { sq } : { env: 1 }, o);
+  const FC = (xy, dir, w, sq, gq = KEEP, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k: 'bad', c: FIRE, clip: 1, gq }, sq ? { sq } : { env: 1 }, o);
   const FL = (a, b, w, sq, gq = KEEP, o = {}) => Object.assign({ z: 'band', a, b, w, k: 'bad', c: FIRE, clip: 1, gq }, sq ? { sq } : { env: 1 }, o);
   // 파도: 무대 한 변 밖의 물 벽 · dir = 파도가 서 있는 쪽(0 북 · 90 동 · 180 남 · 270 서)
   const WV = (dir, sq, gq, o = {}) => Object.assign({ b: BW, xy: P(dir, 118), r: 8, c: WAT, face: dir + 180, look: dir + 180, sq, gq, nl: 1, out: 'fade', pop: 1 }, o);
@@ -66,6 +88,7 @@
   const ang = (p, c) => r1((Math.atan2(p[0] - c[0], c[1] - p[1]) * 180 / Math.PI + 360) % 360);
   const AIM = (c, m, w, sq, k = 'bad', gq, o = {}) => Object.entries(m).map(([r, p]) => CN(c, ang(p, c), w, sq, k, gq, Object.assign({ ok: [r] }, o)));
   const BRD = (n, md, xy, sq, gq, i = 0) => ({ b: NM(n, i), md, xy, r: 8, c: n === FB ? RHC : DBC, sq, gq, out: 'fade', pop: 1, nl: i ? 1 : 0, small: 1 });
+  const DL = L => L.map(z => Object.assign(z, { dl: 0.5 })); // 사람이 옮겨 간 뒤에 터짐
   const EIGHT = (odd, w, sq, k = 'bad', gq, c = C0) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => CN(c, 45 * i + (odd ? 22.5 : 0), w, sq, k, gq));
 
   const SRCS = (savage) => [
@@ -97,7 +120,7 @@
   const RING = { T1: P(337.5, 19), T2: P(22.5, 19), D1: P(247.5, 19), D2: P(112.5, 19), H1: P(202.5, 19), H2: P(157.5, 19), D3: P(292.5, 19), D4: P(67.5, 19) };
   const STK = GO(['H1', 'T1', 'T2', 'D1', 'D2', 'H2', 'D3', 'D4'], [[0, 66], [-13, 58], [13, 58], [-16, 72], [16, 72], [0, 54], [-8, 82], [8, 82]]);
   const MA1 = { T1: P(337.5, 25), D1: P(337.5, 37), T2: P(22.5, 28), D2: P(22.5, 40), H1: P(292.5, 25), D3: P(292.5, 37), H2: P(67.5, 25), D4: P(67.5, 37) };
-  const MA2 = { T1: P(0, 20), D1: P(0, 31), T2: P(0, 42), D2: P(0, 53), H1: P(270, 25), D3: P(270, 37), H2: P(90, 25), D4: P(90, 37) };
+  const MA2 = { T1: P(0, 18), D1: P(351, 34), D2: P(9, 34), T2: P(0, 47), H1: P(270, 25), D3: P(270, 37), H2: P(90, 25), D4: P(90, 37) };
 
   // 선점 줄 자리 · 광란의 공중 기술: w 물 표식 · f 불 표식 · s 표식 없는 사람
   const NSN = { T1: [-30, -24], D1: [-46, -8], H1: [-44, 18], D3: [-26, 30], T2: [30, -24], D2: [46, -8], H2: [44, 18], D4: [26, 30] };
@@ -107,7 +130,7 @@
   const A4 = { w: { D1: P(60, 60), H1: P(104, 60) }, f: { D2: P(340, 25, [-65, -65]), H2: P(285, 27, [-65, -65]) }, s: { T1: [-4, -34], D3: [10, -44], T2: [-20, -26], D4: [-14, 16] } };
   // 반복: 물결 뛰어돌기 북 · 남 틈 / 네 대각선에 둘씩
   const ME1 = { T1: P(337.5, 24), D1: P(337.5, 36), T2: P(22.5, 24), D4: P(22.5, 36), H1: P(202.5, 24), D3: P(202.5, 36), H2: P(157.5, 24), D2: P(157.5, 36) };
-  const ME2 = { T1: P(0, 18), D1: P(0, 50), T2: P(0, 29), D4: P(0, 40), H1: P(180, 40), D3: P(180, 50), H2: P(180, 18), D2: P(180, 29) };
+  const ME2 = { T1: P(0, 18), D1: P(351, 34), D4: P(9, 34), T2: P(0, 47), H2: P(180, 18), H1: P(189, 34), D2: P(171, 34), D3: P(180, 47) };
   const DG8 = { T1: P(315, 46), D1: P(315, 112), T2: P(45, 46), D4: P(45, 112), H2: P(135, 112), D2: P(135, 46), H1: P(225, 112), D3: P(225, 46) };
   const DG4 = { T1: P(315, 40), D1: P(315, 54), T2: P(45, 46), H2: P(135, 54), D2: P(135, 40), D3: P(225, 46) };
 
@@ -119,7 +142,7 @@
       wipe: '무대 밖으로 밀려남 · 빈 탑 · 불바다가 겹침',
       text: '한 변 40m 네모 무대 · 바깥에 닿으면 전투불능. 레드 핫(불바다) → 딥 블루(파도 · 넉백) → 둘이 함께 익스트림 스펙터클 → 탑과 파도 → 색 디버프를 받고 광란의 공중 기술 → 섞여서 반복. 불바다는 끓어오르는 투지가 나올 때 꺼짐.',
       flow: [['불', '뛰어돌기 · 되돌기', '불바다 두는 자리', RHC], ['물', '파도 · 보드 꺾기', '넉백 10m', DBC], ['함께', '스펙터클 · 공중회전', '북쪽 끝 · 탑 넷', PUR], ['공중', '광란의 공중 기술', '내 색 따라가기', ORA], ['반복', '섞인 기술', '증기 구슬', STC]] },
-    PH: LINK(FIX([
+    PH: WALK(LINK(FIX([
       { id: 'ar10n0', name: '레드 핫', color: RHC,
         wake: '한 변 40m 네모 무대 · 바깥에 닿으면 전투불능 · 레드 핫의 공격은 맞은 자리에 불바다를 남김 → 끓어오르는 투지에서 꺼짐.',
         cards: [
@@ -170,7 +193,7 @@
             seq: [
               { s: '갈라지기', cast: '불꽃 되돌기', by: RH, mv: CBK, face: 0, mk: ['D3', 'H2'], mkc: ORA },
               { s: '부채꼴', cast: '불꽃 되돌기', by: RH, face: 'H2', mk: ['D3', 'H2'], mkc: ORA },
-              { s: '빠져나오기', mv: { D3: [-21, -31], H2: [18, 34], H1: [0, 38] }, face: 0, mk: [] },
+              { s: '빠져나오기', mv: { D3: [-21, -31], H2: [21, 29], H1: [0, 38] }, face: 0, mk: [] },
               { s: '전체', cast: '끓어오르는 투지', by: RH, face: 0, tint: FLASH }
             ],
             roles: [['북쪽', ''], ['북쪽', ''], ['남쪽', '광역 치유'], ['동쪽 → 남쪽', '표식(예시)'], ['남쪽', ''], ['남쪽', ''], ['서쪽 → 북쪽', '표식(예시)'], ['북쪽', '']],
@@ -185,14 +208,16 @@
               '[불꽃 되돌기] 부채꼴 둘이 터짐: 이번 불바다는 꺼지지 않고 다음 기술까지 남음.',
               '[불꽃 뛰어돌기] 모두에게 원: 탱커와 원딜은 북쪽 · 힐러와 근딜은 남쪽에서 산개.',
               '[불꽃 뛰어돌기] 여덟 원이 폭발: 옆의 불바다를 밟지 않은 채.',
-              '[빠져나오기] 보스 앞뒤로 모임: 곧 끓어오르는 투지로 불이 모두 꺼짐.'
+              '[빠져나오기] 보스 앞뒤로 모임: 불을 밟지 않는 북쪽과 남쪽.',
+              '[끓어오르는 투지] 전체 피해와 함께 불바다가 모두 꺼짐: 광역 치유.'
             ],
             seq: [
               { s: '갈라지기', cast: '불꽃 되돌기', by: RH, mv: CBK2, face: 0, mk: ['H1', 'D4'], mkc: ORA },
               { s: '부채꼴', cast: '불꽃 되돌기', by: RH, face: 'D4', mk: ['H1', 'D4'], mkc: ORA },
               { s: '북 넷 · 남 넷', cast: '불꽃 뛰어돌기', by: RH, mv: WED, face: 'T1', mk: R8, mkc: ORA },
               { s: '폭발', cast: '불꽃 뛰어돌기', by: RH, face: 'T1', hits: { n: 1, on: R8 }, mk: R8, mkc: ORA },
-              { s: '모이기', cast: '끓어오르는 투지', by: RH, mv: INW, face: 0, mk: [] }
+              { s: '모이기', mv: INW, face: 0, mk: [] },
+              { s: '전체', cast: '끓어오르는 투지', by: RH, face: 0, tint: FLASH }
             ],
             roles: [['북쪽', ''], ['북쪽', ''], ['서쪽 → 남쪽', '표식(예시)'], ['남쪽', '광역 치유'], ['남쪽', ''], ['남쪽', ''], ['북쪽', ''], ['동쪽 → 북쪽', '표식(예시)']],
             kp: ['북 넷 · 남 넷'] }
@@ -221,7 +246,7 @@
             kp: ['파도 앞에서 밀리기'] },
 
           { h: '물결 보드 꺾기 ×2 = 보스가 간 벽에서 120도', en: 'Deep Varial', cast: '물결 보드 꺾기',
-            d: [...D0(UB()), SV(0, 1, 3), AW([0, -22], [0, -72], 1, 1, WAT), CN([0, -100], 180, 120, 1, 'warn'), CN([0, -100], 180, 120, 2), SV(270, 3, 9, { b: NM(SW, 1) }), AW([-22, 0], [-72, 0], 3, 3, WAT), CN([-100, 0], 90, 120, 3, 'warn'), CN([-100, 0], 90, 120, 4)],
+            d: [...D0(UB()), SV(0, 1, 3), AW([-20, -22], [-20, -72], 1, 1, WAT), AW([20, -22], [20, -72], 1, 1, WAT), CN([0, -100], 180, 120, 1, 'warn'), CN([0, -100], 180, 120, 2), SV(270, 3, 9, { b: NM(SW, 1) }), AW([-22, 0], [-72, 0], 3, 3, WAT), CN([-100, 0], 90, 120, 3, 'warn'), CN([-100, 0], 90, 120, 4)],
             cap: '보스 발밑의 화살표와 작은 파도 = 보스가 뛰어갈 벽 → 그 벽 한가운데에서 무대 안쪽으로 120도 → 안전한 곳은 그 벽의 양쪽 모서리뿐 · 연달아 두 번(다른 벽) · 방향은 예시',
             start: 0,
             steps: [
@@ -240,7 +265,7 @@
             kp: ['가는 벽의 모서리'] },
 
           { h: '딥 임팩트 = 탱커 단독 → 레드 핫 합류', en: 'Deep Impact', cast: '딥 임팩트',
-            d: [...D0(UB(), UR([0, -84], { sq: 3 })), ON('T1', [0, -52], 30, 1, 'warn', 1, { ok: ['T1'], c: TBC }), ON('T1', [0, -52], 30, 2, 'bad', 2, { ok: ['T1'], c: TBC })],
+            d: [...D0(UB([-100, 0], { md: '탐', face: 90 }), UR([0, -84], { sq: 3 })), SV(270, 0, 1, { b: NM(SW, 1) }), ON('T1', [0, -52], 30, 1, 'warn', 1, { ok: ['T1'], c: TBC }), ON('T1', [0, -52], 30, 2, 'bad', 2, { ok: ['T1'], c: TBC })],
             cap: '적개심 1위에게 반지름 6m 강공격(혼자 맞음) · 그 뒤 레드 핫이 돌아와 보스가 둘 → 두 보스는 체력을 나눠 맞추니 가까이 붙여 두고 함께 공격',
             start: 0,
             steps: [
@@ -271,7 +296,7 @@
               '[형제애] 두 보스가 다시 나와 체력을 똑같이 맞춤: 가운데로 돌아와 함께 공격.'
             ],
             seq: [
-              { s: '북쪽 끝으로', cast: '익스트림 스펙터클', by: RH, mv: LINE8, bm: { [RH]: [9, 0], [DB]: [-9, 0] }, face: 0, mk: [] },
+              { s: '북쪽 끝으로', cast: '익스트림 스펙터클', by: RH, mv: LINE8, bm: { [RH]: [13, 0], [DB]: [-13, 0] }, face: 0, mk: [] },
               { s: '가운데 선', cast: '익스트림 스펙터클', by: DB, face: 0, tint: FLASH },
               { s: '전체 ×7', cast: '익스트림 스펙터클', by: RH, mv: GO(['D3', 'H1', 'D1', 'T1', 'T2', 'D2', 'H2', 'D4'], [[-34, -72], [-22, -66], [-12, -58], [-6, -72], [6, -72], [12, -58], [22, -66], [34, -72]]), tint: FLASH },
               { s: '다시 함께', cast: '형제애', by: DB, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: [17, 0], [DB]: [-17, 0] }, tg: TG2(EVE, ODD), face: 0 }
@@ -280,8 +305,8 @@
             kp: ['벽 끝 2m'] },
 
           { h: '불꽃 공중회전 = 대각선 탑 넷을 차례로', en: 'Hot Aerial', cast: '불꽃 공중회전',
-            d: [...D0(UR([17, 0]), UB([-17, 0])), ...TW4.map((p, i) => ZC(p, 30, 1, 'buf', i + 1, { c: ORA })), ...TW4.map((p, i) => ZC(p, 30, i + 2, 'buf', i + 2, { c: '#ffd070' })), ...TW4.flatMap((p, i) => FP([p], 30, i + 3)), WV(0, 6, 9)],
-            cap: '네 대각선에 탑이 차례로 생기고 레드 핫이 하나씩 뛰어내림 → 탑마다 한 명 이상(비면 전체에 큰 피해) → 맞은 자리는 불바다 · 순서는 예시 · 그사이 딥 블루가 파도를 부름',
+            d: [...D0(UR([17, 0]), UB([-17, 0])), ...TW4.map((p, i) => ZC(p, 30, 1, 'buf', i + 2, { c: ORA })), ...TW4.map((p, i) => ZC(p, 30, i + 2, 'buf', i + 2, { c: '#ffd070' })), ...TW4.flatMap((p, i) => FP([p], 30, i + 3)), WV(0, 6, 9)],
+            cap: '네 대각선에 탑 넷이 생기고 레드 핫이 차례로 하나씩 뛰어내림 → 탑마다 한 명 이상(비면 전체에 큰 피해) → 맞은 자리는 불바다 · 순서는 예시 · 그사이 딥 블루가 파도를 부름',
             start: 0,
             steps: [
               '[불꽃 공중회전] 네 대각선에 탑: D3 북서 · D4 북동 · H2 남동 · H1 남서, 나머지는 가운데.',
@@ -300,7 +325,7 @@
             kp: ['탑마다 한 명'] },
 
           { h: '핫 임팩트 + 파도 넉백 → 물불 폭발', en: 'Hot Impact + Sick Swell → Steam Burst', cast: '핫 임팩트',
-            d: [...D0(UR([17, 0]), UB([-17, 0])), ...FP(TW4, 30, 0), WV(0, 1, 4), LANE(-67, 1, 'warn', 2), LANE(-67, 3, 'bad'), ON('T2', [10, -30], 30, 1, 'buf', 1, { c: TBC }), ON('T2', [10, -30], 30, 2, 'buf', 2, { c: TBC }), ...ORB(TW4, 4, 5), ...STEAM(TW4, 4, 'warn'), ...STEAM(TW4, 5)],
+            d: [...D0(UR([17, 0]), UB([-17, 0])), ...FP(TW4, 30, 0), WV(0, 0, 4), LANE(-67, 1, 'warn', 2), LANE(-67, 3, 'bad'), ON('T2', [10, -30], 30, 1, 'buf', 1, { c: TBC }), ON('T2', [10, -30], 30, 2, 'buf', 2, { c: TBC }), ...ORB(TW4, 4, 5), ...STEAM(TW4, 4, 'warn'), ...STEAM(TW4, 5)],
             cap: '보스가 올라탄 줄(예시 서쪽)이 돌진 줄 → 불바다 사이로 밀려나게 줄을 맞춤 · 넉백 뒤 불바다마다 증기 구슬이 생겨 반지름 9m 폭발(불바다보다 넓음) → 가운데로 모임',
             start: 0,
             steps: [
@@ -321,7 +346,7 @@
             kp: ['불바다 사이로 밀리기'] },
 
           { h: '불꽃 회전 → 물결 뛰어돌기: 부채꼴 두 번 + 증기 구슬', en: 'Pyrotation → Alley-oop Maelstrom', cast: '불꽃 회전',
-            d: [...D0(UR(), UB([-67, 0])), ...FP(TW4, 30, 0, 7), ON('H1', STK.H1, 30, 1, 'buf', 1, { c: GRN }), ON('H1', STK.H1, 30, 2, 'buf', 2, { c: GRN }), ...FP([STK.H1], 30, 3, 7), ...EIGHT(0, 30, 3, 'warn'), ...EIGHT(0, 30, 4), ...EIGHT(1, 15, 5), ...ORB([...TW4, STK.H1], 5, 6), ...STEAM([...TW4, STK.H1], 6)],
+            d: [...D0(UR(), UB([-67, 0])), ...FP(TW4, 30, 0, 7), ON('H1', STK.H1, 30, 1, 'buf', 1, { c: GRN }), ON('H1', STK.H1, 30, 2, 'buf', 2, { c: GRN }), ...FP([STK.H1], 30, 3, 7), ...EIGHT(0, 30, 3, 'warn'), ...EIGHT(0, 30, 4), ...DL(EIGHT(1, 15, 5)), ...ORB([...TW4, STK.H1], 5, 6), ...STEAM([...TW4, STK.H1], 6)],
             cap: '한 사람에게 모두 모여 반지름 6m 나눠 맞기 → 그 자리도 불바다 · 딥 블루가 가운데에서 30도 부채꼴 여덟 → 바로 비었던 틈에 15도 부채꼴 여덟 · 물결이 닿은 불바다마다 증기 구슬 → 반지름 9m 폭발 → 불에서 먼 북쪽 · 동쪽 · 서쪽 틈을 씀',
             start: 0,
             steps: [
@@ -336,11 +361,11 @@
             seq: [
               { s: '모이기', cast: '불꽃 회전', by: RH, mv: STK, face: 180, mk: ['H1'], mkc: GRN },
               { s: '나눠 맞기', cast: '불꽃 회전', by: RH, face: 180, hits: { n: 1, on: R8 }, mk: ['H1'], mkc: GRN },
-              { s: '틈으로', cast: '물결 뛰어돌기', by: DB, mv: MA1, bm: { [RH]: [0, 84], [DB]: { to: C0, leap: 1 } }, uface: { [DB]: 0 }, tg: TGT(DB), mk: [] },
+              { s: '틈으로', cast: '물결 뛰어돌기', by: DB, mv: MA1, bm: { [RH]: { to: [0, 84], leap: 1 }, [DB]: { to: C0, leap: 1 } }, uface: { [DB]: 0 }, tg: TGT(DB), mk: [] },
               { s: '첫 여덟', cast: '물결 뛰어돌기', by: DB, uface: { [DB]: 0 } },
               { s: '옆 칸', cast: '물결 뛰어돌기', by: DB, mv: MA2, uface: { [DB]: 0 } },
               { s: '구슬 폭발', cast: '물불 폭발', by: ST, uface: { [DB]: 0 } },
-              { s: '전체', cast: '끓어오르는 투지', by: DB, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: { to: [17, 0], leap: 1 }, [DB]: [-17, 0] }, uface: { [DB]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH }
+              { s: '전체', cast: '끓어오르는 투지', by: DB, mvAfter: true, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: { to: [17, 0], leap: 1 }, [DB]: [-17, 0] }, uface: { [DB]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH }
             ],
             roles: [['보스 북쪽', ''], ['보스 북쪽', ''], ['보스 서쪽', '광역 치유'], ['보스 동쪽', '광역 치유'], ['보스 북쪽', ''], ['보스 북쪽', ''], ['보스 서쪽', ''], ['보스 동쪽', '']],
             kp: ['불에서 먼 틈'] }
@@ -361,7 +386,7 @@
             seq: [
               { s: '줄 확인', cast: '불꽃 선점', by: RH, mv: NSN, face: 0, mk: [] },
               { s: '색 정해짐', cast: '물결 선점', by: DB, face: 0, tint: FLASH, ...MK({ ...Object.fromEntries(EVE.map(r => [r, RED])), ...Object.fromEntries(ODD.map(r => [r, SKY])) }) },
-              { s: '모서리로', cast: '광란의 공중 기술', by: DB, mv: S(GO(ODD, [[-12, -30], [-22, -14], [-34, -28], [-24, -38]]), GO(EVE, [[12, 30], [22, 14], [34, 28], [24, 38]])), bm: { [RH]: { to: [65, 65], leap: 1 }, [DB]: { to: [-65, -65], leap: 1 } }, form: { [RH]: '탐', [DB]: '탐' }, uface: { [RH]: 315, [DB]: 135 }, ...MK({ ...Object.fromEntries(EVE.map(r => [r, RED])), ...Object.fromEntries(ODD.map(r => [r, SKY])) }) }
+              { s: '모서리로', cast: '광란의 공중 기술', by: DB, mv: S({ T1: [-14, -40], H1: [-14, -18], D1: [-36, -18], D3: [-36, -40] }, { T2: [14, 40], H2: [14, 18], D2: [36, 18], D4: [36, 40] }), bm: { [RH]: { to: [65, 65], leap: 1 }, [DB]: { to: [-65, -65], leap: 1 } }, form: { [RH]: '탐', [DB]: '탐' }, uface: { [RH]: 315, [DB]: 135 }, ...MK({ ...Object.fromEntries(EVE.map(r => [r, RED])), ...Object.fromEntries(ODD.map(r => [r, SKY])) }) }
             ],
             roles: [['딥 블루 쪽', '물(예시)'], ['레드 핫 쪽', '불(예시)'], ['딥 블루 쪽', '광역 치유'], ['레드 핫 쪽', '광역 치유'], ['딥 블루 쪽', '물(예시)'], ['레드 핫 쪽', '불(예시)'], ['딥 블루 쪽', '물(예시)'], ['레드 핫 쪽', '불(예시)']],
             kp: ['내 색 확인'] },
@@ -403,7 +428,7 @@
               { s: '셋째 부채꼴', cast: '물결 급선회', by: DB, bm: { [RH]: { to: [-65, 0], leap: 1 }, [DB]: { to: [65, 0], leap: 1 } }, form: { [RH]: '탐', [DB]: '탐' }, uface: { [RH]: 270, [DB]: 90 }, ...MK({ ...Object.fromEntries(Object.keys(A3.f).map(r => [r, RED])), ...Object.fromEntries(Object.keys(A3.w).map(r => [r, SKY])) }) },
               { s: '넷째 보드', cast: '광란의 공중 기술', by: RH, mv: S(A4.w, A4.f, A4.s), form: { [RH]: '탐', [DB]: '탐' }, uface: { [RH]: 0, [DB]: 270 }, ...MK({ ...Object.fromEntries(Object.keys(A4.f).map(r => [r, RED])), ...Object.fromEntries(Object.keys(A4.w).map(r => [r, SKY])) }) },
               { s: '넷째 부채꼴', cast: '불꽃 급선회', by: RH, bm: { [RH]: { to: [-65, -65], leap: 1 }, [DB]: { to: C0, leap: 1 } }, form: { [RH]: '탐', [DB]: '탐' }, uface: { [RH]: 315, [DB]: 90 }, ...MK({ ...Object.fromEntries(Object.keys(A4.f).map(r => [r, RED])), ...Object.fromEntries(Object.keys(A4.w).map(r => [r, SKY])) }) },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: { to: [17, 0], leap: 1 }, [DB]: { to: [-17, 0], leap: 1 } }, uface: { [RH]: null, [DB]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: { to: [17, 0], leap: 1 }, [DB]: { to: [-17, 0], leap: 1 } }, uface: { [RH]: null, [DB]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['물 보드', ''], ['불 보드', ''], ['물 보드', '광역 치유'], ['불 보드', '광역 치유'], ['물 보드', ''], ['불 보드', ''], ['물 보드', ''], ['불 보드', '']],
             kp: ['불은 모서리로'] }
@@ -434,7 +459,7 @@
             kp: ['북 · 남 비우기'] },
 
           { h: '물결 뛰어돌기 + 증기 구슬 → 되돌기 → 뛰어돌기', en: 'Alley-oop Maelstrom → Cutback Blaze → Alley-oop Inferno', cast: '물결 뛰어돌기',
-            d: [...D0(UR(), UB([0, 84])), FC(C0, 270, 60, 0, 7), FC(C0, 90, 60, 0, 7), ...EIGHT(0, 30, 1), ...EIGHT(1, 15, 2), ...ORB([[-62, 0], [62, 0]], 2, 3), ...STEAM([[-62, 0], [62, 0]], 3), ...AIM(C0, { D4: [0, -46], H1: [0, 46] }, 60, 4, 'bad', 4), FC(C0, 0, 60, 5, 7), FC(C0, 180, 60, 5, 7), ...R8.map(r => ON(r, DG8[r], 25, 5, 'warn', 5, { ok: [r], c: ORA })), ...R8.map(r => ON(r, DG8[r], 25, 6, 'bad', 6, { ok: [r], c: ORA }))],
+            d: [...D0(UR(), UB([0, 84])), FC(C0, 270, 60, 0, 7), FC(C0, 90, 60, 0, 7), ...DL(EIGHT(0, 30, 1)), ...DL(EIGHT(1, 15, 2)), ...ORB([[-62, 0], [62, 0]], 2, 3), ...STEAM([[-62, 0], [62, 0]], 3), ...AIM(C0, { D4: [0, -46], H1: [0, 46] }, 60, 4, 'bad', 4, { dl: 0.5 }), FC(C0, 0, 60, 5, 7), FC(C0, 180, 60, 5, 7), ...R8.map(r => ON(r, DG8[r], 25, 5, 'warn', 5, { ok: [r], c: ORA })), ...R8.map(r => ON(r, DG8[r], 25, 6, 'bad', 6, { ok: [r], c: ORA }))],
             cap: '가운데의 딥 블루가 30도 여덟 → 15도 여덟 · 물결이 닿은 불바다에서 증기 구슬이 반지름 9m 폭발 → 불에서 먼 북 · 남에서 피함 · 다시 되돌기(예시 북 · 남) → 남은 네 대각선에 둘씩 산개 → 투지 · 뒤로는 공중회전 · 파도 · 보드 꺾기가 섞여 반복',
             start: 0,
             steps: [
@@ -447,18 +472,18 @@
               '[끓어오르는 투지] 전체 피해와 함께 불이 모두 꺼짐: 이 뒤로 같은 기술이 섞여 반복.'
             ],
             seq: [
-              { s: '첫 여덟', cast: '물결 뛰어돌기', by: DB, mv: ME1, bm: { [RH]: [0, 84], [DB]: { to: C0, leap: 1 } }, uface: { [DB]: 0, [RH]: 0 }, mk: [] },
+              { s: '첫 여덟', cast: '물결 뛰어돌기', by: DB, mv: ME1, bm: { [RH]: { to: [0, 84], leap: 1 }, [DB]: { to: C0, leap: 1 } }, uface: { [DB]: 0, [RH]: 0 }, mk: [] },
               { s: '둘째 여덟', cast: '물결 뛰어돌기', by: DB, mv: ME2, uface: { [DB]: 0, [RH]: 0 } },
               { s: '구슬 폭발', cast: '물불 폭발', by: ST, uface: { [DB]: 0, [RH]: 0 } },
               { s: '북 · 남', cast: '불꽃 되돌기', by: RH, mv: S(DG4, { D4: [0, -46], H1: [0, 46] }), bm: { [DB]: { to: [-86, 0], leap: 1 }, [RH]: { to: C0, leap: 1 } }, uface: { [DB]: 90, [RH]: 0 }, mk: ['D4', 'H1'], mkc: ORA },
               { s: '네 대각선', cast: '불꽃 뛰어돌기', by: RH, mv: DG8, uface: { [DB]: 90, [RH]: 0 }, mk: R8, mkc: ORA },
               { s: '폭발', cast: '불꽃 뛰어돌기', by: RH, uface: { [DB]: 90, [RH]: 0 }, hits: { n: 1, on: R8 }, mk: R8, mkc: ORA },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: [17, 0], [DB]: { to: [-17, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(HOME, { T1: [-20, -30], T2: [20, -30], D3: [-10, 50], D4: [10, 50] }), bm: { [RH]: [17, 0], [DB]: { to: [-17, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['북쪽 → 북서쪽', ''], ['북쪽 → 북동쪽', ''], ['남쪽 → 남서쪽', '광역 치유'], ['남쪽 → 남동쪽', '광역 치유'], ['북쪽 → 북서쪽', ''], ['남쪽 → 남동쪽', ''], ['남쪽 → 남서쪽', ''], ['북쪽 → 북동쪽', '']],
             kp: ['네 대각선에 둘씩'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['불바다', '언제 꺼져?', '레드 핫이나 두 보스의 끓어오르는 투지.'],
       ['끝내주는 파도', '어디서 밀려?', '물의 벽 바로 앞 · 보스가 올라탄 줄은 비움.'],
@@ -467,7 +492,7 @@
       ['증기 구슬', '왜 생겨?', '불바다에 물결이 닿으면 · 반지름 9m 폭발.']
     ],
     EV: [
-      ['ar10n0', 15, '핫 임팩트', 'tb', 'T1', 0, 2], ['ar10n0', 47, '끓어오르는 투지', 'aoe', null, 2, 4], ['ar10n0', 74, '끓어오르는 투지', 'aoe', null, 3, 5],
+      ['ar10n0', 15, '핫 임팩트', 'tb', 'T1', 0, 2], ['ar10n0', 47, '끓어오르는 투지', 'aoe', null, 2, 4], ['ar10n0', 74, '끓어오르는 투지', 'aoe', null, 3, 6],
       ['ar10n1', 105, '끝내주는 파도', 'aoe', null, 0, 3], ['ar10n1', 139, '딥 임팩트', 'tb', 'T1', 2, 2],
       ['ar10n2', 165, '익스트림 스펙터클 ×7', 'aoe', null, 0, 3], ['ar10n2', 200, '핫 임팩트', 'tb', 'T2', 2, 2], ['ar10n2', 207, '끝내주는 파도', 'aoe', null, 2, 3], ['ar10n2', 220, '불꽃 회전', 'stack', null, 3, 2], ['ar10n2', 238, '끓어오르는 투지', 'aoe', null, 3, 7],
       ['ar10n3', 256, '불꽃 선점 · 물결 선점', 'aoe', null, 0, 2], ['ar10n3', 300, '끓어오르는 투지', 'aoe', null, 2, 5],
@@ -496,7 +521,7 @@
   const G4 = GO(['T1', 'T2', 'H1', 'D1', 'D2', 'H2', 'D3', 'D4'], [[-89, 82], [-82, 89], [-95, 74], [-75, 95], [-91, 91], [-97, 83], [-84, 97], [-73, 85]]);
   // 딥 블루: 파도 앞 넷씩 / 구슬 여덟 산개(넉백 전 자리 = 끝 자리에서 북쪽으로 10m)
   const WS4 = { H1: [-66, -72], T1: [-54, -78], D1: [-54, -64], D3: [-78, -66], H2: [66, -72], T2: [54, -78], D2: [54, -64], D4: [78, -66] };
-  const WS8 = { T1: [-20, -94], T2: [52, -94], D1: [16, -76], D2: [88, -76], H1: [-20, -52], H2: [52, -52], D3: [18, -30], D4: [90, -30] };
+  const WS8 = { T1: [-24, -97], T2: [52, -97], D1: [14, -64], D2: [90, -64], H1: [-24, -31], H2: [52, -31], D3: [14, 2], D4: [90, 2] };
   const DIR8 = { T1: 0, D4: 45, H2: 90, D2: 135, T2: 180, D1: 225, H1: 270, D3: 315 }, RND = (off, d, c = C0) => MAP(DIR8, a => P(a + off, d, c));
   const DIMP = { T1: [0, -20], D1: [-14, -17], D2: [14, -17], H1: [-22, -8], H2: [22, -8], D3: [-9, -31], D4: [9, -31], T2: [0, 40] };
   const LEFT = { T1: [-46, -34], D1: [-52, -10], H1: [-30, -34], D3: [-46, 14] }, RIGHT = { T2: [46, -34], D2: [52, -10], H2: [30, -34], D4: [46, 14] };
@@ -541,7 +566,7 @@
       wipe: '물 감옥을 못 부숨 · 디버프를 못 지움 · 약 10분 격노',
       text: '한 변 40m 네모 무대 · 바깥 = 전투불능. 레드 핫 → 딥 블루 → 스펙터클 → 공중 기술 → 색 디버프(선점) → 물 감옥 → 반으로 갈린 무대 → 색을 바꿔 지우는 공중 기술 → 마지막 산개 → 격노. 홀수조 = T1 · H1 · D1 · D3 / 짝수조 = T2 · H2 · D2 · D4.',
       flow: [['불', '올라타기 · 되돌기', '북쪽에 불 몰기', RHC], ['물', '파도 · 뛰어돌기', '구슬 수 · 시전 이름', DBC], ['공중', '보드 네 번', '위 · 가운데 · 아래', ORA], ['선점', '불 넷 · 물 넷', '내 색만 처리', PUR], ['감옥', '익스트림 웨이브', '불만 감옥에', BUC], ['분단', '반쪽 무대', '연속 / 반전', STC], ['격노', '색 지우기 · 산개', '약 10분', TBC]] },
-    PH: LINK(FIX([
+    PH: WALK(LINK(FIX([
       { id: 'ar10s0', name: '레드 핫', color: RHC,
         wake: '레드 핫의 공격은 모두 불바다를 남김(밟으면 지속 피해) → 북쪽부터 채워 남서쪽을 비워 둠 · 불바다는 끓어오르는 투지에서 꺼짐.',
         cards: [
@@ -584,7 +609,7 @@
             kp: ['북쪽 벽에만 불'] },
 
           { h: '불꽃 뛰어돌기 = 불 아래쪽 산개', en: 'Alley-oop Inferno', cast: '불꽃 뛰어돌기',
-            d: [...D0(UR(STP(F3, F4))), ...[0, 1, 2, 3].map(i => FLOZ(i, 0)), ...R8.map(r => ON(r, SPS[r], 25, 1, 'warn', 1, { ok: [r], c: ORA })), ...R8.map(r => ON(r, SPS[r], 25, 2, 'bad', 2, { ok: [r], c: ORA })), ...FP(Object.values(SPS), 25, 3)],
+            d: [...D0(UR(STP(F3, F4), { md: '탐' })), ...[0, 1, 2, 3].map(i => FLOZ(i, 0)), ...R8.map(r => ON(r, SPS[r], 25, 1, 'warn', 1, { ok: [r], c: ORA })), ...R8.map(r => ON(r, SPS[r], 25, 2, 'bad', 2, { ok: [r], c: ORA })), ...FP(Object.values(SPS), 25, 3)],
             cap: '모두에게 반지름 5m → 북쪽 불바다 아래로 서쪽부터 D3 · H2 · H1 · T2 · D2, 동쪽에 D1 · T1, 서쪽 끝에 D4 → 불을 북쪽과 동쪽으로 몰아 남서쪽을 비워 둠',
             start: 0,
             steps: [
@@ -601,7 +626,7 @@
             kp: ['남서쪽 비우기'] },
 
           { h: '불꽃 되돌기 330도 → 화염 회전 ×3 → 투지', en: 'Cutback Blaze → Pyrotation ×3 → Divers\' Dare', cast: '불꽃 되돌기',
-            d: [...D0(UR()), ...[0, 1, 2, 3].map(i => FLOZ(i, 0, 6)), ...FP(Object.values(SPS), 25, 0, 6), CN(C0, 46, 330, 1, 'warn', 1, { c: ORA }), FC(C0, 46, 330, 2, 6), ...[[G1.H1, 3], [G2.H1, 4], [G3.H1, 5]].flatMap(([p, n]) => [ON('H1', p, 30, n, 'buf', n, { c: GRN }), ...(n < 5 ? FP([p], 30, n + 1, 6) : [])])],
+            d: [...D0(UR()), ...[0, 1, 2, 3].map(i => FLOZ(i, 0, 6)), ...FP(Object.values(SPS), 25, 0, 6), CN(C0, 46, 330, 1, 'warn', 1, { c: ORA }), FC(C0, 46, 330, 2, 6, { dl: 0.5 }), ...[[G1.H1, 3], [G2.H1, 4], [G3.H1, 5]].flatMap(([p, n]) => [ON('H1', p, 30, n, 'buf', n, { c: GRN }), ...(n < 5 ? FP([p], 30, n + 1, 6) : [])])],
             cap: '가장 먼 사람 쪽으로 330도 → 반대쪽 30도만 남음 · 모두 북동쪽 등 뒤에 모여 유도하고 남서쪽 틈으로 뜀 · 화염 회전 = 힐러에게 반지름 6m 나눠 맞기 세 번, 맞을 때마다 불이 남으니 틈을 따라 바깥으로 한 걸음씩',
             start: 0,
             steps: [
@@ -647,7 +672,7 @@
             kp: ['구슬 둘 = 넷씩'] },
 
           { h: '물 구슬 여덟 = 넉백 뒤 산개', en: 'Sickest Take-off → Awesome Splash', cast: '끝내주는 파도오름',
-            d: [...D0(UB([0, 84])), WV(0, 1, 4), LANE(-67, 1, 'warn'), LANE(-67, 2, 'bad'), ...R8.map(r => ON(r, WS8[r], 25, 3, 'bad', 3, { ok: [r], c: WAT }))],
+            d: [...D0(UB([0, 84], { md: '구슬2' })), WV(0, 0, 4), LANE(-67, 1, 'warn'), LANE(-67, 2, 'bad'), ...R8.map(r => ON(r, WS8[r], 25, 3, 'bad', 3, { ok: [r], c: WAT }))],
             cap: '물 구슬 여덟 = 저마다 반지름 5m → 돌진 줄이 서쪽(예시)이면 나머지 두 줄에 파도 쪽부터 탱커 · 근딜 · 힐러 · 원딜, 왼쪽은 홀수조 · 오른쪽은 짝수조 → 밀린 뒤에도 서로 겹치지 않게',
             start: 0,
             steps: [
@@ -664,7 +689,7 @@
             kp: ['구슬 여덟 = 산개'] },
 
           { h: '연속 / 반전 뛰어돌기 = 옆으로 / 그대로', en: 'Alley-oop Double-Dip · Reverse Alley-oop', cast: '연속 뛰어돌기',
-            d: [...D0(UB()), ...EIGHT(0, 30, 1, 'warn'), ...EIGHT(0, 30, 2, 'bad', 2).map((z, i) => S(z, { ok: [Object.entries(DIR8).find(([, a]) => a === 45 * i)[0]] })), ...EIGHT(0, 30, 3, 'bad', 3), ...EIGHT(1, 15, 4, 'bad', 4)],
+            d: [...D0(UB([-67, 84], { md: '구슬8' })), ...EIGHT(0, 30, 1, 'warn'), ...EIGHT(0, 30, 2, 'bad', 2).map((z, i) => S(z, { ok: [Object.entries(DIR8).find(([, a]) => a === 45 * i)[0]] })), ...DL(EIGHT(0, 30, 3, 'bad', 3)), ...DL(EIGHT(1, 15, 4, 'bad', 4))],
             cap: '모두에게 저마다 30도 부채꼴 → 보스 히트박스 선에서 여덟 방향으로 산개: T1 앞 · T2 뒤 · H1 왼쪽 · H2 오른쪽 · 원딜 앞 대각 · 근딜 뒤 대각 · 두 번째는 시전 이름으로: 연속 = 같은 곳에 또 → 사이로 이동 / 반전 = 사이에 → 그대로',
             start: 0,
             steps: [
@@ -683,7 +708,7 @@
             kp: ['연속 이동 · 반전 그대로'] },
 
           { h: '딥 임팩트 = 가장 먼 탱커 강공격 + 넉백 → 투지', en: 'Deep Impact → Divers\' Dare', cast: '딥 임팩트',
-            d: [...D0(UB()), TE('T2', DB, DIMP.T2, C0, 1, 2, TBC), ON('T2', DIMP.T2, 30, 1, 'warn', 1, { ok: ['T2'], c: TBC }), ON('T2', DIMP.T2, 30, 2, 'bad', 2, { ok: ['T2'], c: TBC })],
+            d: [...D0(UB(), UR([0, -84], { sq: 3 })), TE('T2', DB, DIMP.T2, C0, 1, 2, TBC), ON('T2', DIMP.T2, 30, 1, 'warn', 1, { ok: ['T2'], c: TBC }), ZC(DIMP.T2, 30, 2, 'bad', 2, { ok: ['T2'], c: TBC })],
             cap: '보스에서 가장 먼 사람에게 반지름 6m 강공격 + 넉백 10m → T2가 보스 뒤 멀리, 나머지 일곱은 보스 앞 히트박스 선 · 밀려도 무대 안에 남을 거리를 둠',
             start: 0,
             steps: [
@@ -694,7 +719,7 @@
             seq: [
               { s: '가장 멀리', cast: '딥 임팩트', by: DB, mv: DIMP, uface: { [DB]: null }, face: 'T1', mk: ['T2'], mkc: TBC },
               { s: '강공격 + 넉백', cast: '딥 임팩트', by: DB, face: 'T2', hits: { n: 1, on: ['T2'] }, kb: { from: C0, d: 50, who: ['T2'], arrow: true }, mk: ['T2'], mkc: TBC },
-              { s: '전체', cast: '끓어오르는 투지', by: DB, mv: S(LEFT, RIGHT), bm: { [DB]: [-27, 0] }, face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: DB, mv: S(LEFT, RIGHT), bm: { [DB]: [-27, 0], [RH]: { to: [27, 0], leap: 1 } }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['보스 앞', ''], ['보스 뒤 멀리', '생존기'], ['보스 앞', '광역 치유'], ['보스 앞', '광역 치유'], ['보스 앞', ''], ['보스 앞', ''], ['보스 앞', ''], ['보스 앞', '']],
             kp: ['가장 먼 탱커'] },
@@ -709,7 +734,7 @@
               '[익스트림 스펙터클] 전체 피해 여섯 번 뒤 마지막 한 번이 가장 큼: 경감과 광역 치유를 이어 씀.'
             ],
             seq: [
-              { s: '북쪽 끝으로', cast: '익스트림 스펙터클', by: RH, mv: LINE8, bm: { [RH]: [9, 0], [DB]: [-9, 0] }, face: 0, mk: [] },
+              { s: '북쪽 끝으로', cast: '익스트림 스펙터클', by: RH, mv: LINE8, bm: { [RH]: [13, 0], [DB]: [-13, 0] }, face: 0, mk: [] },
               { s: '가운데 선', cast: '익스트림 스펙터클', by: DB, face: 0, tint: FLASH },
               { s: '전체 ×7', cast: '익스트림 스펙터클', by: RH, mv: S(LEFT, RIGHT), bm: { [RH]: [27, 0], [DB]: [-27, 0] }, tint: FLASH }
             ],
@@ -769,7 +794,7 @@
             seq: [
               { s: '넷째 보드', cast: '광란의 공중 기술', by: DB, mv: S(FAN(B1[3], 90, ['D1', 'T1', 'H1', 'D3']), PACK(R1[3], 315, ['T2', 'D2', 'H2', 'D4'])), form: RIDE, uface: { [DB]: 270, [RH]: 0 }, mk: [] },
               { s: '폭발', cast: '물결 급선회', by: DB, bm: BMV(3), form: RIDE, uface: { [DB]: 90, [RH]: 315 }, hits: { n: 1, on: R8 } },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH }
             ],
             roles: [['동쪽으로 산개', ''], ['모서리에 모이기', ''], ['동쪽으로 산개', '광역 치유'], ['모서리에 모이기', '광역 치유'], ['동쪽으로 산개', ''], ['모서리에 모이기', ''], ['동쪽으로 산개', ''], ['모서리에 모이기', '']],
             kp: ['불 없는 쪽으로'] }
@@ -779,7 +804,7 @@
         wake: '불꽃 선점 = 레드 핫의 대상 · 물결 선점 = 딥 블루의 대상 → 내 색 보스의 기술만 처리(공격은 두 보스 모두 가능) · 그림 예시: 홀수조 = 물, 짝수조 = 불.',
         cards: [
           { h: '선점 + 불꽃 뛰어돌기 · 연속 / 반전 뛰어돌기', en: 'Firesnaking · Watersnaking → Alley-oop Inferno + Double-Dip / Reverse', cast: '불꽃 선점',
-            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EVE.map(r => TE(r, RH, RIGHT[r], [27, 0], 1, 2, RED)), ...ODD.map(r => TE(r, DB, LEFT[r], [-27, 0], 1, 2, SKY)), ...EVE.map(r => ON(r, FEA[r], 25, 2, 'warn', 2, { ok: [r], c: ORA })), ...AIM(BWW, WCN, 30, 2, 'warn', 2, { c: WAT }), ...EVE.map(r => ON(r, FEA[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...AIM(BWW, WCN, 30, 3, 'bad', 3, { c: WAT }), ...FP(FEP, 25, 4), ...Object.values(WCN).map(p => CN(BWW, ang(p, BWW), 30, 4, 'bad', 4, { c: WAT }))],
+            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EVE.map(r => TE(r, RH, RIGHT[r], [27, 0], 1, 2, RED)), ...ODD.map(r => TE(r, DB, LEFT[r], [-27, 0], 1, 2, SKY)), ...EVE.map(r => ON(r, FEA[r], 25, 2, 'warn', 2, { ok: [r], c: ORA })), ...AIM(BWW, WCN, 30, 2, 'warn', 2, { c: WAT }), ...EVE.map(r => ON(r, FEA[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...AIM(BWW, WCN, 30, 3, 'bad', 3, { c: WAT }), ...FP(FEP, 25, 4), ...Object.values(WCN).map(p => CN(BWW, ang(p, BWW), 30, 4, 'bad', 4, { c: WAT, dl: 0.5 }))],
             cap: '보스에게 가까운 네 명씩 같은 색 → 홀수조 서쪽 · 짝수조 동쪽(색은 무작위, 바뀌면 보스를 바꿔 맡음) · 불 넷 = 동쪽에 불바다 넷을 모아 놓기 · 물 넷 = 벽에 붙은 딥 블루에게서 30도 부채꼴, 좁은 쪽 탱커 · 근딜 / 넓은 쪽 힐러 · 원딜 → 첫 타 뒤 무대 안쪽으로 나오면 연속이든 반전이든 무사',
             start: 0,
             steps: [
@@ -813,13 +838,13 @@
               { s: '모서리로', cast: '물결 보드 꺾기', by: DB, mv: { H1: [54, -91], T1: [42, -92], D1: [66, -92], D3: [56, -79], T2: [-30, -92], D2: [-51, -92], H2: [-90, -92], D4: [-90, -68] }, form: { [DB]: '구슬1' }, uface: { [DB]: 0, [RH]: null }, ...MK(MKC(EVE, ODD)) },
               { s: '부채꼴', cast: '물결 보드 꺾기', by: DB, mv: FNW, bm: { [DB]: { to: [0, -106], leap: 1 } }, form: { [DB]: '탐1' }, uface: { [DB]: 180 }, ...MK(MKC(EVE, ODD)) },
               { s: '산개 · 쉐어', cast: '불꽃 뛰어돌기', by: RH, form: { [DB]: '탐1' }, uface: { [DB]: 180 }, hits: { n: 1, on: R8 }, ...MK(MKC(EVE, ODD)) },
-              { s: '증기 폭발', cast: '물불 폭발', by: ST, mv: { T2: [-25, -65], D2: [-50, -64], H2: [-70, -72], D4: [-62, -50] }, uface: { [DB]: 180 }, ...MK(MKC(EVE, ODD)) }
+              { s: '증기 폭발', cast: '물불 폭발', by: ST, mv: { T2: [-25, -65], D2: [-46, -62], H2: [-66, -70], D4: [-60, -48] }, uface: { [DB]: 180 }, ...MK(MKC(EVE, ODD)) }
             ],
             roles: [['물: 북동쪽', ''], ['불: 북서쪽', '무적기'], ['물: 북동쪽', '쉐어 대상(예시)'], ['불: 북서쪽', ''], ['물: 북동쪽', ''], ['불: 북서쪽', ''], ['물: 북동쪽', ''], ['불: 북서쪽', '']],
             kp: ['파도 반대쪽 벽'] },
 
           { h: '불꽃 공중회전 ×4 = 탱커 → 힐러 → 근딜 → 원딜', en: 'Hot Aerial ×4', cast: '불꽃 공중회전',
-            d: [...D0(UR([8, 0]), UB([0, -106])), ...FP(FEP, 25, 0), ...FP(FNP, 25, 0), WV(180, 1, 9, { md: '낮음' }), ...HAJ.flatMap(([r, p], i) => [ON(r, p, 30, i + 2, 'bad', i + 2, { ok: [r], c: ORA }), ...(i < 3 ? FP([p], 30, i + 3) : [])])],
+            d: [...D0(UR([8, 0]), UB([0, -106])), ...FP(FEP, 25, 0), ...FP(FNP, 25, 0), WV(180, 0, 9, { md: '낮음' }), ...HAJ.flatMap(([r, p], i) => [ON(r, p, 30, i + 2, 'bad', i + 2, { ok: [r], c: ORA }), ...(i < 3 ? FP([p], 30, i + 3) : [])])],
             cap: '레드 핫이 가장 먼 불 디버프에게 뛰어 반지름 6m(맞으면 불속성 저항 감소 → 두 번 맞지 않게) · 탱커 북서쪽 → 힐러 남동쪽 → 근딜 북서쪽 → 원딜 남동쪽: 양 끝을 오가며 한 명씩 가장 멀리 → 맞은 자리는 불바다 · 물 넷은 가운데에서 다음 파도를 준비',
             start: 0,
             steps: [
@@ -840,7 +865,7 @@
             kp: ['양 끝에서 한 명씩'] },
 
           { h: '넉백 버티기 → 되돌기 330도 → 딥 임팩트 → 투지', en: 'Sick Swell → Cutback Blaze → Deep Impact → Divers\' Dare', cast: '끝내주는 파도',
-            d: [...D0(UR([61, 84]), UB([0, 84])), ...FP(FEP, 25, 0, 6), ...FP(FNP, 25, 0, 6), ...FP(HAJ.map(q => q[1]), 30, 0, 6), WV(180, 1, 3, { md: '낮음' }), LANE(0, 1, 'warn'), LANE(0, 2), ON('H1', KW.H1, 30, 3, 'buf', 3, { c: GRN }), CN(C0, 46, 330, 3, 'warn', 3, { c: ORA }), FC(C0, 46, 330, 4, 6), ON('T1', KW2.T1, 30, 5, 'bad', 5, { ok: ['T1'], c: TBC })],
+            d: [...D0(UR([61, 84]), UB([0, 84])), ...FP(FEP, 25, 0, 6), ...FP(FNP, 25, 0, 6), ...FP(HAJ.map(q => q[1]), 30, 0, 6), WV(180, 0, 3, { md: '낮음' }), LANE(0, 1, 'warn'), LANE(0, 2), ON('H1', KW.H1, 30, 3, 'buf', 3, { c: GRN }), CN(C0, 46, 330, 3, 'warn', 3, { c: ORA }), FC(C0, 46, 330, 4, 6, { dl: 0.5 }), ON('T1', KW2.T1, 30, 5, 'bad', 5, { ok: ['T1'], c: TBC })],
             cap: '물 탱커를 뺀 일곱은 거리 유지 · 넉백 방지로 버팀(물 탱커는 아껴 딥 임팩트에 씀) · 돌진 뒤 물 넷은 구슬 하나면 모이고 넷이면 산개 · 불 넷은 가운데에서 북동쪽에 서서 330도를 유도 → 남서쪽 모서리가 남음 · 딥 임팩트 = 물 탱커가 무적기 + 거리 유지로 가장 멀리',
             start: 0,
             steps: [
@@ -857,7 +882,7 @@
               { s: '쉐어 + 유도', cast: '물결 뒤덮기', by: DB, mv: S(KW, KF), form: { [DB]: '구슬1' }, uface: { [DB]: 180, [RH]: 45 }, hits: { n: 1, on: ODD }, ...MK(MKC(EVE, ODD)) },
               { s: '남서쪽 틈', cast: '불꽃 되돌기', by: RH, mv: KW1, uface: { [DB]: 180, [RH]: 45 }, ...MK(MKC(EVE, ODD)) },
               { s: '딥 임팩트', cast: '딥 임팩트', by: DB, mv: KW2, uface: { [DB]: 'T1', [RH]: 45 }, hits: { n: 1, on: ['T1'] }, mk: ['T1'], mkc: TBC },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: [27, 0] }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: [27, 0] }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['물: 가장 멀리', '무적기 + 거리 유지'], ['불: 북동쪽 유도', ''], ['물: 서쪽', '광역 치유'], ['불: 북동쪽 유도', '광역 치유'], ['물: 서쪽', ''], ['불: 북동쪽 유도', ''], ['물: 서쪽', ''], ['불: 북동쪽 유도', '']],
             kp: ['남서쪽 모서리'] }
@@ -901,7 +926,7 @@
               { s: '둘째 돌진', cast: '물불 작렬', by: BU, bm: { [DB]: XB[2], [RH]: XR[2] }, form: RIDE, uface: { [DB]: 180, [RH]: 180 }, hits: { n: 1, on: ['T1', 'T2'] }, tint: FLASH, ...MK(MKC(['T2'], ['T1'])) },
               { s: '남쪽 끝으로', cast: '익스트림 웨이브', by: DB, mv: { D3: XS[0], D4: XS[1], T1: [62, 4], T2: [78, 10] }, form: RIDE, uface: { [DB]: 180, [RH]: 180 }, ...MK(MKC(['D4'], ['D3'])) },
               { s: '6번째까지', cast: '물불 작렬', by: BU, bm: { [DB]: XB[1], [RH]: XR[1] }, form: RIDE, uface: { [DB]: 0, [RH]: 0 }, hits: { n: 1, on: ['D3', 'D4'] }, tint: FLASH, ...MK(MKC(['D4'], ['D3'])) },
-              { s: '감옥 파괴', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
+              { s: '감옥 파괴', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['줄 유도 · 감옥 공격', '생존기'], ['줄 유도 · 감옥 공격', '생존기'], ['감옥 안', ''], ['감옥 안', ''], ['줄 유도 · 감옥 공격', ''], ['줄 유도 · 감옥 공격', ''], ['줄 유도 · 감옥 공격', ''], ['줄 유도 · 감옥 공격', '']],
             kp: ['같은 길로 여섯 번'] }
@@ -930,7 +955,7 @@
             kp: ['벽에만 불 놓기'] },
 
           { h: '반쪽 무대의 연속 / 반전 뛰어돌기 → 증기 폭발', en: 'Double-Dip · Reverse → Steam Burst', cast: '연속 뛰어돌기',
-            d: [...D0(UR([0, 104]), UB([-86, 0])), WV(270, 1, 9), FL([0, -114], [0, 110], 40, 0), ...FP(DVP, 25, 0), ...AIM(BDV, DVA, 30, 1, 'warn', 1, { c: WAT }), ...AIM(BDV, DVA, 30, 2, 'bad', 2, { c: WAT }), ...Object.values(DVA).map(p => CN(BDV, ang(p, BDV), 30, 3, 'bad', 3, { c: WAT })), ...Object.values(DVA).flatMap(p => [-22.5, 22.5].map(q => CN(BDV, ang(p, BDV) + q, 15, 4, 'bad', 4, { c: WAT }))), ...ORB([...DVP, [0, -75], [0, 0], [0, 75]], 5, 6), ...STEAM([...DVP, [0, -75], [0, 0], [0, 75]], 5)],
+            d: [...D0(UR([0, 104]), UB([-86, 0])), WV(270, 0, 9), FL([0, -114], [0, 110], 40, 0), ...FP(DVP, 25, 0), ...AIM(BDV, DVA, 30, 1, 'warn', 1, { c: WAT }), ...AIM(BDV, DVA, 30, 2, 'bad', 2, { c: WAT }), ...Object.values(DVA).map(p => CN(BDV, ang(p, BDV), 30, 3, 'bad', 3, { c: WAT, dl: 0.5 })), ...Object.values(DVA).flatMap(p => [-22.5, 22.5].map(q => CN(BDV, ang(p, BDV) + q, 15, 4, 'bad', 4, { c: WAT, dl: 0.5 }))), ...ORB([...DVP, [0, -75], [0, 0], [0, 75]], 5, 6), ...DL(STEAM([...DVP, [0, -75], [0, 0], [0, 75]], 5))],
             cap: '딥 블루가 서쪽(예시) 가운데 → 같은 쪽 넷은 보스 둘레, 건너편 넷은 가운데 불바다에 붙어 네 방향 · 연속 = 같은 쪽은 옆 사이로, 건너편은 탱커 · 원딜 / 근딜 · 힐러가 둘씩 만나는 사이로 · 반전 = 건너편 탱커 · 근딜만 가운데로, 나머지는 그대로 · 딥 블루 쪽 탱커는 자리를 잡자마자 탱커 3단 리미트 브레이크(추천)',
             start: 0,
             steps: [
@@ -951,7 +976,7 @@
             kp: ['시전 이름 확인'] },
 
           { h: '기묘한 화염 회전 → 넉백 + 돌진 → 넷씩 나눠 맞기', en: 'Freaky Pyrotation → Sickest Take-off → Awesome Slab', cast: '기묘한 화염 회전',
-            d: [...D0(UR([0, 104]), UB([-90, 0])), WV(270, 1, 4), FL([0, -114], [0, 110], 40, 0, 5), ...FP(DVP, 25, 0, 5), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, PR2[r], 30, 1, 'buf', 1, { c: ORA })), ...FP(PRP, 30, 2, 5), LANEH(0, 2, 'warn'), LANEH(0, 3), ...ORB([[0, -75], [0, 0], [0, 75]], 4, 4), ...STEAM([[0, -75], [0, 0], [0, 75]], 4), ON('H1', L4P.H1, 30, 4, 'buf', 4, { c: GRN }), ON('H2', L4P.H2, 30, 4, 'buf', 4, { c: GRN })],
+            d: [...D0(UR([0, 104]), UB([-90, 0])), WV(270, 0, 4), FL([0, -114], [0, 110], 40, 0, 5), ...FP(DVP, 25, 0, 5), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, PR2[r], 30, 1, 'buf', 1, { c: ORA })), ...FP(PRP, 30, 2, 5), LANEH(0, 2, 'warn'), LANEH(0, 3), ...ORB([[0, -75], [0, 0], [0, 75]], 4, 4), ...STEAM([[0, -75], [0, 0], [0, 75]], 4), ON('H1', L4P.H1, 30, 4, 'buf', 4, { c: GRN }), ON('H2', L4P.H2, 30, 4, 'buf', 4, { c: GRN })],
             cap: '탱커 · 힐러(또는 딜러 넷)에게 반지름 6m 둘씩 나눠 맞기: 북서 T1 · D3 / 북동 T2 · D4 / 남서 H1 · D1 / 남동 H2 · D2 → 그 자리도 불바다 · 이어서 물의 벽(예시 서쪽)에서 넉백 + 가운데 가로 돌진 → 버티되 T2는 마지막 강공격에 쓰려고 거리 유지를 아낌(추천) · 물 구슬은 늘 둘 = 넷씩',
             start: 0,
             steps: [
@@ -966,7 +991,7 @@
               { s: '가로 줄 비우기', cast: '끝내주는 파도오름', by: DB, mv: KBH, bm: { [DB]: { to: [-106, 0], leap: 1 } }, form: { [DB]: '탐2' }, uface: { [DB]: 90, [RH]: 0 }, mk: [] },
               { s: '버티기', cast: '끝내주는 파도', by: DB, bm: { [DB]: [[-40, 0], [90, 0]] }, form: { [DB]: '탐2' }, uface: { [DB]: 90, [RH]: 0 }, kb: { dir: 90, d: 50, arrow: true, resist: R8.filter(r => r !== 'T2') } },
               { s: '넷씩', cast: '물결 뒤덮기', by: DB, mv: L4P, form: { [DB]: '구슬2' }, uface: { [DB]: 270, [RH]: 0 }, hits: { n: 1, on: R8 }, mk: ['H1', 'H2'], mkc: GRN },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['북서쪽', ''], ['북동쪽', '밀려나기'], ['남서쪽', '서쪽 쉐어'], ['남동쪽', '동쪽 쉐어'], ['남서쪽', ''], ['남동쪽', ''], ['북서쪽', ''], ['북동쪽', '']],
             kp: ['둘씩 → 넷씩'] }
@@ -976,7 +1001,7 @@
         wake: '극한의 불꽃 선점 = 딥 블루에게 맞아야 지워짐 · 극한의 물결 선점 = 레드 핫에게 맞아야 지워짐 → 한 번에 한 명씩 보스를 바꿔 맡음 · 시간 안에 못 지우면 전멸.',
         cards: [
           { h: '극한의 선점 + 첫 보드 = 탱커끼리 바꾸기 → 자진 이탈', en: 'Xtreme Firesnaking · Watersnaking → Insane Air → Bailout', cast: '극한의 불꽃 선점',
-            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EVE.map(r => TE(r, RH, RIGHT[r], [27, 0], 1, 2, RED)), ...ODD.map(r => TE(r, DB, LEFT[r], [-27, 0], 1, 2, SKY)), BRD(WB, '위', B1[0], 2, 3), BRD(FB, '위', R1[0], 2, 3), ON('T2', TBN.T1, 30, 2, 'warn', 2, { ok: ['T2'], c: TBC }), ON('T1', TBS.T2, 30, 2, 'warn', 2, { ok: ['T1'], c: TBC }), ON('T2', TBN.T1, 30, 3, 'bad', 3, { ok: ['T2'], c: TBC }), ON('T1', TBS.T2, 30, 3, 'bad', 3, { ok: ['T1'], c: TBC }), ZC([0, -92], 75, 4, 'bad', 4, { on: 'T2', ok: ['T2', 'H1', 'D1', 'D3'], c: PUR, clip: 1 }), ZC([37, 92], 75, 4, 'bad', 4, { on: 'T1', ok: ['T1', 'H2', 'D2', 'D4'], c: PUR, clip: 1 }), ...FP([TBS.T2], 30, 4)],
+            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EVE.map(r => TE(r, RH, RIGHT[r], [27, 0], 1, 2, RED)), ...ODD.map(r => TE(r, DB, LEFT[r], [-27, 0], 1, 2, SKY)), BRD(WB, '위', B1[0], 2, 3), BRD(FB, '위', R1[0], 2, 3), ON('T2', TBN.T1, 30, 2, 'warn', 2, { ok: ['T2'], c: TBC }), ON('T1', TBS.T2, 30, 2, 'warn', 2, { ok: ['T1'], c: TBC }), ON('T2', TBN.T1, 30, 3, 'bad', 3, { ok: ['T2'], c: TBC }), ON('T1', TBS.T2, 30, 3, 'bad', 3, { ok: ['T1'], c: TBC }), ZC([0, -92], 75, 4, 'bad', 4, { on: 'T2', ok: ['T2', 'H1', 'D1', 'D3'], c: PUR, clip: 1, dl: 0.5 }), ZC([37, 92], 75, 4, 'bad', 4, { on: 'T1', ok: ['T1', 'H2', 'D2', 'D4'], c: PUR, clip: 1, dl: 0.5 }), ...FP([TBS.T2], 30, 4)],
             cap: '전체 피해 뒤 가까운 네 명씩 같은 색(그림 예시: 홀수조 물 · 짝수조 불) → 지우려면 반대 색 보스에게 맞기 · 첫 보드가 위쪽이면 탱커 둘이 서로 바꿈(아니면 힐러 둘이 먼저) · 맞은 사람은 약 1.5초 뒤 자진 이탈 = 반지름 15m 폭발 → 두 폭발이 겹치지 않게 서로 반대쪽 끝에서',
             start: 0,
             steps: [
@@ -995,7 +1020,7 @@
             kp: ['반대 색 보스에게 맞기'] },
 
           { h: '둘째 보드 = 힐러 바꾸기 (모이기 · 산개면 힐러 → 근딜 → 원딜)', en: 'Insane Air (2nd): Healers swap → Bailout', cast: '광란의 공중 기술',
-            d: [...D0(UR(R1[0], { md: '탐' }), UB(B1[0], { md: '탐' })), ...FP([TBS.T2], 30, 0), BRD(WB, '가운데', B1[1], 1, 2), BRD(FB, '가운데', R1[1], 1, 2), CN(B1[1], 45, 45, 1, 'buf', 1, { c: SKY }), CN(R1[1], 225, 45, 1, 'buf', 1, { c: ORA }), CN(B1[1], 45, 45, 2, 'buf', 2, { c: SKY }), CN(R1[1], 225, 45, 2, 'buf', 2, { c: ORA }), FC(R1[1], 225, 45, 3), ZC([93, -93], 75, 3, 'bad', 3, { on: 'H2', ok: ['H2', 'T2', 'D1', 'D3'], c: PUR, clip: 1 }), ZC([-93, 40], 75, 3, 'bad', 3, { on: 'H1', ok: ['H1', 'T1', 'D2', 'D4'], c: PUR, clip: 1 })],
+            d: [...D0(UR(R1[0], { md: '탐' }), UB(B1[0], { md: '탐' })), ...FP([TBS.T2], 30, 0), BRD(WB, '가운데', B1[1], 1, 2), BRD(FB, '가운데', R1[1], 1, 2), CN(B1[1], 45, 45, 1, 'buf', 1, { c: SKY }), CN(R1[1], 225, 45, 1, 'buf', 1, { c: ORA }), CN(B1[1], 45, 45, 2, 'buf', 2, { c: SKY }), CN(R1[1], 225, 45, 2, 'buf', 2, { c: ORA }), FC(R1[1], 225, 45, 3), ZC([93, -93], 75, 3, 'bad', 3, { on: 'H2', ok: ['H2', 'T2', 'D1', 'D3'], c: PUR, clip: 1, dl: 0.5 }), ZC([-93, 40], 75, 3, 'bad', 3, { on: 'H1', ok: ['H1', 'T1', 'D2', 'D4'], c: PUR, clip: 1, dl: 0.5 })],
             cap: '보드 넷 가운데 위쪽은 한 번, 모이기 · 산개는 세 번 → 세 번은 힐러 → 근딜 → 원딜 순서로 한 명씩 바꿈 · 바꾸지 않은 셋은 제자리 보스 · 불바다가 생기는 쪽은 맞자마자 옆으로 빠져나옴',
             start: 0,
             steps: [
@@ -1012,7 +1037,7 @@
             kp: ['힐러 → 근딜 → 원딜'] },
 
           { h: '셋째 · 넷째 보드 = 근딜 · 원딜 바꾸기 → 투지', en: 'Insane Air (3rd · 4th) → Divers\' Dare', cast: '광란의 공중 기술',
-            d: [...D0(UR(R1[1], { md: '탐' }), UB(B1[1], { md: '탐' })), ...FP([TBS.T2], 30, 0, 7), FC(R1[1], 225, 45, 0, 7), BRD(WB, '아래', B1[2], 1, 2), BRD(FB, '아래', R1[2], 1, 2), ...AIM(B1[2], FAN(B1[2], 90, ['D2', 'T2', 'H2', 'D3']), 45, 2, 'bad', 2, { c: WAT }), ...AIM(R1[2], FAN(R1[2], 270, ['D1', 'T1', 'H1', 'D4']), 45, 2, 'bad', 2, { c: RED }), ...[228, 256, 284, 312].map(a => FC(R1[2], a, 45, 3, 7)), ZC([-60, -92], 75, 3, 'bad', 3, { on: 'D1', ok: ['D1', 'T1', 'H1', 'D4'], c: PUR, clip: 1 }), ZC([93, 60], 75, 3, 'bad', 3, { on: 'D2', ok: ['D2', 'H2'], c: PUR, clip: 1 }), BRD(WB, '아래', B1[3], 4, 5, 1), BRD(FB, '가운데', R1[3], 4, 5, 1), CN(R1[3], 315, 45, 4, 'buf', 4, { c: ORA }), CN(R1[3], 315, 45, 5, 'buf', 5, { c: ORA }), ...AIM(B1[3], FAN(B1[3], 90, ['D2', 'T2', 'H2', 'D4']), 45, 5, 'bad', 5, { c: WAT }), FC(R1[3], 315, 45, 6, 7), ZC([-40, -92], 75, 6, 'bad', 6, { on: 'D3', ok: ['D3', 'T1', 'H1', 'D1'], c: PUR, clip: 1 }), ZC([93, 40], 75, 6, 'bad', 6, { on: 'D4', ok: ['D4', 'H2'], c: PUR, clip: 1 })],
+            d: [...D0(UR(R1[1], { md: '탐' }), UB(B1[1], { md: '탐' })), ...FP([TBS.T2], 30, 0, 7), FC(R1[1], 225, 45, 0, 7), BRD(WB, '아래', B1[2], 1, 2), BRD(FB, '아래', R1[2], 1, 2), ...AIM(B1[2], FAN(B1[2], 90, ['D2', 'T2', 'H2', 'D3']), 45, 2, 'bad', 2, { c: WAT }), ...AIM(R1[2], FAN(R1[2], 270, ['D1', 'T1', 'H1', 'D4']), 45, 2, 'bad', 2, { c: RED }), ...[228, 256, 284, 312].map(a => FC(R1[2], a, 45, 3, 7)), ZC([-60, -92], 75, 3, 'bad', 3, { on: 'D1', ok: ['D1', 'T1', 'H1', 'D4'], c: PUR, clip: 1, dl: 0.5 }), ZC([93, 60], 75, 3, 'bad', 3, { on: 'D2', ok: ['D2', 'H2'], c: PUR, clip: 1, dl: 0.5 }), BRD(WB, '아래', B1[3], 4, 5, 1), BRD(FB, '가운데', R1[3], 4, 5, 1), CN(R1[3], 315, 45, 4, 'buf', 4, { c: ORA }), CN(R1[3], 315, 45, 5, 'buf', 5, { c: ORA }), ...AIM(B1[3], FAN(B1[3], 90, ['D2', 'T2', 'H2', 'D4']), 45, 5, 'bad', 5, { c: WAT }), FC(R1[3], 315, 45, 6, 7), ZC([-40, -92], 75, 6, 'bad', 6, { on: 'D3', ok: ['D3', 'T1', 'H1', 'D1'], c: PUR, clip: 1, dl: 0.5 }), ZC([93, 40], 75, 6, 'bad', 6, { on: 'D4', ok: ['D4', 'H2'], c: PUR, clip: 1, dl: 0.5 })],
             cap: '셋째 = 근딜 둘이, 넷째 = 원딜 둘이 바꿈 → 저마다 맞은 뒤 자진 이탈이 이어짐 · 마지막은 한 보스가 가운데라 두 폭발이 가까움 → 원딜은 서로 반대쪽 벽 끝으로 · 지운 사람도 폭발이 끝날 때까지 두 폭발 사이에 서지 않음',
             start: 0,
             steps: [
@@ -1031,7 +1056,7 @@
               { s: '원딜 교대', cast: '광란의 공중 기술', by: DB, mv: S(FAN(B1[3], 90, ['D2', 'T2', 'H2', 'D4']), PACK(R1[3], 315, ['T1', 'D1', 'H1', 'D3'])), form: RIDE, uface: { [DB]: 270, [RH]: 0 }, ...MK(MKC(['D4'], ['D3'])) },
               { s: '마지막', cast: '물결 급선회', by: DB, bm: BMV(3), form: RIDE, uface: { [DB]: 90, [RH]: 315 }, hits: { n: 1, on: R8 }, ...MK(MKC(['D4'], ['D3'])) },
               { s: '원딜 폭발', cast: '자진 이탈', by: RH, mv: { D3: [-40, -92], T1: [-42, -42], H1: [-32, -28], D1: [-24, -46], D4: [93, 40] }, form: RIDE, uface: { [DB]: 90, [RH]: 90 }, mk: [] },
-              { s: '전체', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
+              { s: '전체', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: { to: [-27, 0], leap: 1 }, [RH]: { to: [27, 0], leap: 1 } }, uface: { [DB]: null, [RH]: null }, face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['불 쪽 유지', ''], ['물 쪽 유지', ''], ['불 쪽 유지', '광역 치유'], ['물 쪽 유지', '광역 치유'], ['셋째: 불 쪽', '지우기'], ['셋째: 물 쪽', '지우기'], ['넷째: 불 쪽', '지우기'], ['넷째: 물 쪽', '지우기']],
             kp: ['근딜 → 원딜'] }
@@ -1041,7 +1066,7 @@
         wake: '마지막으로 지금까지의 기술이 겹쳐 나온 뒤 약 10분에 격노 → 화력 기술과 물약을 여기에 맞춤.',
         cards: [
           { h: '연속 / 반전 뛰어돌기 + 불꽃 뛰어돌기 = 벽 끝 여덟 곳', en: 'Double-Dip · Reverse + Alley-oop Inferno', cast: '연속 뛰어돌기',
-            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EIGHT(0, 30, 1, 'warn'), ...EIGHT(0, 30, 2, 'bad', 2).map((z, i) => S(z, { ok: [ECW[i]] })), ...EIGHT(1, 15, 3, 'bad', 3), ...R8.map(r => ON(r, EDG[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...EIGHT(0, 30, 4, 'bad', 4), ...R8.map(r => ON(r, EDS[r], 25, 4, 'bad', 4, { ok: [r], c: ORA })), ...FP(Object.values(EDS), 25, 5), ...ORB(Object.values(EDS), 5, 6), ...STEAM(Object.values(EDS), 5)],
+            d: [...D0(UR([27, 0]), UB([-27, 0])), ...EIGHT(0, 30, 1, 'warn'), ...EIGHT(0, 30, 2, 'bad', 2).map((z, i) => S(z, { ok: [ECW[i]] })), ...EIGHT(1, 15, 3, 'bad', 3), ...R8.map(r => ON(r, EDG[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...DL(EIGHT(0, 30, 4, 'bad', 4)), ...R8.map(r => ON(r, EDS[r], 25, 4, 'bad', 4, { ok: [r], c: ORA, dl: 0.5 })), ...FP(Object.values(EDS), 25, 5), ...ORB(Object.values(EDS), 5, 6), ...DL(STEAM(Object.values(EDS), 5))],
             cap: '딥 블루가 가운데 → 여덟 방향으로 벽 끝까지 산개(T1 북 · H2 동 · T2 남 · H1 서 · 원딜 북쪽 모서리 · 근딜 남쪽 모서리) · 첫 부채꼴 뒤 두 번째와 함께 불꽃 원이 터짐 → 반전 = 그 자리 / 연속 = 시계 방향으로 한 칸 · 불바다에는 증기 구슬',
             start: 0,
             steps: [
@@ -1056,7 +1081,7 @@
               { s: '첫 번째', cast: '연속 뛰어돌기', by: DB, uface: { [DB]: 0, [RH]: 0 }, hits: { n: 1, on: R8 }, mk: R8, mkc: SKY },
               { s: '반전이면', cast: '반전 뛰어돌기', by: DB, uface: { [DB]: 0, [RH]: 0 }, mk: R8, mkc: ORA },
               { s: '연속이면', cast: '연속 뛰어돌기', by: DB, mv: EDS, uface: { [DB]: 0, [RH]: 0 }, mk: R8, mkc: ORA },
-              { s: '증기 폭발', cast: '물불 폭발', by: ST, mv: S(SEV([0, -26]), { T2: [-40, 16] }), bm: { [DB]: [30, 0] }, uface: { [DB]: 0, [RH]: 0 }, mk: [] }
+              { s: '증기 폭발', cast: '물불 폭발', by: ST, mv: S(SEV([0, -26]), { T2: [-42, 28] }), bm: { [DB]: [30, 0] }, uface: { [DB]: 0, [RH]: 0 }, mk: [] }
             ],
             roles: [['북', ''], ['남', '남서쪽으로'], ['서', ''], ['동', ''], ['남서쪽 모서리', ''], ['남동쪽 모서리', ''], ['북서쪽 모서리', ''], ['북동쪽 모서리', '']],
             kp: ['반전 그대로 · 연속 한 칸'] },
@@ -1075,7 +1100,7 @@
               { s: '첫 번째', cast: '화염 회전', by: RH, mv: S(SEV(SC[0]), { T2: [-58, 34] }), bm: { [DB]: [24, 2], [RH]: [0, 34] }, uface: { [DB]: null, [RH]: 0 }, hits: { n: 1, on: R8.filter(r => r !== 'T2') }, mk: ['H1'], mkc: GRN },
               { s: '강공격 + 두 번째', cast: '딥 임팩트', by: DB, mv: SC2, uface: { [DB]: 'T2', [RH]: 0 }, hits: { n: 1, on: ['T2'] }, ...MK({ H1: GRN, T2: TBC }) },
               { s: '세 번째', cast: '화염 회전', by: RH, mv: SC3, uface: { [DB]: null, [RH]: 0 }, hits: { n: 1, on: R8.filter(r => r !== 'T2') }, mk: ['H1'], mkc: GRN },
-              { s: '전체 ×2', cast: '끓어오르는 투지', by: RH, mv: S(LEFT, RIGHT), bm: { [DB]: [-27, 0], [RH]: [27, 0] }, uface: { [DB]: null, [RH]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
+              { s: '전체 ×2', cast: '끓어오르는 투지', by: RH, mvAfter: true, mv: S(LEFT, RIGHT), bm: { [DB]: [-27, 0], [RH]: [27, 0] }, uface: { [DB]: null, [RH]: null }, tg: TG2(EVE, ODD), face: 0, tint: FLASH, mk: [] }
             ],
             roles: [['가운데', ''], ['남서쪽 멀리', '생존기 + 거리 유지'], ['가운데', '쉐어 대상(예시)'], ['가운데', '광역 치유'], ['가운데', ''], ['가운데', ''], ['가운데', ''], ['가운데', '']],
             kp: ['북 → 동으로 한 걸음'] },
@@ -1095,7 +1120,7 @@
             roles: [['', '화력'], ['', '화력'], ['', '화력'], ['', '화력'], ['', '화력'], ['', '화력'], ['', '화력'], ['', '화력']],
             kp: ['시전 끝나기 전 처치'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['물 구슬', '개수가 뭐야?', '둘(하나) = 모여서 나눠 맞기 · 여덟(넷) = 산개.'],
       ['연속 / 반전', '어떻게 피해?', '연속 = 옆 사이로 이동 · 반전 = 그대로.'],
@@ -1110,7 +1135,7 @@
       ['ar10s3', 245, '불꽃 선점 · 물결 선점', 'aoe', null, 0, 1], ['ar10s3', 269, '핫 임팩트', 'tb', 'T2', 1, 1], ['ar10s3', 301, '끝내주는 파도', 'aoe', null, 3, 2], ['ar10s3', 314, '딥 임팩트', 'tb', 'T1', 3, 5], ['ar10s3', 321, '끓어오르는 투지', 'aoe', null, 3, 6],
       ['ar10s4', 348, '물불 작렬 1', 'aoe', null, 0, 4], ['ar10s4', 356, '물불 작렬 2', 'aoe', null, 1, 2], ['ar10s4', 365, '물불 작렬 3', 'aoe', null, 1, 4], ['ar10s4', 373, '물불 작렬 4', 'aoe', null, null, 0], ['ar10s4', 382, '물불 작렬 5', 'aoe', null, null, 0], ['ar10s4', 390, '물불 작렬 6', 'aoe', null, null, 0], ['ar10s4', 399, '끓어오르는 투지', 'aoe', null, 1, 5],
       ['ar10s5', 437, '기묘한 화염 회전', 'stack', null, 2, 1], ['ar10s5', 445, '끝내주는 파도', 'aoe', null, 2, 3], ['ar10s5', 447, '물결 뒤덮기', 'stack', null, 2, 4], ['ar10s5', 452, '끓어오르는 투지', 'aoe', null, 2, 5],
-      ['ar10s6', 467, '극한의 선점', 'aoe', null, 0, 1], ['ar10s6', 487, '자진 이탈', 'aoe', null, 0, 4], ['ar10s6', 526, '끓어오르는 투지', 'aoe', null, 2, 5],
+      ['ar10s6', 467, '극한의 선점', 'aoe', null, 0, 1], ['ar10s6', 487, '자진 이탈', 'aoe', null, 0, 4], ['ar10s6', 526, '끓어오르는 투지', 'aoe', null, 2, 7],
       ['ar10s7', 552, '화염 회전 ×3', 'stack', null, 1, 1], ['ar10s7', 553, '딥 임팩트', 'tb', 'T2', 1, 2], ['ar10s7', 567, '끓어오르는 투지', 'aoe', null, 1, 4], ['ar10s7', 576, '끓어오르는 투지', 'aoe', null, null, 0]
     ],
     SRC: SRCS(true),
