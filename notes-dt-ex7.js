@@ -22,14 +22,14 @@
   const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
   const TGT = (r, L = R8) => Object.fromEntries(L.map(x => [x, r]));
   const BOSS = (o = {}) => XB(BB, NP, BC, Object.assign({ r: 24 }, o));
-  const TWR = (xy, r, a, b) => [...(b > a ? [ZC(xy, r, a, 'safe', b - 1)] : []), ZC(xy, r, b, 'safe', b)]; // 탑: 서 있는 구간 + 밟는 장면
+  const TWR = (xy, r, a, b) => [ZC(xy, r, a, 'safe', b > a ? b + 1 : b)]; // 탑: 나타나서 마지막 한 대까지 이어서 보임
   const rl = S => S.map(x => Array.isArray(x) ? x : [x, '']), SAME = t => rl(R8.map(() => t));
   const ST = (p, L, s) => stack(M(p[0], p[1]), L, s), MM = o => Object.fromEntries(Object.entries(o).map(([r, p]) => [r, M(p[0], p[1])]));
   const F = f => ({ [BB]: f }), MC = (L, c) => Object.fromEntries(L.map(r => [r, c]));
   const AR = (x, z0, z1, sq) => ({ z: 'arrow', a: M(x, z0), b: M(x, z1), w: 8, sq, gq: sq });
 
   /* ── 칸 위 물건 ── */
-  const BX = (n, L, i0 = 0, o = {}) => L.map(([x, z, hx = n === FN ? 2 : 2.5], i) => XB(n + (i + i0 ? '#' + (i + i0 + 1) : ''), M(x, z), n === FN ? '#7a6a8a' : '#5a5470', Object.assign({ r: r1(U * hx) }, i + i0 ? { nl: 1 } : {}, o)));
+  const BX = (n, L, i0 = 0, o = {}) => L.map(([x, z, hx = n === FN ? 2 : 2.5], i) => XB(n + (i + i0 ? '#' + (i + i0 + 1) : ''), M(x, z), n === FN ? '#7a6a8a' : '#5a5470', Object.assign({ r: n === CR ? 14.6 : r1(U * hx) }, i + i0 ? { nl: 1 } : {}, o)));
   const PAD = (L, o = {}) => L.map(([x, z], i) => XB(TP + (i ? '#' + (i + 1) : ''), M(x, z), CY, Object.assign({ r: 7 }, i ? { nl: 1 } : {}, o)));
   const EXIT = (sq, gq) => [XB(TP, M(0, 12.5), CY, { r: 11, sq, gq })];
   const RINGS = (hi, sq, gq, i0 = 0) => [-7.5, -2.5, 2.5, 7.5].map((x, i) => XB(RG + (i + i0 ? '#' + (i + i0 + 1) : ''), M(x, -14.4), PUR, Object.assign({ r: 9, md: hi.includes(x) ? '높음' : '낮음', sq, gq, out: 'fade' }, i ? { nl: 1 } : {})));
@@ -38,7 +38,7 @@
   const TURS = (on, n = 1) => [1, -1].flatMap((s, j) => ROW.map((z, i) => XB(TU + (i + j * 6 ? '#' + (i + j * 6 + 1) : ''), M(s * 14.2, z), RED, Object.assign({ r: 8, md: '' }, i + j * 6 ? { nl: 1 } : {}))));
   const TON = s => Object.fromEntries(ROW.map((z, i) => { const k = i + (s > 0 ? 0 : 6); return [TU + (k ? '#' + (k + 1) : ''), '켜짐']; })), TOFF = s => Object.fromEntries(Object.keys(TON(s)).map(k => [k, '']));
   const TFACE = Object.fromEntries(ROW.flatMap((z, i) => [[TU + (i ? '#' + (i + 1) : ''), 270], [TU + '#' + (i + 7), 90]]));
-  const RAY = (z, x0, x1, sq, k = 'bad', gq = sq) => BQ(M(x0, z), M(x1, z), 5 * U, sq, k, gq);
+  const RAY = (z, x0, x1, sq, k = 'bad', gq = sq, o = {}) => BQ(M(x0, z), M(x1, z), 5 * U, sq, k, gq, o);
 
   /* ── 자리 ── */
   const HOME = MM({ T1: [-5.6, -11.6], T2: [5.6, -11.6], D1: [-2.6, -9.6], D2: [2.6, -9.6], H1: [-5.6, -1], H2: [6.4, 1.4], D3: [-5.6, 3.6], D4: [2.8, 3.6] });
@@ -63,19 +63,23 @@
   /* ── 4번 칸: 위층 둘 · 긴 울타리 · 전송장치 두 쌍 ── */
   const UP4 = [{ plat: 'box', xy: M(7.5, 0), w: 27.5, d: 55, h: 12 }, { plat: 'box', xy: M(-7.5, 7.5), w: 27.5, d: 82.5, h: 12 }];
   const CAR4 = [SQ, ...UP4, BOSS({ md: '팔' }), ...BX(FN, [[0, 2.5, 5]], 0, { md: '긴' }), ...PAD([[3.5, -2.5], [7.5, -2.5], [-3.5, 10], [-7.5, 10]])];
-  const LOW4 = (sq, k = 'bad') => [BQ(M(0, -15), M(0, 15), 10 * U, sq, k, sq), BQ(M(7.5, -15), M(7.5, -5), 5 * U, sq, k, sq), BQ(M(7.5, 5), M(7.5, 15), 5 * U, sq, k, sq), BQ(M(-7.5, -15), M(-7.5, 0), 5 * U, sq, k, sq)];
-  const HIGH4 = (sq, k = 'bad') => [BQ(M(7.5, -5), M(7.5, 5), 5 * U, sq, k, sq), BQ(M(-7.5, 0), M(-7.5, 15), 5 * U, sq, k, sq)];
+  const LOW4 = (sq, k = 'bad', o = {}) => [BQ(M(0, -15), M(0, 15), 10 * U, sq, k, sq, o), BQ(M(7.5, -15), M(7.5, -5), 5 * U, sq, k, sq, o), BQ(M(7.5, 5), M(7.5, 15), 5 * U, sq, k, sq, o), BQ(M(-7.5, -15), M(-7.5, 0), 5 * U, sq, k, sq, o)];
+  const HIGH4 = (sq, k = 'bad', o = {}) => [BQ(M(7.5, -5), M(7.5, 5), 5 * U, sq, k, sq, o), BQ(M(-7.5, 0), M(-7.5, 15), 5 * U, sq, k, sq, o)];
   const UPP = MM({ T1: [6.3, -3.7], T2: [8.7, -3.7], D1: [6.3, -1.2], D2: [8.7, -1.2], H1: [6.3, 1.2], H2: [8.7, 1.2], D3: [6.3, 3.7], D4: [8.7, 3.7] });
   const LOP = MM({ T1: [0.9, -9.6], T2: [3.3, -9.6], D1: [0.9, -7.2], D2: [3.3, -7.2], H1: [0.9, -4.8], H2: [3.3, -4.8], D3: [-1.5, -4.8], D4: [-1.5, -7.2] });
   const via = (o, p) => Object.fromEntries(Object.entries(o).map(([r, v]) => [r, [M(...p), v]]));
   /* 번개 비(16m)는 경감으로 버티는 방법이라 빨강 대신 주황으로 그림 */
-  const RAIN = (x, z, sq, gq = sq) => ZC(M(x, z), 16 * U, sq, 'shade', gq, { c: '#e07820' }), HAND = (x, z, sq, gq = sq) => ZC(M(x, z), 13 * U, sq, 'safe', gq);
+  const RAIN = (x, z, sq, gq = sq) => ZC(M(x, z), 16 * U, sq, 'shade', gq, { c: '#e07820', clip: 'plat' }), HAND = (x, z, sq, gq = sq) => ZC(M(x, z), 13 * U, sq, 'safe', gq, { clip: 'plat' });
   const CHZ = Object.assign(MM({ T1: [-8.6, -12.2], T2: [-6.2, -12.2] }), MM({ H1: [4.6, -13], H2: [6.9, -13], D1: [9.2, -13], D2: [4.6, -10.6], D3: [6.9, -10.6], D4: [9.2, -10.6] }));
   const G4 = (a, b) => Object.assign(ST(a, GW, 0.6), ST(b, GE, 0.6));
 
   /* ── 5번 칸: 상자 열여섯(네 칸 × 네 줄) ── */
   const CX = [-7.5, -2.5, 2.5, 7.5], GONE = { '3,1': 1, '4,2': 1, '1,2': 2, '3,2': 2, '2,3': 2, '1,1': 3, '2,1': 3, '1,3': 3, '4,3': 3, '2,4': 3 };
-  const CRTS = (stage, map) => { let n = 0; return [1, 2, 3, 4].flatMap(r => [1, 2, 3, 4].flatMap(c => { const g = GONE[c + ',' + r]; if (g && g < stage) return []; n++; return [XB(CR + (n > 1 ? '#' + n : ''), M(CX[c - 1], CX[r - 1]), '#5a5470', Object.assign({ r: 13.75 }, n > 1 ? { nl: 1 } : {}, g && map[g] ? { gq: map[g], out: 'fade' } : {}))]; })); };
+  const CRTS = stage => [1, 2, 3, 4].flatMap(r => [1, 2, 3, 4].flatMap(c => { const g = GONE[c + ',' + r], n = (r - 1) * 4 + c; if (g && g < stage) return []; return [XB(CR + (n > 1 ? '#' + n : ''), M(CX[c - 1], CX[r - 1]), '#5a5470', Object.assign({ r: 14.6 }, n > 1 ? { nl: 1 } : {}, g === stage ? { gq: 3, up: 1, out: 'fade' } : {}))]; }));
+  // 염동: 이번에 뽑히는 상자가 떠올랐다가(1) 표적 자리로 떨어짐(2)
+  const LIFT = stage => Object.keys(GONE).filter(k => GONE[k] === stage).map(k => { const [c, r] = k.split(',').map(Number), n = (r - 1) * 4 + c; return CR + (n > 1 ? '#' + n : ''); });
+  const UPS = stage => Object.fromEntries(LIFT(stage).map(b => [b, 'hover'])), DOWNS = (stage, L) => Object.fromEntries(LIFT(stage).map((b, i) => [b, { m: 'jump', to: L[i], gap: 0, h: 60 }]));
+  const LAND = ST([0, -12.6], R8, 0.7); // 전송장치로 넘어오면 새 칸의 앞쪽에 내림
   const ZAP = (L, sq, k = 'bad', gq = sq) => L.map(p => ZC(M(...p), 4 * U, sq, k, gq)), DROP = (o, L, sq) => L.map(r => ON(r, o[r], 8 * U, sq));
   const C51 = MM({ D3: [-9.4, -13.8], D4: [9.4, -13.8], T1: [-0.3, -14], T2: [0.2, -11.4], D1: [0.9, -9], D2: [0.9, -6.4], H1: [3, -5.9], H2: [2.9, -8.1] });
   const C5S = Object.assign(ST([-6.6, -12.6], GW, 0.55), ST([6.6, -12.6], GE, 0.55)), C5M = MM({ T1: [-1.1, -13.9], T2: [1.1, -13.9], D1: [-1.1, -11.6], D2: [1.1, -11.6], D3: [0.9, -9.3], D4: [3.1, -8.4], H1: [0.9, -7], H2: [3.1, -6.1] });
@@ -85,11 +89,26 @@
   /* ── 6번 칸 ── */
   const UP6 = [{ plat: 'box', xy: M(-7.5, 5), w: 27.5, d: 110, h: 12 }], CAR6 = (tur = 0) => [SQ, ...UP6, BOSS({ md: '팔' }), ...BX(FN, [[2.5, 2.5]]), ...PAD([[-3.5, 0], [-7.5, 0]]), ...(tur ? TURS() : [])];
   const BX6 = gq => BX(CR, [[7.5, -12.5], [7.5, -7.5], [2.5, 12.5], [7.5, 12.5]], 0, { gq, out: 'fade' });
-  const LOW6 = (sq, k = 'bad') => [BQ(M(2.5, -15), M(2.5, 15), 15 * U, sq, k, sq), BQ(M(-7.5, -15), M(-7.5, -5), 5 * U, sq, k, sq)], HIGH6 = (sq, k = 'bad') => [BQ(M(-7.5, -5), M(-7.5, 15), 5 * U, sq, k, sq)];
+  const LOW6 = (sq, k = 'bad', o = {}) => [BQ(M(2.5, -15), M(2.5, 15), 15 * U, sq, k, sq, o), BQ(M(-7.5, -15), M(-7.5, -5), 5 * U, sq, k, sq, o)], HIGH6 = (sq, k = 'bad', o = {}) => [BQ(M(-7.5, -5), M(-7.5, 15), 5 * U, sq, k, sq, o)];
   const U6 = MM({ T1: [-8.7, -3.4], T2: [-6.3, -3.4], D1: [-8.7, -1], D2: [-6.3, -1], H1: [-8.7, 1.4], H2: [-6.3, 1.4], D3: [-8.7, 3.8], D4: [-6.3, 3.8] });
   const L6 = MM({ T1: [-3.4, -9.6], T2: [-1, -9.6], D1: [-3.4, -7.2], D2: [-1, -7.2], H1: [-3.4, -4.8], H2: [-1, -4.8], D3: [1.4, -4.8], D4: [1.4, -7.2] });
-  const SPR6 = MM({ T1: [-8.4, -12.8], T2: [8.4, -12.6], D1: [-3, -7.6], D2: [5.2, -6.8], H1: [-2.6, 0.6], H2: [8, 1.4], D3: [-2.4, 11], D4: [7, 10.6] });
+  const SPR6 = MM({ T1: [-8.4, -12.8], T2: [8.4, -12.6], D1: [-3, -7.6], D2: [5.2, -6.8], H1: [-1.4, 1.8], H2: [8, 1.4], D3: [-2.4, 11], D4: [7, 10.6] });
   const PA6 = { 'D1 T1': [-2.4, -7], 'T2 D2': [5.6, -7], 'H1 D3': [-2.4, 8.4], 'D4 H2': [5.4, 8.8] };
+
+  // 칸(가로 20m × 세로 30m · 구체 구간은 원) 밖으로 나가는 장판은 바닥 모양대로 자름(사람을 따라가는 원은 도착 자리에서)
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const rect = (c.d || []).some(o => o && o.arena), OUT = (p, r) => rect ? Math.abs(p[0]) + r > 55 || Math.abs(p[1]) + r > 82.5 : Math.hypot(p[0], p[1]) + r > 100; (c.d || []).forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.z === 'arrow') return;
+    if (!o.on) { o.clip = 1; return; }
+    if (!o.xy || !OUT(o.xy, o.r)) return; o.clip = 1; const f = (c.seq || [])[(o.sq || 1) - 1]; if (f && f.mv && f.mv[o.on] && o.dl == null) o.dl = 0.55; }); })); return PH; };
+  // 상자 · 울타리는 뚫고 지나갈 수 없음 → 네모 모서리를 돌아가는 가장 짧은 길
+  const BYBOX = PH => { PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !(c.d || []).some(o => o && o.arena)) return; const pos = Object.assign({}, c.start);
+    const BS = (c.d || []).filter(o => o && typeof o.b === 'string' && (o.b.startsWith(CR) || o.b.startsWith(FN))).map(o => { const w = o.b.startsWith(CR) ? 13.75 : o.md ? 27.5 : 11, h = o.b.startsWith(CR) ? 13.75 : 11; return { o, x: o.xy[0], y: o.xy[1], w, h }; });
+    const cross = (a, b, B, m) => { let t0 = 0, t1 = 1; for (const [p, d, lo, hi] of [[a[0], b[0] - a[0], B.x - B.w - m, B.x + B.w + m], [a[1], b[1] - a[1], B.y - B.h - m, B.y + B.h + m]]) { if (Math.abs(d) < 1e-6) { if (p <= lo || p >= hi) return false; continue; } let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 >= t1 - 1e-6) return false; } return true; };
+    c.seq.forEach((f, i) => { const n = i + 1, L = BS.filter(B => !(B.o.gq && (B.o.gq <= n || B.o.up === n))), free = (a, b) => !L.some(B => cross(a, b, B, 1.5)); if (!f.mv) return; const mv = f.mv = Object.assign({}, f.mv);
+      const route = (a, b) => { if (free(a, b)) return [b]; const N = [a, b]; L.forEach(B => [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([s, t]) => { const p = [r1(B.x + s * (B.w + 3)), r1(B.y + t * (B.h + 3))]; if (Math.abs(p[0]) < 54 && Math.abs(p[1]) < 81 && !L.some(Q => Math.abs(p[0] - Q.x) < Q.w + 1.5 && Math.abs(p[1] - Q.y) < Q.h + 1.5)) N.push(p); }));
+        const D = N.map(() => Infinity), P0 = [], done = []; D[0] = 0; for (;;) { let k = -1; N.forEach((_, j) => { if (!done[j] && D[j] < Infinity && (k < 0 || D[j] < D[k])) k = j; }); if (k < 0 || k === 1) break; done[k] = 1; N.forEach((q, j) => { if (done[j]) return; const d = D[k] + Math.hypot(q[0] - N[k][0], q[1] - N[k][1]); if (d < D[j] && free(N[k], q)) { D[j] = d; P0[j] = k; } }); }
+        if (D[1] === Infinity) return [b]; const W = []; for (let j = 1; j; j = P0[j]) W.unshift(N[j]); return W; };
+      Object.keys(mv).forEach(k => { const v = mv[k], a = pos[k]; if (!Array.isArray(v)) return; const L2 = Array.isArray(v[0]) ? v : [v]; pos[k] = L2[L2.length - 1]; if (!a) return; let q = a; const W = []; L2.forEach(p => { W.push(...route(q, p)); q = p; }); if (W.length > 1) mv[k] = W; });
+      [].concat(f.kb || []).forEach(K => { if (K.dir == null) return; (K.who || R8).forEach(k => { if (pos[k]) pos[k] = [pos[k][0], pos[k][1] + (K.dir === 180 ? 1 : -1) * K.d]; }); }); }); })); return PH; };
 
   H.add({
     key: 'dtex7', raid: BB, en: ['hell on rails (extreme)'], names: ['극 글라시아 라볼라스', '극 글라시아 라볼라스 토벌전'], lv: 100,
@@ -98,7 +117,7 @@
       lines: ['**성능 강화** = 구슬 8개는 산개, 4개는 2인 쉐어 — 한참 뒤에 터지니 외워 두기', '**강화 폭주열차** = 높이 뜬 고리 줄에서 밀려남', '**강화 안개 흡입** = 장애물 뒤에서 끌림을 막고 앞 10m 비우기', '**번개 숨결 · 전조등** = 파란 입은 위층, 주황 전조등은 아래층', '**탈선** = 연속 탑을 버틴 뒤 뒤쪽 전송장치로 다음 칸'],
       wipe: '구체 마력 100 · 마지막 탈선', text: '1번 칸 성능 강화 · 폭주열차 · 안개 흡입 → 2번 칸 경호 포탑 → 3번 칸 끝없는 폭주(구체) → 탈선 난동 → 4번 칸 위아래 · 마법진 전개 → 5번 칸 염동과 상자 → 6번 칸 전부 섞임 → 전멸 탈선.',
       flow: [['1번 칸', '폭주열차 · 흡입', '산개 · 2인', '#8a5a3a'], ['2번 칸', '경호 포탑', '상자 뒤', '#a04a4a'], ['구체', '분신 두 대', '3:3 · 산개', '#7a5ab0'], ['4번 칸', '위층 · 아래층', '마법진 전개', '#3a8ac8'], ['5번 칸', '염동 2 · 3 · 5', '상자 구멍', '#5a5a8a'], ['6번 칸', '앞 기믹 모음', '전멸 탈선', '#6a3a3a']] },
-    PH: chain([
+    PH: BYBOX(CUT(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'gla0', name: '준비 · 자리', color: '#b8a070',
         wake: '들어가기 전에: 산개 · 2인 · 구체 구간 자리와 마법진 전개를 어떻게 넘길지 정함.',
@@ -124,7 +143,7 @@
         wake: '보스 둘레의 구슬 수를 먼저 외움. 산개와 2인은 폭주열차나 안개 흡입이 끝난 뒤에야 터짐.',
         cards: [
           { h: '성능 강화(구슬 8 = 산개) → 강화 폭주열차(30m 넉백) → 플라스마 광선 → 폭뢰', en: 'Dead Man\'s Overdraught → Dead Man\'s Express → Plasma Beam', cast: '강화 폭주열차',
-            d: [SQ, BOSS(), ...BX(FN, [[2.5, -2.5], [-2.5, 7.5]]), ...RINGS([-7.5, 2.5], 2, 4), ...[-7.5, 2.5, 7.5].map(x => AR(x, -6, 4, 3)), LANE(-2.5, 3, 15, 'warn'), LANE(7.5, 3, 15, 'warn'), LANE(-2.5, 4), LANE(7.5, 4), ...SPZ(SPR1, 5)],
+            d: [SQ, BOSS(), ...BX(FN, [[2.5, -2.5], [-2.5, 7.5]]), ...RINGS([-7.5, 2.5], 2, 5), ...[-7.5, 2.5, 7.5].map(x => AR(x, -6, 4, 3)), LANE(-2.5, 3, 15, 'warn'), LANE(7.5, 3, 15, 'warn'), LANE(-2.5, 4), LANE(7.5, 4), ...SPZ(SPR1, 5)],
             cap: '뇌광륜 넷이 네 줄(폭 5m)을 하나씩 맡음 · 높이 뜬 고리의 광선은 머리 위로 지나가고 낮은 고리의 광선만 맞음 · 넉백은 30m지만 칸 뒤쪽 벽과 낮은 울타리에 걸려 멈춤 · 그림: 첫째 · 셋째 줄이 높은 예시',
             start: G4([-7, 0], [7, 0]),
             steps: [
@@ -136,8 +155,8 @@
             ],
             seq: [
               { s: '구슬 8개', cast: '성능 강화', by: BB, form: F('구슬8') },
-              { s: '높은 줄로', cast: '강화 폭주열차', by: BB, form: F(''), mv: MM({ T1: [-8.6, -9], D1: [-6.3, -9], H1: [-8.6, -2], D3: [-6.3, -2], T2: [1.4, -9], D2: [3.7, -9], H2: [1.4, 2.4], D4: [3.7, 2.4] }) },
-              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: F('돌진'), kb: [{ dir: 180, d: 11.6 * U, who: ['T1', 'D1'], arrow: true, wall: false }, { dir: 180, d: 15.4 * U, who: ['H1', 'D3'], arrow: true, wall: false }, { dir: 180, d: 3 * U, who: ['T2', 'D2'], arrow: true, wall: false }, { dir: 180, d: 11 * U, who: ['H2', 'D4'], arrow: true, wall: false }] },
+              { s: '높은 줄로', cast: '강화 폭주열차', by: BB, form: F(''), mv: MM({ T1: [-9.2, -9], D1: [-6.9, -9], H1: [-8, -3], D3: [-5.7, -3], T2: [1.4, -9], D2: [3.7, -9], H2: [1.4, 2.4], D4: [3.7, 2.4] }) },
+              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: F('돌진'), kb: [{ dir: 180, d: 22 * U, who: ['T1', 'D1'], arrow: true, wall: false }, { dir: 180, d: 17 * U, who: ['H1', 'D3'], arrow: true, wall: false }, { dir: 180, d: 3.6 * U, who: ['T2', 'D2'], arrow: true, wall: false }, { dir: 180, d: 11.6 * U, who: ['H2', 'D4'], arrow: true, wall: false }] },
               { s: '낮은 줄 광선', cast: '플라스마 광선', by: RG, form: F('') },
               { s: '산개', cast: '폭뢰', by: BB, mv: SPR1, mk: R8, mkc: ORA }
             ],
@@ -171,7 +190,7 @@
             kp: ['울타리 뒷면', '끌림이 끝나도 앞 10m 금지'] },
 
           { h: '2번 칸: 추종기 출격 → 일렉트로레이(동쪽) → 강화 폭주열차 → 플라스마 광선 → 산개', en: 'Turret Crossing → Electray → Dead Man\'s Express', cast: '추종기 출격',
-            d: [SQ, BOSS(), ...BX(FN, [[-2.5, -2.5], [2.5, 7.5]]), ...BX(CR, [[7.5, -2.5], [-7.5, 7.5]]), ...TURS(), ...[-12.5, -7.5, 2.5, 12.5].flatMap(z => [RAY(z, 10, -10, 2, 'warn'), RAY(z, 10, -10, 3)]), RAY(7.5, 10, -5, 2, 'warn'), RAY(7.5, 10, -5, 3), ...RINGS([-7.5, -2.5], 4, 5), ...[-7.5, 2.5].map(x => AR(x, -6, 0, 4)), LANE(2.5, 4, 15, 'warn'), LANE(7.5, 4, -5, 'warn'), LANE(2.5, 5), LANE(7.5, 5, -5), ...SPZ(SPR2, 6)],
+            d: [SQ, BOSS(), ...BX(FN, [[-2.5, -2.5], [2.5, 7.5]]), ...BX(CR, [[7.5, -2.5], [-7.5, 7.5]]), ...TURS(), ...[-12.5, -7.5, 2.5, 12.5].flatMap(z => [RAY(z, 10, -10, 2, 'warn'), RAY(z, 10, -10, 3)]), RAY(7.5, 10, -5, 2, 'warn'), RAY(7.5, 10, -5, 3), ...RINGS([-7.5, -2.5], 4, 6), ...[-7.5, 2.5].map(x => AR(x, -6, 0, 4)), LANE(2.5, 4, 15, 'warn'), LANE(7.5, 4, -5, 'warn'), LANE(2.5, 5), LANE(7.5, 5, -5), ...SPZ(SPR2, 6)],
             cap: '양옆 선로에 경호 포탑 여섯씩 · 빛나는 쪽에서 폭 5m 직선 · 높은 상자만 직선을 막고, 켜진 쪽에서 가까운 상자의 뒤쪽 줄이 통째로 안전 · 낮은 울타리는 직선을 못 막음 · 폭주열차와 안개 흡입 가운데 무엇이 먼저일지는 무작위',
             start: DUO(PA1),
             steps: [
@@ -186,7 +205,7 @@
               { s: '구슬 8개', cast: '성능 강화', by: BB, form: F('구슬8'), mk: [], face: TFACE },
               { s: '상자 뒤로', cast: '추종기 출격', by: BB, form: Object.assign(F(''), TON(1)), face: TFACE, mv: Object.assign(ST([-7.5, -2.6], GW, 0.5), ST([2.2, -2.6], GE, 0.5)) },
               { s: '동쪽 직선', cast: '일렉트로레이', by: TU, form: TON(1), face: TFACE },
-              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: Object.assign(F('돌진'), TOFF(1)), face: TFACE, mv: MM({ T1: [-8.6, -8], D1: [-6.3, -8], H1: [-8.6, -1.6], D3: [-6.3, -1.6], T2: [-3.6, -8], D2: [-1.4, -8], H2: [-3.6, 2.4], D4: [-1.4, 2.4] }), kb: [{ dir: 180, d: 8.6 * U, who: ['T1', 'D1'], arrow: true, wall: false }, { dir: 180, d: 5 * U, who: ['H1', 'D3'], arrow: true, wall: false }, { dir: 180, d: 2 * U, who: ['T2', 'D2'], arrow: true, wall: false }, { dir: 180, d: 10.6 * U, who: ['H2', 'D4'], arrow: true, wall: false }] },
+              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: Object.assign(F('돌진'), TOFF(1)), face: TFACE, mv: MM({ T1: [-9.2, -8], D1: [-6.9, -8], H1: [-8, -1.6], D3: [-5.7, -1.6], T2: [-3.6, -8], D2: [-1.4, -8], H2: [-3.6, 2.4], D4: [-1.4, 2.4] }), kb: [{ dir: 180, d: 10.6 * U, who: ['T1', 'D1'], arrow: true, wall: false }, { dir: 180, d: 5.6 * U, who: ['H1', 'D3'], arrow: true, wall: false }, { dir: 180, d: 2.6 * U, who: ['T2', 'D2'], arrow: true, wall: false }, { dir: 180, d: 11.6 * U, who: ['H2', 'D4'], arrow: true, wall: false }] },
               { s: '낮은 줄 광선', cast: '플라스마 광선', by: RG, form: F(''), face: TFACE },
               { s: '산개', cast: '폭뢰', by: BB, face: TFACE, mk: R8, mkc: ORA, mv: SPR2 }
             ],
@@ -235,7 +254,7 @@
             start: DUO({ 'D1 T1': [-6.8, -9], 'T2 D2': [6.8, -9], 'H1 D3': [-6.6, 2], 'D4 H2': [5, 2.4] }),
             steps: [
               '[번개 작렬] 새 칸에 닿자마자 T1 · T2 강공격(5m): 앞 양쪽 모서리에서 생존기로 받음.',
-              '[끝없는 폭주] 시전이 끝나면 모두 다른 공간으로: 체력을 채우고 가운데 앞에 모임.'
+              '[끝없는 폭주] 전체 피해와 함께 모두 다른 공간으로 옮겨짐: 체력을 채우고 가운데 앞에 모임.'
             ],
             seq: [
               { s: '탱커 앞으로', cast: '번개 작렬', by: BB, mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12), MM({ D1: [-2, -4.4], D2: [2, -4.4], H1: [-4, 1], H2: [4, 1], D3: [-2, 4], D4: [2, 4] })) },
@@ -245,8 +264,8 @@
             roles: rl([['앞 왼쪽 모서리', '생존기'], ['앞 오른쪽 모서리', '생존기'], ['탱커 회복'], ['탱커 회복'], ['가운데'], ['가운데'], ['가운데'], ['가운데']]),
             kp: ['도착하자마자 강공격'] },
 
-          { h: '구체 처치: 에테르 광선(탱커 부채꼴) + 에테르 총탄(산개) / 에테르 포탄(3:3)', en: 'Aetherial Ray + Aetherosote / Aetherochar', cast: '에테르 광선',
-            d: [XB(SP, V, '#8a5ae0', { r: 12 }), XB(GH, GP(0), '#6a8ac8', { r: 12, sq: 1, gq: 2, out: 'fade' }), XB(GH + '#2', ROT([0, -21], 90), '#6a8ac8', { r: 12, nl: 1, sq: 3, gq: 4, out: 'fade' }), XB(GH + '#3', ROT([0, -21], 235), '#c8784a', { r: 10, md: '굴뚝3', nl: 1, sq: 1, gq: 2, out: 'fade' }), XB(GH + '#4', ROT([0, -21], 320), '#c8784a', { r: 10, md: '굴뚝2', nl: 1, sq: 3, gq: 4, out: 'fade' }),
+          { h: '구체 처치: 에테르 광선(탱커 부채꼴) + 에테르 총탄(산개) / 에테르 포탄(3:3)', en: 'Aetherial Ray + Aetherochar / Aetherosote', cast: '에테르 광선',
+            d: [XB(SP, V, '#8a5ae0', { r: 12 }), XB(GH, GP(0), '#6a8ac8', { r: 12, sq: 1, gq: 2, out: 'fade' }), XB(GH + '#2', ROT([0, -21], 90), '#6a8ac8', { r: 12, nl: 1, sq: 3, gq: 4, out: 'fade' }), XB(GH + '#3', ROT([0, -21], 310), '#c8784a', { r: 10, md: '굴뚝3', nl: 1, sq: 1, gq: 2, out: 'fade' }), XB(GH + '#4', ROT([0, -21], 320), '#c8784a', { r: 10, md: '굴뚝2', nl: 1, sq: 3, gq: 4, out: 'fade' }),
               FAN('T1', 0, 2), FAN('T2', 0, 2), ...['H1', 'H2', 'D1', 'D2', 'D3', 'D4'].map(r => ON(r, ROT(ISP[r], 0), 6 * U2, 2)), FAN('T1', 90, 4), FAN('T2', 90, 4), ...[[0, -6.4], [0, 7]].map(p => ZC(ROT(p, 90), 6 * U2, 4, 'safe', 4))],
             cap: '분신은 두 대: 안쪽(낮은) 선로 = 탱커 둘에게 45도 부채꼴, 바깥(높은) 선로 = 굴뚝 포격 · 굴뚝에서 3번 나오면 산개(6m), 2번이면 힐러 둘에게 3:3 쉐어(6m) · 약 13~16초마다 되풀이 · 그림의 바깥 선로 분신은 알아보기 쉽게 주황으로 칠함(실제 거리는 더 멂)',
             start: RO({ T1: [-3.4, -9.6], T2: [3.4, -9.6], D1: [-4.6, -4], D2: [4.6, -4], H1: [-2, -7], H2: [2, 7], D3: [-4.6, 4], D4: [4.6, 4] }, 0),
@@ -258,11 +277,11 @@
               '[끝없는 폭주] 구체의 마력이 100이 되면 전멸: 그 전에 처치하면 전체 피해 뒤 3번 칸으로 돌아옴.'
             ],
             seq: [
-              { s: '북쪽에 멈춤', cast: '에테르 광선', by: GH, face: { [GH]: 180, [GH + '#3']: GFACE(235) }, tg: { T1: GH, T2: GH }, mk: ['H1', 'H2', 'D1', 'D2', 'D3', 'D4'], mkc: ORA, mv: RO(ISP, 0) },
-              { s: '산개', cast: '에테르 총탄', by: GH + '#3', face: { [GH]: 180, [GH + '#3']: GFACE(235) } },
-              { s: '동쪽에 멈춤', cast: '에테르 광선', by: GH + '#2', face: { [GH + '#2']: 270, [GH + '#4']: GFACE(320) }, tg: { T1: GH + '#2', T2: GH + '#2' }, mk: ['H1', 'H2'], mkc: CY, mv: RO(IST, 90) },
+              { s: '북쪽에 멈춤', cast: '에테르 광선', by: GH, face: { [GH]: 180, [GH + '#3']: GFACE(310) }, tg: { T1: GH, T2: GH }, mk: ['H1', 'H2', 'D1', 'D2', 'D3', 'D4'], mkc: ORA, mv: RO(ISP, 0) },
+              { s: '산개', cast: '에테르 총탄', by: GH + '#3', face: { [GH]: 180, [GH + '#3']: GFACE(310) } },
+              { s: '동쪽에 멈춤', cast: '에테르 광선', by: GH + '#2', face: { [GH + '#2']: 270, [GH + '#4']: GFACE(320) }, tg: { T1: GH + '#2', T2: GH + '#2' }, mk: ['H1', 'H2'], mkc: CY, mv: Object.assign(RO(IST, 90), { D1: [[2, -20], ROT(IST.D1, 90)] }) },
               { s: '3:3 쉐어', cast: '에테르 포탄', by: GH + '#4', face: { [GH + '#2']: 270, [GH + '#4']: GFACE(320) } },
-              { s: '구체 처치', cast: '끝없는 폭주', by: SP, tint: FLASH, mk: [], tg: TGT(SP), mv: RO({ T1: [-3, -8], T2: [3, -8], D1: [-4.8, 0], D2: [4.8, 0], H1: [-7, -5], H2: [7, -5], D3: [-4.6, 6], D4: [4.6, 6] }, 0) }
+              { s: '구체 처치', cast: '끝없는 폭주', by: SP, tint: FLASH, mk: [], tg: TGT(SP), mv: Object.assign(RO({ T1: [-3, -8], T2: [3, -8], D1: [-4.8, 0], D2: [4.8, 0], H1: [-7, -5], H2: [7, -5], D3: [-4.6, 6], D4: [4.6, 6] }, 0), { D1: [[2, -20], ROT([-4.8, 0], 0)] }) }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl([['분신 기준 왼쪽 앞', '생존기'], ['분신 기준 오른쪽 앞', '생존기'], ['맨 앞', '쉐어 앞 조'], ['뒤', '쉐어 뒤 조'], ['왼쪽', '쉐어 앞 조'], ['오른쪽', '쉐어 앞 조'], ['뒤 왼쪽', '쉐어 뒤 조'], ['뒤 오른쪽', '쉐어 뒤 조']]),
@@ -270,7 +289,7 @@
             kp: ['멈춘 쪽이 북', '굴뚝 3번 산개 · 2번 쉐어'] },
 
           { h: '충격파(시전 없음) → 번개 작렬 → 탈선 난동(탑 3번) → 전송장치 → 탈선', en: 'Shockwave → Derailment Siege → Derail', cast: '탈선 난동',
-            d: [SQ, BOSS({ md: '팔' }), ...TB(2), ...TWR(TOW, 5 * U, 3, 4), ...EXIT(5, 6)],
+            d: [SQ, BOSS({ md: '팔' }), ...TB(2), ...TWR(TOW, 5 * U, 3, 4), ...EXIT(5, 6), BQ(M(0, -15), M(0, 15), 20 * U, 6)],
             cap: '구체를 처치한 뒤 보스에게 두 팔이 돋음 · 탈선 난동 = 앞쪽 가운데 반지름 5m 탑을 연달아 침(횟수는 칸마다 3 → 4 → 5 → 6) · 전송장치는 칸 뒤쪽 끝 가운데 · 탈선이 끝날 때 옛 칸에 남아 있으면 떨어짐',
             start: HOME,
             steps: [
@@ -287,7 +306,7 @@
               { s: '탑으로', cast: '탈선 난동', by: BB, form: F('팔'), mk: [], mv: ST([0, -9.6], R8, 0.9) },
               { s: '3번 연속', cast: '탈선 난동', by: BB, form: F('팔'), tg: TGT(BB) },
               { s: '뒤로 달림', cast: '탈선', by: BB, form: F('팔'), mv: ST([0, 12.2], R8, 0.7) },
-              { s: '다음 칸으로', cast: '탈선', by: BB, form: F('팔'), tint: { c: '#201040', a: 0.25 }, mk: R8, mkc: CY }
+              { s: '다음 칸으로', cast: '탈선', by: BB, form: F('팔'), tint: { c: '#201040', a: 0.25 }, hide: R8 }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             roles: rl([['앞 왼쪽 강공격', '탑'], ['앞 오른쪽 강공격', '탑'], ['충격파 경감', '탑 회복'], ['충격파 경감', '탑 회복'], ['탑'], ['탑'], ['탑'], ['탑']]),
@@ -299,9 +318,9 @@
         wake: '위층 둘과 전송장치 두 쌍이 있는 칸. 파란 입은 아래층, 주황 전조등은 위층을 침.',
         cards: [
           { h: '섬전(모여서 유도) → 번개 숨결 · 전조등(위층 · 아래층 연속)', en: 'Third Rail → Thunderous Breath / Headlight', cast: '번개 숨결',
-            d: [...CAR4, ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 1, 'warn', 1), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 2), ...LOW4(3, 'warn'), ...LOW4(4), ...HIGH4(5)],
+            d: [...CAR4, ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 1, 'warn', 1), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 2), ...LOW4(3, 'warn'), ...LOW4(4), ...HIGH4(5, 'bad', { dl: 0.5 })],
             cap: '섬전 = 사람 발밑에 생기는 반지름 4m 원 · 번개 숨결 = 아래층 전체, 전조등 = 위층 전체 · 약 2.4초 간격으로 이어지고 순서는 무작위 · 그림: 파란 입이 먼저인 예시',
-            start: ST([0, 12.2], R8, 0.7),
+            start: LAND, walkIn: false,
             steps: [
               '[섬전 유도] 모두 앞쪽 가운데에 모임: 발밑에 생길 원을 한곳에 겹침.',
               '[섬전] 「딱」 소리가 나면 자리가 정해짐: 오른쪽 앞으로 함께 벗어나 전송장치 쪽으로.',
@@ -329,7 +348,7 @@
               '[마법진 전개] 원이 움직이기 시작: 탱커 둘은 왼쪽 앞 모서리, 나머지 여섯은 오른쪽 앞 모서리로.',
               '[번개 비 + 겹번개 1] T1조가 경감: T1 · D1 · D3 · H1.',
               '[번개 비 + 겹번개 2] T2조가 경감: T2 · D2 · D4 · H2.',
-              '[번개 비 + 겹번개 3] 탱커 리미트 브레이크로 버팀: 셋 다 끝나면 바로 회복.'
+              '[번개 비 + 겹번개 3] 전체 피해를 탱커 리미트 브레이크로 버팀: 셋 다 끝나면 바로 회복.'
             ],
             seq: [
               { s: '2:6으로', cast: '마법진 전개', by: BB, form: F('팔'), mv: CHZ },
@@ -343,7 +362,7 @@
             kp: ['탱커 둘 · 나머지 여섯', '경감은 조마다 나눔'] },
 
           { h: '마법진 전개를 피해서 풀기: 원이 멈출 자리를 읽고 반대쪽에서 4:4 쉐어', en: 'Arcane Revelation (intended)', cast: '마법진 전개',
-            d: [...CAR4, ...[[0, -10], [-4.8, 0], [0, 10], [4.8, 0]].map((p, i) => ZC(M(...p), 7, 1, 'warn', 1)), { z: 'arrow', a: M(-0.8, -8.6), b: M(-4.2, -1.6), w: 7, sq: 1, gq: 1 }, { z: 'arrow', a: M(-4.2, 1.4), b: M(-0.8, 8.4), w: 7, sq: 1, gq: 1 }, { z: 'arrow', a: M(0.8, 8.4), b: M(4.2, 1.4), w: 7, sq: 1, gq: 1 }, ZC(M(4.8, 0), 16 * U, 2, 'warn', 2), ZC(M(4.8, 0), 16 * U, 3), HAND(-8.2, -12.4, 3), HAND(-8.2, 12.2, 3)],
+            d: [...CAR4, ...[[0, -10], [-4.8, 0], [0, 10], [4.8, 0]].map((p, i) => ZC(M(...p), 7, 1, 'warn', 1)), { z: 'arrow', a: M(-0.8, -8.6), b: M(-4.2, -1.6), w: 7, sq: 1, gq: 1 }, { z: 'arrow', a: M(-4.2, 1.4), b: M(-0.8, 8.4), w: 7, sq: 1, gq: 1 }, { z: 'arrow', a: M(0.8, 8.4), b: M(4.2, 1.4), w: 7, sq: 1, gq: 1 }, ZC(M(4.8, 0), 16 * U, 2, 'warn', 2, { clip: 'plat' }), ZC(M(4.8, 0), 16 * U, 3, 'bad', 3, { clip: 'plat' }), HAND(-8.2, -12.4, 3), HAND(-8.2, 12.2, 3)],
             cap: '원은 늘 북쪽에서 시작해 북 → 서 → 남 → 동(또는 거꾸로)의 마름모를 2 · 3 · 4칸 돌고 멈춤 · 2칸 = 맞은편, 3칸 = 옆, 4칸 = 제자리 · 다음 번은 멈춘 곳에서 이어서 돎 · 두 조는 13m 넘게 떨어져야 겹치지 않음 · 그림: 서쪽으로 3칸 돌아 동쪽에 멈춘 예시',
             start: CHZ,
             steps: [
@@ -353,7 +372,7 @@
             ],
             seq: [
               { s: '도는 칸 수', cast: '마법진 전개', by: BB, form: F('팔'), mk: [] },
-              { s: '반대쪽으로', cast: '번개 비', by: BB, form: F('팔'), mv: G4([-8.2, -12.6], [-7.6, 12.2]) },
+              { s: '반대쪽으로', cast: '번개 비', by: BB, form: F('팔'), mv: Object.assign(G4([-8.2, -12.6], [-7.6, 12.2]), Object.fromEntries(Object.entries(ST([-7.6, 12.2], GE, 0.6)).map(([r, p]) => [r, [M(3.5, -2.6), M(7, -2.4), M(6.6, 7), M(-3.4, 9.8), p]]))) },
               { s: '4:4 쉐어', cast: '겹번개', by: BB, form: F('팔'), mk: ['T1', 'H2'], mkc: CY }
             ],
             seqMap: [1, 2, 3],
@@ -361,7 +380,7 @@
             kp: ['2칸 맞은편 · 3칸 옆 · 4칸 제자리', '2:6으로 버티면 이 카드는 건너뜀'] },
 
           { h: '전조등 · 번개 숨결 → 섬전 → 번개 작렬 → 탈선 난동(탑 4번 · T1 무적) → 탈선', en: 'Headlight → Third Rail → Lightning Burst → Derailment Siege', cast: '탈선 난동',
-            d: [...CAR4, ...HIGH4(1), ...LOW4(2), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 3, 'warn', 3), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 4), ...TB(5), ...TWR(TOW, 5 * U, 6, 6), ...EXIT(7, 7).map(o => Object.assign(o, { b: TP + '#5', nl: 1 }))],
+            d: [...CAR4, ...HIGH4(1, 'bad', { dl: 0.55 }), ...LOW4(2, 'bad', { dl: 0.6 }), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 3, 'warn', 3), ...ZAP([[-0.6, -9.6], [1.4, -9.6], [0.4, -7.9]], 4), ...TB(5), ...TWR(TOW, 5 * U, 6, 6), ...EXIT(7, 7).map(o => Object.assign(o, { b: TP + '#5', nl: 1 }))],
             cap: '섬전은 여기서 두 번 이어짐 · 마법진 전개를 경감으로 넘겼으면 두 번째 탑에 쓸 경감이 없으므로 T1이 무적으로 혼자 받음 · 그림: 주황 전조등이 먼저인 예시',
             start: G4([-8.2, -12.6], [-7.6, 12.2]),
             steps: [
@@ -371,16 +390,16 @@
               '[섬전] 소리가 나면 함께 벗어남: 한 번 더 와서 같은 방법으로 두 번.',
               '[번개 작렬] T1 · T2 강공격(5m): 받는 피해가 늘어나는 디버프가 남아 있으니 집중 회복.',
               '[탈선 난동] 4번 연속: T1이 무적으로 혼자 탑을 맡고, 나머지는 탑 밖 오른쪽.',
-              '[전송장치 → 탈선] 뒤쪽 끝 가운데로: 긴 울타리를 돌아 달려감.'
+              '[전송장치 → 탈선] 긴 울타리와 위층이 길을 막음: 동쪽 위층으로 올라가 뒤로 내려간 뒤, 뒤쪽 끝 가운데로.'
             ],
             seq: [
-              { s: '주황 먼저', cast: '전조등', by: BB, form: F('팔전조등'), mk: [], mv: LOP },
+              { s: '주황 먼저', cast: '전조등', by: BB, form: F('팔전조등'), mk: [], mv: Object.assign({}, LOP, Object.fromEntries(GE.map(r => [r, [M(-7.5, 1), M(-5.5, -3.6), LOP[r]]]))) },
               { s: '위층으로', cast: '번개 숨결', by: BB, form: F('팔파란입'), mv: via(UPP, [3.6, -2.6]) },
               { s: '모여서 유도', cast: '섬전', by: BB, form: F('팔'), mv: ST([0.4, -9], R8, 0.55) },
               { s: '함께 벗어남', cast: '섬전', by: BB, form: F('팔'), mv: ST([-7.4, -8.8], R8, 0.6) },
               { s: '강공격 둘', cast: '번개 작렬', by: BB, form: F('팔'), mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12), MM({ D1: [-3, -3.6], D2: [0.6, -3.6], H1: [-3, -1.2], H2: [0.6, -1.2], D3: [-5.6, -2.4], D4: [2.9, -6] })) },
               { s: 'T1 무적', cast: '탈선 난동', by: BB, form: F('팔'), mk: ['T1'], mkc: PUR, mv: Object.assign(MM({ T1: [0, -10.6] }), ST([7.4, -7], ['T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], 0.5)), tg: { T1: BB } },
-              { s: '뒤로 달림', cast: '탈선', by: BB, form: F('팔'), mk: [], mv: Object.fromEntries(Object.entries(ST([0, 12.2], R8, 0.7)).map(([r, p]) => [r, [M(5, -6), M(7, 6.4), p]])) }
+              { s: '뒤로 달림', cast: '탈선', by: BB, form: F('팔'), mk: [], mv: Object.fromEntries(Object.entries(ST([0, 12.2], R8, 0.7)).map(([r, p]) => [r, [M(3.4, -5.8), M(3.5, -2.6), M(7, -2.4), M(6.6, 7), p]])) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             roles: rl([['강공격 앞 왼쪽', '탑 4번 무적'], ['강공격 앞 오른쪽', '탑 밖'], ['탱커 집중 회복', '탑 밖'], ['탱커 집중 회복', '탑 밖'], ['탑 밖'], ['탑 밖'], ['탑 밖'], ['탑 밖']]),
@@ -393,9 +412,9 @@
         wake: '상자 열여섯이 가득 찬 칸. 염동으로 상자가 뽑혀 나가 빈 구멍이 생기고, 그 상자가 사람 위로 떨어짐.',
         cards: [
           { h: '염동 1(상자 둘) → 낙하(2명 · 8m) → 섬전 두 번', en: 'Psychokinesis → Plummet → Third Rail', cast: '염동',
-            d: [SQ, BOSS({ md: '팔' }), ...CRTS(1, { 1: 1 }), ...DROP(C51, ['D3', 'D4'], 2), ...ZAP([[-6.6, -12.6], [6.6, -12.6]], 3, 'warn', 3), ...ZAP([[-6.6, -12.6], [6.6, -12.6]], 4)],
+            d: [SQ, BOSS({ md: '팔' }), ...CRTS(1), ...DROP(C51, ['D3', 'D4'], 2), ...ZAP([[-6.6, -12.6], [6.6, -12.6]], 3, 'warn', 3), ...ZAP([[-6.6, -12.6], [6.6, -12.6]], 4)],
             cap: '움직일 수 있는 곳은 상자 앞줄(폭 5m)뿐이고, 상자가 뽑힌 자리만큼 조금씩 넓어짐 · 염동이 상자를 드는 수 = 2 → 3 → 5, 낙하 표적도 같은 수 · 어느 상자가 뽑히는지와 표적은 달라질 수 있어 그림은 예시',
-            start: ST([0, 12.2], R8, 0.7),
+            start: LAND, walkIn: false,
             steps: [
               '[염동] 상자 둘이 뽑혀 올라감: 표적이 된 둘은 앞줄의 양 끝, 나머지는 가운데와 새로 난 구멍.',
               '[낙하] 표적 둘에게 상자가 떨어짐(8m): 가운데 여섯은 양 끝에서 멀리.',
@@ -403,8 +422,8 @@
               '[섬전] 소리가 나면 가운데로: 한 번 더 오므로 다시 좌우 → 가운데.'
             ],
             seq: [
-              { s: '양 끝과 가운데', cast: '염동', by: BB, form: F('팔염동'), mk: ['D3', 'D4'], mkc: ORA, mv: C51 },
-              { s: '상자가 떨어짐', cast: '낙하', by: BB, form: F('팔') },
+              { s: '양 끝과 가운데', cast: '염동', by: BB, fly: UPS(1), form: F('팔염동'), mk: ['D3', 'D4'], mkc: ORA, mv: C51 },
+              { s: '상자가 떨어짐', cast: '낙하', by: BB, fly: DOWNS(1, ['D3', 'D4']), form: F('팔') },
               { s: '좌우에 버림', cast: '섬전', by: BB, form: F('팔'), mk: [], mv: C5S },
               { s: '가운데로', cast: '섬전', by: BB, form: F('팔'), mv: C5M }
             ],
@@ -413,7 +432,7 @@
             kp: ['바깥에 버리고 가운데가 안전'] },
 
           { h: '염동 2(상자 셋) → 낙하(3명) → 번개 작렬', en: 'Psychokinesis → Plummet → Lightning Burst', cast: '염동',
-            d: [SQ, BOSS({ md: '팔' }), ...CRTS(2, { 2: 1 }), ...DROP(C52, ['D3', 'D4', 'H2'], 2), ...TB(3, 7.2, -12.2)],
+            d: [SQ, BOSS({ md: '팔' }), ...CRTS(2), ...DROP(C52, ['D3', 'D4', 'H2'], 2), ...TB(3, 7.2, -12.2)],
             cap: '셋째 표적은 뽑힌 상자의 구멍으로 들어감 · 표적끼리 원이 겹치지 않고, 표적이 아닌 사람은 앞줄 가운데 좁은 곳에 모임',
             start: C5M,
             steps: [
@@ -422,8 +441,8 @@
               '[번개 작렬] T1 · T2 강공격(5m): 앞 양쪽 끝에서 받고, 나머지는 구멍 쪽으로 물러남.'
             ],
             seq: [
-              { s: '양 끝과 구멍', cast: '염동', by: BB, form: F('팔염동'), mk: ['D3', 'D4', 'H2'], mkc: ORA, mv: C52 },
-              { s: '상자가 떨어짐', cast: '낙하', by: BB, form: F('팔') },
+              { s: '양 끝과 구멍', cast: '염동', by: BB, fly: UPS(2), form: F('팔염동'), mk: ['D3', 'D4', 'H2'], mkc: ORA, mv: C52 },
+              { s: '상자가 떨어짐', cast: '낙하', by: BB, fly: DOWNS(2, ['D3', 'D4', 'H2']), form: F('팔') },
               { s: '강공격 둘', cast: '번개 작렬', by: BB, form: F('팔'), mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12.2), MM({ D1: [1, -9.4], D2: [3.4, -7.6], D3: [1, -7], D4: [3.4, -5.2], H1: [1, -4.6], H2: [3.4, -2.6] })) }
             ],
             seqMap: [1, 2, 3],
@@ -431,7 +450,7 @@
             kp: ['표적 셋 = 양 끝 + 구멍'] },
 
           { h: '염동 3(상자 다섯) → 낙하(5명) → 섬전 → 탈선 난동(탑 5번 · T2 무적) → 길 찾아 탈선', en: 'Psychokinesis → Third Rail → Derailment Siege → Derail', cast: '염동',
-            d: [SQ, BOSS({ md: '팔' }), ...CRTS(3, { 3: 1 }), ...DROP(C53, ['T1', 'T2', 'D1', 'D3', 'D4'], 2), ...ZAP([[-9.4, -13.8], [9.4, -13.8], [0, -14], [-7.6, 0], [7.5, 3.2], [2, -4.4]], 3), ...TWR(TOW, 5 * U, 4, 4), ...EXIT(5, 5)],
+            d: [SQ, BOSS({ md: '팔' }), ...CRTS(3), ...DROP(C53, ['T1', 'T2', 'D1', 'D3', 'D4'], 2), ...ZAP([[-9.4, -13.8], [9.4, -13.8], [0, -14], [-7.6, 0], [7.5, 3.2], [2, -4.4]], 3), ...TWR(TOW, 5 * U, 4, 4), ...EXIT(5, 5)],
             cap: '표적 다섯 = 앞줄 세 곳 + 양옆 구멍 두 곳 · 표적이 아닌 셋은 가운데 구멍 · 남은 상자 여섯이 길을 막으므로 뒤쪽 전송장치로 가는 길을 미리 정해 둠 · 그림: 서쪽으로 돌아가는 길만 뚫린 예시',
             start: Object.assign(TBP(7.2, -12.2), MM({ D1: [1, -9.4], D2: [3.4, -7.6], D3: [1, -7], D4: [3.4, -5.2], H1: [1, -4.6], H2: [3.4, -2.6] })),
             steps: [
@@ -442,11 +461,11 @@
               '[전송장치 → 탈선] 뚫린 길로 뒤쪽 끝까지: 막힌 길로 들어가면 옛 칸과 함께 떨어짐.'
             ],
             seq: [
-              { s: '다섯 곳으로', cast: '염동', by: BB, form: F('팔염동'), mk: ['T1', 'T2', 'D1', 'D3', 'D4'], mkc: ORA, mv: C53 },
-              { s: '상자가 떨어짐', cast: '낙하', by: BB, form: F('팔') },
+              { s: '다섯 곳으로', cast: '염동', by: BB, fly: UPS(3), form: F('팔염동'), mk: ['T1', 'T2', 'D1', 'D3', 'D4'], mkc: ORA, mv: C53 },
+              { s: '상자가 떨어짐', cast: '낙하', by: BB, fly: DOWNS(3, ['T1', 'T2', 'D1', 'D3', 'D4']), form: F('팔') },
               { s: '빈 구멍으로', cast: '섬전', by: BB, form: F('팔'), mk: [], mv: ST([-4.4, -8.5], R8, 0.6) },
               { s: 'T2 무적', cast: '탈선 난동', by: BB, form: F('팔'), mk: ['T2'], mkc: PUR, tg: { T2: BB }, mv: Object.assign(MM({ T2: [0, -10.6] }), ST([-7.5, -5.4], ['T1', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], 0.6)) },
-              { s: '길 따라 뒤로', cast: '탈선', by: BB, form: F('팔'), mk: [], mv: Object.fromEntries(Object.entries(ST([0, 12.2], R8, 0.7)).map(([r, p]) => [r, [M(-7.5, 2.4), M(-2.5, 2.8), M(-2.5, 8.6), p]])) }
+              { s: '길 따라 뒤로', cast: '탈선', by: BB, form: F('팔'), mk: [], mv: Object.fromEntries(Object.entries(ST([0, 12.2], R8, 0.7)).map(([r, p]) => [r, [M(-7.5, -6), M(-7.5, 2.4), M(-2.5, 2.8), M(-2.5, 8.6), p]])) }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl([['표적이면 앞줄 왼쪽', '탑 밖'], ['표적이면 앞줄 오른쪽', '탑 5번 무적'], ['가운데 구멍', '표적이면 양옆 구멍'], ['가운데 구멍', '표적이면 양옆 구멍'], ['표적이면 앞줄 가운데'], ['가운데 구멍'], ['표적이면 왼쪽 구멍'], ['표적이면 오른쪽 구멍']]),
@@ -459,9 +478,9 @@
         wake: '앞에서 본 기믹이 섞여 나오는 마지막 칸. 서쪽 위층 하나와 전송장치 한 쌍, 상자 두 덩어리로 시작.',
         cards: [
           { h: '성능 강화 → 일렉트로레이(동) → 번개 숨결 · 전조등 → 일렉트로레이(동 · 상자 사라짐)', en: 'Overdraught → Electray → Thunderous Breath / Headlight → Electray', cast: '추종기 출격',
-            d: [...CAR6(1), ...BX6(3), ...[-2.5, 2.5, 7.5].map(z => RAY(z, 10, -5, 2)), RAY(12.5, 10, 5, 2), ...LOW6(3), ...HIGH6(4), ...[-12.5, -7.5].map(z => RAY(z, 10, -10, 5)), ...[-2.5, 2.5, 7.5, 12.5].map(z => RAY(z, 10, -5, 5))],
+            d: [...CAR6(1), ...BX6(3), ...[-2.5, 2.5, 7.5].map(z => RAY(z, 10, -5, 2)), ...LOW6(3, 'bad', { dl: 0.6 }), ...HIGH6(4, 'bad', { dl: 0.6 }), ...[-12.5, -7.5].map(z => RAY(z, 10, -10, 5, 'bad', 5, { dl: 0.6 })), ...[-2.5, 2.5, 7.5, 12.5].map(z => RAY(z, 10, -5, 5, 'bad', 5, { dl: 0.6 }))],
             cap: '동쪽 포탑 = 모두 아래층 높이 · 서쪽 포탑 = 뒤쪽 셋이 위층 높이로 쏨 · 두 번째 일렉트로레이 전에 북동쪽과 남동쪽 상자가 사라짐 · 포탑 방향과 위아래 순서는 무작위(그림은 동쪽 · 파란 입 먼저 예시)',
-            start: ST([0, 12.2], R8, 0.7),
+            start: LAND, walkIn: false,
             steps: [
               '[성능 강화] 구슬 4개 = 2인을 외움: 동쪽 포탑이 빛나니 북동쪽 상자의 왼쪽으로.',
               '[일렉트로레이 1] 동쪽 직선: 북동쪽 상자가 앞 두 줄을 막아 줌.',
@@ -482,14 +501,14 @@
             kp: ['두 번째부터 상자 없음', '동쪽 = 위층'] },
 
           { h: '염동(4명) → 섬전 → 일렉트로레이(서) + 강화 폭주열차 → 2인 → 번개 작렬', en: 'Psychokinesis → Third Rail → Electray + Dead Man\'s Express → Pairs', cast: '강화 폭주열차',
-            d: [...CAR6(1), ...DROP(MM({ D1: [-8.4, -12.6], D2: [6.4, -12.6], D3: [-8.4, 11.4], D4: [7.6, 11] }), ['D1', 'D2', 'D3', 'D4'], 1), ...ZAP([[-8.4, -12.6], [6.4, -12.6], [-8.4, 11.4], [7.6, 11], [1.2, -3.4]], 2), ...[-12.5, -7.5].map(z => RAY(z, -10, 10, 3)), ...HIGH6(3), ...RINGS([-7.5, -2.5], 3, 5), ...[2.5, 7.5].map(x => LANE(x, 4, 15, 'warn', 4)), ...[-2.5, 7.5].map(x => AR(x, -2, 6, 4)), ...[2.5, 7.5].map(x => LANE(x, 5)), ...DUOZ(PA6, 6), ...TB(7, 7.2, -12.2)],
+            d: [...CAR6(1), ...DROP(MM({ D1: [-8.4, -12.6], D2: [6.4, -12.6], D3: [-8.4, 11.4], D4: [7.6, 11] }), ['D1', 'D2', 'D3', 'D4'], 1), ...ZAP([[-8.4, -12.6], [6.4, -12.6], [-8.4, 11.4], [7.6, 11], [1.2, -3.4]], 2), ...[-12.5, -7.5].map(z => RAY(z, -10, 10, 3)), ...HIGH6(3), ...RINGS([-7.5, -2.5], 3, 6), ...[2.5, 7.5].map(x => LANE(x, 4, 15, 'warn', 4)), ...[-2.5, 7.5].map(x => AR(x, -2, 6, 4)), ...[2.5, 7.5].map(x => LANE(x, 5)), ...DUOZ(PA6, 6), ...TB(7, 7.2, -12.2)],
             cap: '낙하 표적 넷은 전송장치 둘레를 비우고 네 모서리로 · 폭주열차 때는 울타리 뒤가 아니라 높은 고리 줄에서 뒤쪽 벽까지 밀려남 · 폭주열차와 안개 흡입 가운데 하나가 옴(다른 하나는 다음 카드)',
             start: U6,
             steps: [
               '[염동 → 낙하] 표적 넷(8m)은 네 모서리로: 나머지는 전송장치와 울타리 앞에 모임.',
               '[섬전] 소리가 나면 전송장치 옆 가운데로: 두 번 이어짐.',
-              '[일렉트로레이 3] 서쪽이 빛남: 앞쪽 두 줄과 위층이 위험, 아래층 전송장치 둘레로.',
-              '[강화 폭주열차] 높은 고리의 줄에서 뒤로 30m 넉백: 줄을 벗어나지 않게 똑바로.',
+              '[일렉트로레이 3] 서쪽이 빛남: 앞쪽 두 줄과 위층이 위험, 아래층 전송장치 바로 뒤로.',
+              '[강화 폭주열차] 높은 고리의 줄에서 뒤로 30m 넉백: 줄을 벗어나지 않게 똑바로 뒤쪽 벽까지.',
               '[플라스마 광선] 낮은 고리의 두 줄: 밀려난 줄에 그대로.',
               '[집중 폭뢰] 처음에 외운 구슬 4개 = 2인(5m): 앞 T1D1 · T2D2, 뒤 H1D3 · H2D4.',
               '[번개 작렬] T1 · T2 강공격(5m): 앞 양쪽 끝에서 생존기.'
@@ -497,8 +516,8 @@
             seq: [
               { s: '네 모서리', cast: '낙하', by: BB, form: Object.assign(F('팔염동'), TOFF(1)), face: TFACE, mk: ['D1', 'D2', 'D3', 'D4'], mkc: ORA, mv: Object.assign(MM({ D1: [-8.4, -12.6], D2: [6.4, -12.6], D3: [-8.4, 11.4], D4: [7.6, 11] }), MM({ T1: [-0.4, -4.4], T2: [2, -4.4], H1: [-0.4, -2], H2: [2, -2] })) },
               { s: '가운데로', cast: '섬전', by: BB, form: Object.assign(F('팔'), TOFF(1)), face: TFACE, mk: [], mv: MM({ T1: [-3.6, -4.2], T2: [-3.6, 1.8], D1: [-3.6, 4.2], D2: [-1.2, 2.2], H1: [-1.2, 4.6], H2: [-3.6, 6.6], D3: [-1.2, 7], D4: [-3.6, 9] }) },
-              { s: '서쪽 직선', cast: '일렉트로레이', by: TU + '#7', form: TON(-1), face: TFACE, mv: MM({ T1: [-3.7, -3.4], T2: [-1.4, -3.4], D1: [-3.7, -1], D2: [-1.4, -1], H1: [-3.7, 1.4], H2: [-1.4, 1.4], D3: [-3.7, 3.8], D4: [-1.4, 3.8] }) },
-              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: Object.assign(F('팔돌진'), TOFF(-1)), face: TFACE, kb: { dir: 180, d: 9.6 * U, arrow: true, wall: false } },
+              { s: '서쪽 직선', cast: '일렉트로레이', by: TU + '#7', form: TON(-1), face: TFACE, mv: MM({ T1: [-4.3, 2.4], D1: [-3.1, 2.4], T2: [-1.9, 2.4], D2: [-0.7, 2.4], H1: [-4.3, 5], D3: [-3.1, 5], D4: [-1.9, 5], H2: [-0.7, 5] }) },
+              { s: '30m 넉백', cast: '강화 폭주열차', by: BB, form: Object.assign(F('팔돌진'), TOFF(-1)), face: TFACE, kb: { dir: 180, d: 9 * U, arrow: true, wall: false } },
               { s: '낮은 줄 광선', cast: '플라스마 광선', by: RG, form: F('팔'), face: TFACE },
               { s: '2인 쉐어', cast: '집중 폭뢰', by: BB, face: TFACE, mk: R8, mkc: CY, mv: DUO(PA6) },
               { s: '강공격 둘', cast: '번개 작렬', by: BB, face: TFACE, mk: ['T1', 'T2'], mkc: RED, mv: Object.assign(TBP(7.2, -12.2), MM({ D1: [-1, -5.4], D2: [2, -5.4] })) }
@@ -509,7 +528,7 @@
             kp: ['전송장치 둘레 비우기', '서쪽 = 아래층'] },
 
           { h: '성능 강화 → 마법진 전개 ×2(2:6) → 섬전 → 강화 안개 흡입 → 산개', en: 'Arcane Revelation → Third Rail → Dead Man\'s Windpipe → Spread', cast: '마법진 전개',
-            d: [...CAR6(), RAIN(0, -10, 2, 3), HAND(-7.4, -12.2, 2, 3), HAND(7, -12, 2, 3), ...ZAP([[-7.4, -12.2], [5.4, -11.8], [8.4, -11.8]], 4), ...[-2.5, 7.5].map(x => AR(x, 6, -1, 5)), BQ(M(-10, -10), M(10, -10), 10 * U, 5, 'warn', 5), BQ(M(-10, -10), M(10, -10), 10 * U, 6), ...SPZ(SPR6, 7)],
+            d: [...CAR6(), ...[2, 3].flatMap(q => [RAIN(0, -10, q), HAND(-7.4, -12.2, q), HAND(7, -12, q)]), ...ZAP([[-7.4, -12.2], [5.4, -11.8], [8.4, -11.8]], 4), ...[-2.5, 7.5].map(x => AR(x, 6, -1, 5)), BQ(M(-10, -10), M(10, -10), 10 * U, 5, 'warn', 5), BQ(M(-10, -10), M(10, -10), 10 * U, 6), ...SPZ(SPR6, 7)],
             cap: '마법진 전개는 두 번뿐이라 T1조 → T2조 경감으로 끝 · 안개 흡입은 남아 있는 낮은 울타리 하나의 뒷면에서 막음 · 산개 때는 위층이 아니라 아래층 자리',
             start: Object.assign(DUO(PA6), TBP(7.2, -12.2), MM({ D1: [-1, -5.4], D2: [2, -5.4] })),
             steps: [
@@ -535,7 +554,7 @@
             kp: ['이번에는 두 번뿐', '울타리 하나에 모두'] },
 
           { h: '번개 숨결 · 전조등 → 번개 작렬 → 섬전 → 탈선 난동(탑 6번) → 탈선(전멸)', en: 'Headlight → Lightning Burst → Third Rail → Derailment Siege → Derail (enrage)', cast: '탈선 난동',
-            d: [...CAR6(), ...HIGH6(1), ...LOW6(2), ...TB(3, 7.2, -12.2), ...ZAP([[-8.2, -13], [8.2, -13], [-3, -9.6], [6.2, -7.4], [-2.6, 6], [8, 2], [-2.4, 11], [7, 9]], 4), ...TWR(TOW, 5 * U, 5, 6)],
+            d: [...CAR6(), ...HIGH6(1, 'bad', { dl: 0.55 }), ...LOW6(2, 'bad', { dl: 0.6 }), ...TB(3, 7.2, -12.2), ...ZAP([[-8.2, -13], [8.2, -13], [-3, -9.6], [6.2, -7.4], [-2.6, 6], [8, 2], [-2.4, 11], [7, 9]], 4), ...TWR(TOW, 5 * U, 5, 5)],
             cap: '마지막 탑은 6번 연속 · 이번에는 남은 경감을 모두 겹쳐 여덟이 함께 버팀 · 뒤쪽 전송장치가 더는 켜지지 않아 탈선이 끝나면 전멸 · 그림: 주황 전조등이 먼저인 예시',
             start: SPR6,
             steps: [
@@ -544,7 +563,7 @@
               '[번개 작렬] T1 · T2 강공격(5m): 앞 양쪽 끝에서 생존기.',
               '[섬전] 흩어진 자리마다 원이 남음: 소리가 나면 가운데로. 두 번 이어짐.',
               '[탈선 난동] 6번 연속: 여덟이 모두 탑에 들어가 남은 경감과 회복을 나눠 씀.',
-              '[탈선] 더 갈 칸이 없음: 시전이 끝나기 전에 처치.'
+              '[탈선] 더 갈 칸이 없음: 시전이 끝나면 전멸이니 그 전에 처치.'
             ],
             seq: [
               { s: '주황 먼저', cast: '전조등', by: BB, form: F('팔전조등'), mk: [], mv: L6 },
@@ -558,7 +577,7 @@
             roles: rl([['앞 왼쪽 강공격', '탑 경감'], ['앞 오른쪽 강공격', '탑 경감'], ['탑 회복'], ['탑 회복'], ['탑 · 견제'], ['탑 · 견제'], ['탑 · 경감'], ['탑 · 경감']]),
             kp: ['마지막 탑은 모두 함께', '탈선이 곧 전멸'] }
         ] }
-    ]),
+    ]))),
     GL: [
       ['높은 고리 · 낮은 고리', '어느 줄이 안전?', '높이 뜬 뇌광륜의 광선은 머리 위로 지나감 → 높은 고리의 줄에 섬. 위층에 있으면 반대.'],
       ['구슬 8개 · 4개', '언제 터짐?', '성능 강화 때 외워 두면 폭주열차나 안개 흡입이 끝난 뒤 폭뢰(산개) 또는 집중 폭뢰(2인)로 터짐.'],

@@ -48,7 +48,7 @@
   const DROP = (p, sq) => [[-0.6, -0.4], [0.6, -0.4], [0, 0.6]].map(o => ZC(M(p[0] + o[0], p[1] + o[1]), 6 * U, sq)); // 겹쳐 놓은 발밑 원(여덟 개를 셋으로 줄여 그림)
 
   /* ── 돌진 세 번: 정삼각형 예시 ── */
-  const R1 = A(0, 17), R2 = A(120, 17), R3 = A(240, 17), R0 = M(19, 0), WAIT = [-3, 17], IN3 = [-11.6, 14];
+  const R1 = A(0, 17), R2 = A(120, 17), R3 = A(240, 17), R0 = M(19, 0), WAIT = [-3, 17], IN3 = [-12.6, 13.4];
 
   /* ── 지맥 공명: 탑 여섯 (예시) ── */
   const TB = [M(2.9, -10.3), M(-3.6, 10.4)], TS = [M(-8.5, -7.1), M(9.9, -3.8), M(-10, 4), M(7, 8)];
@@ -56,7 +56,7 @@
   const CRX = sq => [...TB.map(p => ZC(p, 12 * U, sq)), ...TS.map(p => ZC(p, 6 * U, sq))];
   const C1 = Object.fromEntries([['T1', 343], ['T2', 169], ['D1', 223], ['D2', 104], ['D3', 300], ['D4', 40], ['H1', 262], ['H2', 130]].map(([r, a]) => [r, A(a, 4.9)]));
   const C2 = { T1: A(340, 13), T2: A(172, 13), D1: A(228, 13), D2: A(116, 13), D3: A(304, 13), D4: A(44, 13), H1: A(270, 13), H2: A(144, 13) };
-  const C3 = Object.assign({}, C1, { D3: A(325, 19.3), D4: A(50, 19.2), H1: A(290, 19.3), H2: A(110, 19.2) });
+  const C3 = Object.assign({}, C1, { D3: A(325, 19.3), D4: A(56, 19.2), H1: A(290, 19.3), H2: A(110, 19.2) });
   const T6 = { T1: TB[0], T2: TB[1], D3: TS[0], D4: TS[1], D1: TS[2], D2: TS[3], H1: M(-15.5, 0), H2: M(12.4, 2.7) };
 
   /* ── 파상 용섬: 네 방향 예시 (o = 0 동서남북 / 45 대각선) ── */
@@ -65,7 +65,7 @@
 
   /* ── 사슬날 약동: 시계 방향 예시 · 번호 1~8 ── */
   const ORD = ['D1', 'D2', 'D3', 'D4', 'T1', 'T2', 'H1', 'H2'], JP = [90, 180, 270, 0], NUM = Object.fromEntries(ORD.map((r, i) => [r, i + 1]));
-  const SWP = (a, sq) => { const d = a - 45, c = A(d, 13.45 + 5), t = d + 90; return BQ([c[0] - A(t, 24)[0], c[1] - A(t, 24)[1]].map(r1), [c[0] + A(t, 24)[0], c[1] + A(t, 24)[1]].map(r1), 10 * U, sq); };
+  const SWP = (a, sq) => { const d = a - 45, c = A(d, 13.45 + 5), t = d + 90; return BQ([c[0] - A(t, 24)[0], c[1] - A(t, 24)[1]].map(r1), [c[0] + A(t, 24)[0], c[1] + A(t, 24)[1]].map(r1), 10 * U, sq, 'bad', sq, { dl: 0.55 }); };
   const MID = Object.fromEntries(ORD.map((r, i) => [r, A(i * 45 + 22, 3.6)]));
   const EDG = i => A(JP[i % 4], 18);
 
@@ -80,6 +80,22 @@
   const FR = (a, b, sq, k = 'bad', gq = sq) => [45, 135].flatMap(d => [1, -1].map(s => { const c = A(d, s * (a + b) / 2), t = A(d + 90, 26); return BQ([r1(c[0] - t[0]), r1(c[1] - t[1])], [r1(c[0] + t[0]), r1(c[1] + t[1])], (b - a) * U, sq, k, gq); }));
   const CRS = (sq, k = 'bad', gq = sq) => [45, 135].map(d => { const t = A(d, 26); return BQ([-t[0], -t[1]], t, 8 * U, sq, k, gq); });
 
+  // 발판(반지름 20m 원) 밖으로 나가는 장판은 발판 모양대로 자름(사람을 따라가는 원은 도착 자리에서 자르고, 걸어간 뒤에 뜸)
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { (c.d || []).forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade') return;
+    if (!o.on) { o.clip = 1; return; }
+    if (!o.xy || Math.hypot(o.xy[0], o.xy[1]) + o.r <= 100) return; o.clip = 1; const f = (c.seq || [])[(o.sq || 1) - 1]; if (f && f.mv && f.mv[o.on] && o.dl == null) o.dl = 0.55; }); })); return PH; };
+  const NOBODY = [];
+  // 장면마다 걷는 길이 보스 · 분신 몸을 지나면 옆으로 돌아감 · 카드 첫 걸음도 돌아감
+  const RND = PH => { PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq) return; if (c.walkIn === undefined) c.walkIn = 'avoid';
+    const US = (c.d || []).filter(o => o && o.b && o.xy && !o.on && (o.r || 10) >= 8 && !NOBODY.includes(String(o.b).replace(/#\d+$/, ''))), up = new Map(US.map(o => [o, o.xy])), pos = Object.assign({}, c.start);
+    const way = (a, b, L, n) => { let hit = null; L.forEach(([p, R]) => { if (Math.hypot(a[0] - p[0], a[1] - p[1]) < R || Math.hypot(b[0] - p[0], b[1] - p[1]) < R) return; const dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy; if (q < 1) return;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / q)), f = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(f[0] - p[0], f[1] - p[1]); if (d < R && (!hit || t < hit.t)) hit = { t, f, d, p, R, dx, dy, q: Math.sqrt(q) }; });
+      if (!hit || n > 3) return [b]; const { p, R } = hit, u = hit.d < 0.5 ? [-hit.dy / hit.q, hit.dx / hit.q] : [(hit.f[0] - p[0]) / hit.d, (hit.f[1] - p[1]) / hit.d], w = [+(p[0] + u[0] * R * 1.15).toFixed(1), +(p[1] + u[1] * R * 1.15).toFixed(1)]; return [...way(a, w, L, n + 1), ...way(w, b, L, n + 1)]; };
+    c.seq.forEach((f, i) => { const n = i + 1; US.forEach(o => { const v = f.bm && f.bm[o.b]; if (!v) return; const t = Array.isArray(v) ? v : v.to; if (Array.isArray(t)) up.set(o, Array.isArray(t[0]) ? t[t.length - 1] : t); });
+      const L = US.filter(o => (!o.sq || o.sq <= n) && !(o.gq && o.gq < n)).map(o => [up.get(o), (o.r || 10) + 3]), mv = f.mv && Object.assign({}, f.mv); if (!mv) return; f.mv = mv;
+      Object.keys(mv).forEach(r => { const v = mv[r], a = pos[r]; if (!Array.isArray(v)) { if (v && Array.isArray(v.to)) pos[r] = Array.isArray(v.to[0]) ? v.to[v.to.length - 1] : v.to; return; }
+        if (Array.isArray(v[0])) { pos[r] = v[v.length - 1]; return; } pos[r] = v; if (!a || typeof v[0] !== 'number' || (f.kb && !(f.kb.who && !f.kb.who.includes(r)))) return; const W = way(a, v, L, 0); if (W.length > 1) mv[r] = W; }); }); })); return PH; };
+
   H.add({
     key: 'dtex5', raid: BB, en: ['the windward wilds (extreme)'], names: ['극 수호룡 알슈베르도', '극 수호룡 알슈베르도 수렵전'], lv: 100,
     BC: { [BB]: BC, [CB]: WH, [CS]: WH },
@@ -87,7 +103,7 @@
       lines: ['**사슬날 매질** = 든 앞다리 쪽 반이 먼저 터짐 → 반대쪽에 있다가 곧바로 바꿈', '**비상 돌진** = 하얀 사슬날은 양옆으로 · 붉은 사슬날은 가운데로, 4명씩 쉐어', '**돌진 세 번** = 세 번째 표시 옆 → 원이 터지면 그 안으로', '**지맥 공명** = 원 세 번을 버리고 탑 여섯. 탑 자리에 흰 수정이 남음', '**사슬날 약동** = 당긴 앞다리가 왼쪽이면 시계 방향 · 오른쪽이면 반시계 방향'],
       wipe: '탱커 탑 비움 · 마지막 수호룡 난격', text: '포효 → 매질 두 번 → 비상 돌진 · 쇄곡용섬 두 번 → 돌진 세 번 → 회전 사슬날 → 꼬리 → 내리찍기 → 지맥 공명 → 파상 용섬 → 수호룡 난격 → 사슬날 약동 → 지맥 공명 2 → 용섬포 세 번 → 강화 쇄곡용섬 → 앞 순서 반복 → 지맥 공명 3 · 파상 용섬 → 마지막 반복 → 전멸 난격.',
       flow: [['시작', '매질 두 번', '비상 돌진', '#8a8894'], ['돌진', '세 번 돌진', '회전 사슬날', '#a8603a'], ['지맥 1', '원 셋 · 탑', '파상 · 난격', '#7a5ab0'], ['약동', '번호 1~8', '가운데가 안전', '#c08a30'], ['용섬포', '탑 2', '광선 세 번', '#c04a4a'], ['강화', '십자 띠', '매질 두 번', '#4a78b0'], ['마지막', '탑 3 · 파상', '전멸 난격', '#5a5a6a']] },
-    PH: chain([
+    PH: RND(CUT(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'ark0', name: '준비 · 추천 징 · 자리', color: '#b8a070',
         wake: '들어가기 전에: 쉐어 두 조 · 탑 자리 · 약동 번호 자리만 정하면 됨. 징은 동서남북 넷이면 충분함.',
@@ -145,9 +161,9 @@
               '[수호룡 공명 + 백광] 가운데 폭 16m가 터지며 4명씩 쉐어: T1 조 = 보스 쪽, T2 조 = 먼 쪽.'
             ],
             seq: [
-              { s: '왼쪽에 늘어섬', bm: { [BB]: SE }, face: { [BB]: 0 }, mv: two([8.6, 10], [8.6, -3]) },
+              { s: '왼쪽에 늘어섬', bm: { [BB]: { to: SE, end: 0.45 } }, face: { [BB]: 0 }, mv: two([8.6, 10], [8.6, -3]) },
               { s: '하얀색 확인', cast: '사슬날 비상 돌진: 수호룡 공명', by: BB, face: { [BB]: 0 }, form: { [BB]: '왼당김' } },
-              { s: '돌진', cast: '사슬날 비상 돌진: 수호룡 공명', by: BB, bm: { [BB]: NE_ }, face: { [BB]: 0 }, form: { [BB]: '' } },
+              { s: '돌진', cast: '사슬날 비상 돌진: 수호룡 공명', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, face: { [BB]: 0 }, form: { [BB]: '' } },
               { s: '바깥으로', cast: '백광', by: BB, mk: ['T1', 'T2'], mkc: CY, face: { [BB]: 180 }, mv: two([14.4, -11], [14.4, 3]) },
               { s: '띠 + 4:4 쉐어', cast: '수호룡 공명', by: BB, face: { [BB]: 180 } }
             ],
@@ -156,7 +172,7 @@
             kp: ['하얀색 = 양옆이 안전', '4명씩 앞뒤'] },
 
           { h: '쇄곡용섬(발밑 원 두 번 + 가로 띠) → 비상 돌진(붉은 사슬날) + 용빛 → 사슬날 매질 · 포효', en: "Wyvern's Rattle → Siegeflight (red) → Dragonspark", cast: '쇄곡용섬',
-            d: [BOSS({ xy: NE_ }), ROW(-16, 1, 'warn', 1), ...DROP([10, -7.6], 2), ROW(-16, 2), ROW(-8, 3), ...DROP([8.6, -15.8], 4), ROW(0, 4), ROW(8, 5), ROW(16, 5), CEN(8, 6, 'warn', 6), CEN(8, 7), ...OUTER(8), ON('T1', M(0, 9.4), 6 * U, 8, 'safe'), ON('T2', M(0, -5), 6 * U, 8, 'safe')],
+            d: [BOSS({ xy: NE_ }), ROW(-16, 1, 'warn', 1), ...DROP([10, -7.6], 2), ROW(-16, 2), ROW(-8, 3), ...DROP([8.6, -15.8], 4), ROW(0, 4), ROW(8, 5), ROW(16, 5), CEN(8, 6, 'warn', 6), CEN(8, 7), ...OUTER(8), ON('T1', M(0, 6.4), 6 * U, 8, 'safe'), ON('T2', M(0, -7.2), 6 * U, 8, 'safe')],
             cap: '쇄곡용섬 = 보스 쪽 끝에서 폭 8m 가로 띠가 약 2.6초마다 한 칸씩 전진(다섯 번) + 모두의 발밑에 원(6m) 두 번(겹친 원은 셋으로 줄여 그림) · 붉은 사슬날 = 돌진한 뒤 양옆이 터짐 → 가운데 폭 8m가 안전 · 그림: 북쪽에서 시작해 다시 남쪽으로 돌진하는 예시',
             start: two([14.4, -11], [14.4, 3]),
             steps: [
@@ -170,14 +186,14 @@
               '[용의 섬광 + 용빛] 양옆이 터지며 4명씩 쉐어: 가운데 선 위, T1 조 = 보스 쪽 · T2 조 = 먼 쪽. 뒤이어 사슬날 매질 두 번 · 포효.'
             ],
             seq: [
-              { s: '둘째 칸에 모임', cast: '쇄곡용섬', by: BB, bm: { [BB]: NE_ }, face: { [BB]: 180 }, mk: R8, mkc: ORA, mv: ST([10, -7.6], R8, 0.6) },
-              { s: '옆으로 비킴', cast: '용의 섬광', by: BB, mk: [], mv: ST([1.8, -8], R8, 0.6) },
-              { s: '첫 칸으로', cast: '용의 섬광', by: BB, mk: R8, mkc: ORA, mv: ST([8.6, -15.8], R8, 0.6) },
-              { s: '되돌아옴', cast: '용의 섬광', by: BB, mk: [], mv: ST([8.6, -7.4], R8, 0.5) },
-              { s: '다음 돌진 준비', cast: '용의 섬광', by: BB, mv: two([-8.6, -10], [-8.6, 3]) },
+              { s: '둘째 칸에 모임', cast: '쇄곡용섬', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, face: { [BB]: 180 }, mk: R8, mkc: ORA, mv: ST([10, -7.6], R8, 0.6) },
+              { s: '옆으로 비킴', cast: '용의 섬광', by: BB, mk: [], face: { [BB]: 180 }, mv: ST([0.8, -8.2], R8, 0.6) },
+              { s: '첫 칸으로', cast: '용의 섬광', by: BB, mk: R8, mkc: ORA, face: { [BB]: 180 }, mv: ST([8.6, -15.6], R8, 0.5) },
+              { s: '되돌아옴', cast: '용의 섬광', by: BB, mk: [], face: { [BB]: 180 }, mv: ST([8.6, -7.4], R8, 0.5) },
+              { s: '다음 돌진 준비', cast: '용의 섬광', by: BB, face: { [BB]: 180 }, mv: two([-8.6, -10], [-8.6, 1.4]) },
               { s: '붉은색 확인', cast: '사슬날 비상 돌진: 용의 섬광', by: BB, face: { [BB]: 180 }, form: { [BB]: '왼당김' } },
-              { s: '돌진', cast: '사슬날 비상 돌진: 용의 섬광', by: BB, bm: { [BB]: SE }, face: { [BB]: 180 }, form: { [BB]: '' }, mk: ['T1', 'T2'], mkc: RED },
-              { s: '가운데 4:4 쉐어', cast: '용의 섬광', by: BB, face: { [BB]: 0 }, mv: two([0, 9.4], [0, -5], 0.42) }
+              { s: '돌진', cast: '사슬날 비상 돌진: 용의 섬광', by: BB, bm: { [BB]: { to: SE, end: 0.45 } }, face: { [BB]: 180 }, form: { [BB]: '' }, mk: ['T1', 'T2'], mkc: RED },
+              { s: '가운데 4:4 쉐어', cast: '용의 섬광', by: BB, face: { [BB]: 0 }, mv: two([0, 6.4], [0, -7.2], 0.42) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
             roles: rl([['가운데 선', '보스 쪽'], ['가운데 선', '먼 쪽'], ['가운데 선', '보스 쪽'], ['가운데 선', '먼 쪽'], ['가운데 선', '보스 쪽'], ['가운데 선', '보스 쪽'], ['가운데 선', '먼 쪽'], ['가운데 선', '먼 쪽']]),
@@ -203,10 +219,10 @@
               '[남은 고리] 끝날 때까지 보스 발밑에 붙어 있음: 이후 보스가 가운데로 돌아감.'
             ],
             seq: [
-              { s: '셋째 옆으로', cast: '돌진', by: BB, bm: { [BB]: R0 }, face: { [BB]: 308 }, mv: ST(WAIT, R8, 0.5) },
-              { s: '첫 돌진', cast: '돌진', by: BB, bm: { [BB]: R1 }, face: { [BB]: 308 } },
-              { s: '둘째 돌진', cast: '돌진', by: BB, bm: { [BB]: R2 }, face: { [BB]: 150 } },
-              { s: '셋째 돌진', cast: '돌진', by: BB, bm: { [BB]: R3 }, face: { [BB]: 270 } },
+              { s: '셋째 옆으로', cast: '돌진', by: BB, bm: { [BB]: { to: R0, end: 0.45 } }, face: { [BB]: 308 }, mv: ST(WAIT, R8, 0.5) },
+              { s: '첫 돌진', cast: '돌진', by: BB, bm: { [BB]: { to: R1, end: 0.45 } }, face: { [BB]: 308 } },
+              { s: '둘째 돌진', cast: '돌진', by: BB, bm: { [BB]: { to: R2, end: 0.45 } }, face: { [BB]: 150 } },
+              { s: '셋째 돌진', cast: '돌진', by: BB, bm: { [BB]: { to: R3, end: 0.45 } }, face: { [BB]: 270 } },
               { s: '원 기다림', cast: '용의 섬광', by: BB, face: { [BB]: 270 } },
               { s: '안으로', cast: '용의 섬광', by: BB, mv: ST(IN3, R8, 0.42) },
               { s: '보스 발밑', cast: '용의 섬광', by: BB }
@@ -229,7 +245,7 @@
               '[둘째 매질 · 포효] 4초 뒤 반대쪽 절반: 건너간 다음 포효를 경감으로 받음.'
             ],
             seq: [
-              { s: '꼬리 쪽으로 산개', cast: '회전 사슬날: 용의 섬광', by: BB, bm: { [BB]: V }, form: { [BB]: '꼬리오른' }, face: { [BB]: 0 }, mk: R8, mkc: ORA, mv: OB },
+              { s: '꼬리 쪽으로 산개', cast: '회전 사슬날: 용의 섬광', by: BB, bm: { [BB]: { to: V, end: 0.45 } }, form: { [BB]: '꼬리오른' }, face: { [BB]: 0 }, mk: R8, mkc: ORA, mv: OB },
               { s: '반쪽 + 산개', cast: '용빛 발산', by: BB, form: { [BB]: '꼬리오른' }, face: { [BB]: 0 } },
               { s: '꼬리 피하기', cast: '꼬리 내려치기', by: BB, mk: [], form: { [BB]: '꼬리들기' }, face: { [BB]: 0 }, mv: { T1: M(0, -8.2), D1: M(-7.8, 1), D2: M(7.8, 1), T2: M(5.4, -6.4), D3: M(-10, -6), H1: M(-11, 4), D4: M(11, -5), H2: M(11, 5) } },
               { s: '직선', cast: '꼬리 내려치기', by: BB, form: { [BB]: '꼬리들기' }, face: { [BB]: 0 } },
@@ -278,7 +294,7 @@
               '[파상 용섬 2] 방향이 바뀐 원 넷: 첫 원이 지나간 자리로 들어감.',
               '[파상 용섬 3 + 용빛 발산] 다시 바뀐 원 넷과 산개 원: 원이 지나간 네 방향에 안팎 두 명씩.',
               '[파상 용섬 4 + 용빛 발산] 한 번 더 반대로: 네 방향에 안팎 두 명씩.',
-              '[수호룡 난격] 두 번 이어진 뒤 크게 한 번: 경감 · 보호막을 모두 겹쳐 받음. 뒤이어 포효.'
+              '[수호룡 난격] 전체 피해가 두 번 이어진 뒤 크게 한 번: 경감 · 보호막을 모두 겹쳐 받음. 뒤이어 포효.'
             ],
             seq: [
               { s: '동 · 서 끝으로', cast: '파상 용섬', by: BB, face: { [BB]: 180 }, mv: Object.assign(ST([-15.7, -1.3], ['T1', 'H1', 'D1', 'D3'], 0.4), ST([15, 1.7], ['T2', 'H2', 'D2', 'D4'], 0.36)) },
@@ -299,7 +315,7 @@
         wake: '이 수렵전에서 가장 많이 무너지는 곳. 번호 차례가 온 사람만 끝으로, 나머지는 늘 가운데.',
         cards: [
           { h: '사슬날 약동: 번호 1~8 차례로 뛰어들기 + 바깥 반쪽 휩쓸기', en: 'Clamorous Chase', cast: '사슬날 약동',
-            d: [BOSS(), ...MKS({ sq: 1 }), ...[0, 1, 2, 3].flatMap(i => [ZC(A(JP[i], 19), 6 * U, i + 2, 'warn', i + 2), SWP(JP[i], i + 2)]), SWP(JP[0], 6), SWP(JP[1], 7), SWP(JP[2], 8), SWP(JP[3], 9)],
+            d: [BOSS(), ...MKS({ sq: 1 }), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [ZC(A(JP[i % 4], 19), 6 * U, i + 2, 'bad', i + 2, { dl: 0.15, til: 0.5 }), SWP(JP[i % 4], i + 2)])],
             cap: '머리 위 번호 순서로 3초마다 한 명에게 뛰어듦(6m) → 2초 뒤 그 자리에서 바깥 반쪽을 휩쓺, 여덟 번 · 가운데는 끝까지 안전 · 왼쪽 앞다리를 당기면 시계 방향(1 · 5번 B → 2 · 6번 C → 3 · 7번 D → 4 · 8번 A), 오른쪽을 당기면 반시계 방향(1 · 5번 D, 3 · 7번 B) · 그림: 시계 방향, D1 = 1번 예시',
             start: HOME,
             steps: [
@@ -314,15 +330,15 @@
               '[8번 · A · 포효] 마지막이 가운데로 돌아오면 끝: 이어지는 포효에 대비해 회복.'
             ],
             seq: [
-              { s: '1번 B · 2번 C', cast: '사슬날 약동', by: BB, bm: { [BB]: NE_ }, form: { [BB]: '왼당김' }, face: { [BB]: 180 }, mk: NUM, mv: Object.assign({}, MID, { D1: EDG(0), D2: EDG(1) }) },
-              { s: '1번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(90, 19) }, form: { [BB]: '' }, face: { [BB]: 135 }, mv: { D1: MID.D1, D3: EDG(2) } },
-              { s: '2번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(180, 19) }, face: { [BB]: 225 }, mv: { D2: MID.D2 } },
-              { s: '3번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(270, 19) }, face: { [BB]: 315 }, mv: { D3: MID.D3, D4: A(0, 11.5) } },
-              { s: '4번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(0, 19) }, face: { [BB]: 45 }, mv: { D4: MID.D4, T1: A(90, 11.5) } },
-              { s: '5번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(90, 19) }, face: { [BB]: 135 }, mv: { T1: MID.T1, T2: A(180, 11.5) } },
-              { s: '6번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(180, 19) }, face: { [BB]: 225 }, mv: { T2: MID.T2, H1: A(270, 11.5) } },
-              { s: '7번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(270, 19) }, face: { [BB]: 315 }, mv: { H1: MID.H1, H2: A(0, 11.5) } },
-              { s: '8번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: A(0, 19) }, face: { [BB]: 45 }, mv: { H2: MID.H2 } }
+              { s: '1번 B · 2번 C', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, form: { [BB]: '왼당김' }, face: { [BB]: 180 }, mk: NUM, mv: Object.assign({}, MID, { D1: EDG(0), D2: EDG(1) }) },
+              { s: '1번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(90, 19), end: 0.45 } }, form: { [BB]: '' }, face: { [BB]: 135 }, mv: { D1: MID.D1, D3: EDG(2) } },
+              { s: '2번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(180, 19), end: 0.45 } }, face: { [BB]: 225 }, mv: { D2: MID.D2 } },
+              { s: '3번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(270, 19), end: 0.45 } }, face: { [BB]: 315 }, mv: { D3: MID.D3, D4: A(0, 11.5) } },
+              { s: '4번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(0, 19), end: 0.45 } }, face: { [BB]: 45 }, mv: { D4: [EDG(3), MID.D4], T1: A(90, 11.5) } },
+              { s: '5번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(90, 19), end: 0.45 } }, face: { [BB]: 135 }, mv: { T1: [EDG(4), MID.T1], T2: A(180, 11.5) } },
+              { s: '6번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(180, 19), end: 0.45 } }, face: { [BB]: 225 }, mv: { T2: [EDG(5), MID.T2], H1: A(270, 11.5) } },
+              { s: '7번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(270, 19), end: 0.45 } }, face: { [BB]: 315 }, mv: { H1: [EDG(6), MID.H1], H2: A(0, 11.5) } },
+              { s: '8번 → 가운데', cast: '사슬날 약동', by: BB, bm: { [BB]: { to: A(0, 19), end: 0.45 } }, face: { [BB]: 45 }, mv: { H2: [EDG(7), MID.H2] } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8, 9],
             roles: SAME(['자기 번호 차례에만 끝으로', '맞으면 바로 가운데']),
@@ -335,7 +351,7 @@
         wake: '탑은 앞과 똑같이. 그다음 광선 세 번을 동쪽 → 서쪽 → 동쪽으로 버리고 반대편에 모임.',
         cards: [
           { h: '지맥 공명 2(탑 여섯) → 용섬포 세 번(따라오는 직선) + 백광 → 용빛 발산', en: "Aetheric Resonance → Wyvern's Weal ×3", cast: '용섬포',
-            d: [BOSS({ xy: NE_ }), ...CR(1, 4), BEAM(103, 2), BEAM(215, 3), ...CRX(3), BEAM(252, 4), BEAM(147, 5), ON('T1', M(10.4, -14.4), 6 * U, 5, 'safe'), ON('T2', M(15.2, -5), 6 * U, 5, 'safe'), BEAM(103, 6), BEAM(215, 7), ...SPO(S8, 8)],
+            d: [BOSS({ xy: NE_ }), ...CR(1, 4), BEAM(103, 2), BEAM(215, 3), ...CRX(3), BEAM(252, 4), BEAM(147, 5), ON('T1', M(10.4, -14.4), 6 * U, 5, 'safe'), ON('T2', M(16.6, -3.4), 6 * U, 5, 'safe'), BEAM(103, 6), BEAM(215, 7), ...SPO(S8, 8)],
             cap: '용섬포 = 표식이 붙은 한 명 쪽으로 폭 6m 직선을 쏜 뒤 약 7초 동안 그 사람을 천천히 따라 돎, 세 번 · 첫 번째 도중에 흰 수정 여섯이 터짐 · 두 번째 끝에 4명씩 쉐어 · 번호와 달리 누가 걸릴지는 무작위(그림은 D3 → D4 → D1 예시)',
             start: T6,
             steps: [
@@ -349,11 +365,11 @@
               '[용빛 발산] 모두에게 산개 원(6m): 정해 둔 여덟 자리로.'
             ],
             seq: [
-              { s: '동쪽에서 유도', cast: '용섬포', by: BB, bm: { [BB]: NE_ }, face: { [BB]: 180 }, mk: ['D3'], mkc: RED, mv: Object.assign(NWG(['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D4']), { D3: M(12, -14.4) }) },
+              { s: '동쪽에서 유도', cast: '용섬포', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, face: { [BB]: 180 }, mk: ['D3'], mkc: RED, mv: Object.assign(NWG(['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D4']), { D3: M(12, -14.4) }) },
               { s: '서쪽 합류', cast: '용섬포', by: BB, face: { [BB]: 103 }, mk: [], mv: NWG() },
               { s: '수정 폭발', cast: '용의 섬광', by: BB, face: { [BB]: 215 } },
               { s: '서쪽에서 유도', cast: '용섬포', by: BB, face: { [BB]: 252 }, mk: ['D4'], mkc: RED, mv: Object.assign(ST([1, -11.6], ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3'], 0.6), { D4: M(-2.4, -8.4) }) },
-              { s: '4:4 쉐어', cast: '백광', by: BB, face: { [BB]: 147 }, mk: ['T1', 'T2'], mkc: CY, mv: two([10.4, -14.4], [15.2, -5], 0.5) },
+              { s: '4:4 쉐어', cast: '백광', by: BB, face: { [BB]: 147 }, mk: ['T1', 'T2'], mkc: CY, mv: two([10.4, -14.4], [16.6, -3.4], 0.5) },
               { s: '동쪽에서 유도', cast: '용섬포', by: BB, face: { [BB]: 103 }, mk: ['D1'], mkc: RED, mv: Object.assign(NWG(['T1', 'T2', 'H1', 'H2', 'D2', 'D3', 'D4']), { D1: M(4, -10.6) }) },
               { s: '서쪽 대기', cast: '용섬포', by: BB, face: { [BB]: 215 }, mk: [], mv: NWG() },
               { s: '여덟 산개', cast: '용빛 발산', by: BB, face: { [BB]: 180 }, mk: R8, mkc: ORA, mv: S8 }
@@ -382,7 +398,7 @@
               '[마지막] 다시 가운데로: 띠가 바깥으로 사라지고 포효가 이어짐.'
             ],
             seq: [
-              { s: '십자 사이', cast: '강화 쇄곡용섬', by: BB, bm: { [BB]: NE_ }, face: { [BB]: 180 }, mv: ST([0, 10], R8, 0.75) },
+              { s: '십자 사이', cast: '강화 쇄곡용섬', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, face: { [BB]: 180 }, mv: ST([0, 10], R8, 0.75) },
               { s: '가운데로', cast: '용의 섬광', by: BB, face: { [BB]: 180 }, mv: ST([0, 0], R8, 0.6) },
               { s: '그대로', cast: '용의 섬광', by: BB, form: { [BB]: '오른들기' }, face: { [BB]: 180 } },
               { s: '매질 1', cast: '사슬날 매질', by: BB, form: { [BB]: '오른들기' }, face: { [BB]: 180 }, mv: ST([10, 5.2], R8, 0.5) },
@@ -409,7 +425,7 @@
               '[매질 2 · 포효] 4초 뒤 반대쪽 절반: 건너간 다음 포효를 받음.'
             ],
             seq: [
-              { s: '꼬리까지 같은 순서', cast: '꼬리 내려치기', by: BB, bm: { [BB]: V }, form: { [BB]: '꼬리들기' }, face: { [BB]: 0 }, mv: { T1: M(0, -8.2), D1: M(-7.8, 1), D2: M(7.8, 1), T2: M(5.4, -6.4), D3: M(-10, -6), H1: M(-11, 4), D4: M(11, -5), H2: M(11, 5) } },
+              { s: '꼬리까지 같은 순서', cast: '꼬리 내려치기', by: BB, bm: { [BB]: { to: V, end: 0.45 } }, form: { [BB]: '꼬리들기' }, face: { [BB]: 0 }, mv: { T1: M(0, -8.2), D1: M(-7.8, 1), D2: M(7.8, 1), T2: M(5.4, -6.4), D3: M(-10, -6), H1: M(-11, 4), D4: M(11, -5), H2: M(11, 5) } },
               { s: '정면 쉐어', cast: '사슬날 내리찍기', by: BB, form: { [BB]: '' }, face: { [BB]: 0 }, mk: ['H1'], mkc: CY, mv: ST([0, -10], R8, 0.9) },
               { s: '뒤로 빠짐', cast: '용의 섬광', by: BB, face: { [BB]: 0 }, mk: [], mv: ST([3, 11], R8, 1) },
               { s: '큰 원', cast: '용의 섬광', by: BB, face: { [BB]: 0 } },
@@ -430,7 +446,7 @@
             cap: '탑 여섯은 앞과 똑같음 · 파상 용섬 = 원(6m)이 동쪽 끝에서 서쪽으로 8m씩 여섯 번, 두 줄씩 3초 간격으로 세 번 · 흰 수정은 원이 닿으면 터짐 · 원 하나와 수정 하나를 함께 맞으면 위험 · 줄 순서는 예시',
             start: T6,
             steps: [
-              '[포효 · 파상 용섬 전조] 동쪽 끝에 첫 두 줄: 큰 수정에서 먼 동쪽에서 두 줄 사이에 섬.',
+              '[포효 · 파상 용섬 전조] 전체 피해와 함께 동쪽 끝에 첫 두 줄: 큰 수정에서 먼 동쪽, 두 줄 사이에 섬.',
               '[첫 두 줄 + 수정 폭발] 두 줄이 지나가며 수정이 터짐: 줄 사이에서 기다림.',
               '[둘째 두 줄] 서 있던 가운데로 옴: 첫 두 줄이 지나간 자리로 들어감.',
               '[셋째 두 줄] 바깥 가장자리로 지나감: 그대로 있으면 안전.',
@@ -438,9 +454,9 @@
               '[큰 원 → 매질 두 번] 내리찍은 자리에 큰 원(12m): 뒤로 빠져나온 다음 매질까지 피함.'
             ],
             seq: [
-              { s: '동쪽 두 줄 사이', cast: '포효', by: BB, bm: { [BB]: V }, tint: FLASH, face: { [BB]: 180 }, mv: ST([15, 1.3], R8, 0.36) },
+              { s: '동쪽 두 줄 사이', cast: '포효', by: BB, bm: { [BB]: { to: V, end: 0.45 } }, tint: FLASH, face: { [BB]: 180 }, mv: ST([16, 1.2], R8, 0.44) },
               { s: '첫 두 줄', cast: '파상 용섬', by: BB, face: { [BB]: 180 } },
-              { s: '지나간 자리로', cast: '파상 용섬', by: BB, face: { [BB]: 180 }, mv: ST([15.6, 10.2], R8, 0.32) },
+              { s: '지나간 자리로', cast: '파상 용섬', by: BB, face: { [BB]: 180 }, mv: ST([15.6, 10.2], R8, 0.42) },
               { s: '셋째 두 줄', cast: '파상 용섬', by: BB, face: { [BB]: 180 } },
               { s: '정면 쉐어', cast: '사슬날 내리찍기', by: BB, face: { [BB]: 0 }, mk: ['H1'], mkc: CY, mv: ST([0, -10], R8, 0.9) },
               { s: '뒤로 빠짐', cast: '용의 섬광', by: BB, face: { [BB]: 0 }, mk: [], mv: ST([3, 11], R8, 1) }
@@ -460,13 +476,13 @@
               '[회전 사슬날 + 산개] 꼬리 쪽 반에서 넓게 산개: 이어서 꼬리 직선을 피함.',
               '[내리찍기] 정면 8명 쉐어: 끝나면 큰 원에서 빠져나감.',
               '[매질 두 번 · 포효 두 번] 든 앞다리 반대쪽 → 반대: 남은 경감으로 포효를 받음.',
-              '[수호룡 난격: 전멸] 시전 5초 뒤 세 번째 타격이 전멸: 그 전에 처치.'
+              '[수호룡 난격: 전멸] 전체 피해 세 번 가운데 세 번째 타격이 전멸(시전 5초 뒤): 그 전에 처치.'
             ],
             seq: [
-              { s: '색 확인 · 돌진', cast: '사슬날 비상 돌진: 수호룡 공명', by: BB, bm: { [BB]: NE_ }, face: { [BB]: 0 } },
+              { s: '색 확인 · 돌진', cast: '사슬날 비상 돌진: 수호룡 공명', by: BB, bm: { [BB]: { to: NE_, end: 0.45 } }, face: { [BB]: 0 } },
               { s: '4:4 쉐어', cast: '백광', by: BB, face: { [BB]: 180 }, mk: ['T1', 'T2'], mkc: CY, mv: two([14.4, -11], [14.4, 3]) },
-              { s: '셋째 자리 옆', cast: '용의 섬광', by: BB, bm: { [BB]: R3 }, face: { [BB]: 270 }, mk: [], mv: ST(WAIT, R8, 0.5) },
-              { s: '꼬리 쪽 산개', cast: '용빛 발산', by: BB, bm: { [BB]: V }, form: { [BB]: '꼬리오른' }, face: { [BB]: 0 }, mk: R8, mkc: ORA, mv: OB },
+              { s: '셋째 자리 옆', cast: '용의 섬광', by: BB, bm: { [BB]: { to: R3, end: 0.45 } }, face: { [BB]: 270 }, mk: [], mv: ST(WAIT, R8, 0.5) },
+              { s: '꼬리 쪽 산개', cast: '용빛 발산', by: BB, bm: { [BB]: { to: V, end: 0.45 } }, form: { [BB]: '꼬리오른' }, face: { [BB]: 0 }, mk: R8, mkc: ORA, mv: OB },
               { s: '정면 쉐어', cast: '사슬날 내리찍기', by: BB, form: { [BB]: '' }, face: { [BB]: 0 }, mk: ['H1'], mkc: CY, mv: ST([0, -10], R8, 0.9) },
               { s: '매질 · 포효', cast: '사슬날 매질', by: BB, form: { [BB]: '왼들기' }, face: { [BB]: 0 }, mk: [], mv: SIDE(1) },
               { s: '전멸기', cast: '수호룡 난격', by: BB, form: { [BB]: '' }, tint: FLASH, mv: HOME, hits: { n: 3 }, tg: TGT(BB), aggro: 'T1' }
@@ -475,7 +491,7 @@
             roles: SAME('아는 순서 그대로'),
             kp: ['모두 앞에 나온 기술', '세 번째 타격 전에 처치'] }
         ] }
-    ]),
+    ]))),
     GL: [
       ['든 앞다리', '어느 쪽?', '치켜든 앞다리 쪽 반이 먼저 터짐. 보스 앞이 어느 쪽인지 먼저 볼 것.'],
       ['사슬날 색', '어디로?', '하얀색 = 가운데가 터짐 → 양옆 · 붉은색 = 양옆이 터짐 → 가운데.'],

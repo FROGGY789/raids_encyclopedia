@@ -28,12 +28,12 @@
   const TGT = (r, L = R8) => Object.fromEntries(L.map(x => [x, r]));
   const MC = (L, c) => Object.fromEntries(L.map(r => [r, c]));
   const r1 = v => +v.toFixed(1), ad = (a, b) => [r1(a[0] + b[0]), r1(a[1] + b[1])];
-  // 네모 발판 밖으로 나가는 원은 발판 모양대로 자름
-  // 보스는 늘 북쪽 끝에서 발판을 바라봄(산불 때는 자리를 옮겨 탑을 봄) → 장면마다 방향 고정
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || []; (c.seq || []).forEach(f => { f.face = f.bm && f.bm[BB] !== undefined && f.bm[BB] !== 'home' ? [0, -40] : 180; });
-    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.on) return; if (o.z !== 'c') { o.clip = 1; return; }
-      const p = o.xy; if (!p || (Math.abs(p[0]) + o.r <= 103 && Math.abs(p[1]) + o.r <= 78)) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
-  const BOSS = (o = {}) => XB(BB, NP, BC, Object.assign({ r: 22 }, o));
+  // 발판 밖으로 나가는 장판은 발판 모양대로 자름(사람을 따라가는 원은 도착 자리에서 자르고, 걸어간 뒤에 뜸)
+  const OUT = (p, r) => Math.abs(p[0]) + r > 100 || Math.abs(p[1]) + r > 75;
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => (c.d || []).forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade') return;
+    if (!o.on) { o.clip = 1; return; }
+    if (!o.xy || !OUT(o.xy, o.r)) return; o.clip = 1; const f = (c.seq || [])[(o.sq || 1) - 1]; if (f && f.mv && f.mv[o.on] && o.dl == null) o.dl = 0.55; }))); return PH; };
+  const BOSS = (o = {}) => XB(BB, NP, BC, Object.assign({ r: 22, look: [0, -40] }, o)); // 늘 북쪽 끝에서 발판 가운데를 바라봄(산불 때 자리를 옮겨도 탑 쪽)
   const VOL = (sq, gq) => [-1, 1].map((s, i) => XB(VC + (i ? '#2' : ''), [s * 150, -20], '#a0523a', Object.assign({ r: 20 }, i ? { nl: 1 } : {}, sq ? { sq } : {}, gq ? { gq } : {})));
 
   /* ── 기본 자리 · 짝 · 산개 ── */
@@ -51,10 +51,11 @@
   const PS = (o, sq) => ['A', 'B', 'C', 'D'].map((k, i) => ON(['T1', 'T2', 'H1', 'H2'][i], o[['T1', 'T2', 'H1', 'H2'][i]], 20, sq, 'safe'));
 
   /* ── 고드름 돌진: 양쪽 위 귀퉁이 고리 중심 · 폭 5m 곡선 ── */
-  const RG = (s, i, sq, k = 'bad') => i < 4 ? DQ([s * 100, -75], 100 + 25 * i, 125 + 25 * i, sq, k, sq) : BQ([s * -85, -75], [s * -85, 75], 25, sq, k, sq);
+  const RG = (s, i, sq, k = 'bad', o = {}) => i < 4 ? DQ([s * 100, -75], 100 + 25 * i, 125 + 25 * i, sq, k, sq, o) : BQ([s * -85, -75], [s * -85, 75], 25, sq, k, sq, o);
+  const RGS = (s, sq, o = {}) => [1, 2, 3, 4].map(i => RG(s, i, sq, 'bad', Object.assign({ dl: (i - 1) * 0.22 }, i === 1 ? o : {}))); // 한 줄씩 이어서
   const ROCK = [[-68, -75], [68, -75], [-41, -75], [41, -75], [-92, -5], [92, -5], [-30, 65], [30, 65]];
   const ROCKS = (sq, gq) => ROCK.map((p, i) => XB(IB + (i ? '#' + (i + 1) : ''), p, '#8ad0f0', Object.assign({ r: 7, sq, gq, dl: i * 0.05 }, i ? { nl: 1 } : {})));
-  const BOOM = (sq, k = 'bad') => ROCK.map(p => ZC(p, 65, sq, k, sq));
+  const BOOM = (sq, k = 'bad') => ROCK.map((p, i) => ZC(p, 65, sq, k, sq, { dl: i * 0.08 })); // 차례차례
   const WALL = stack([-89, -6], R8, 0.55), MID = stack([0, -16], R8, 0.6);
 
   /* ── 산불: 탑 뒤 30° 만 안전 ── */
@@ -63,7 +64,7 @@
   const FIRE6 = ['n', 'ne', 'nw', 'n', 'nw', 'ne'];
   const MF = (i, sq) => CQ(TW, BD[FIRE6[i]], 330, 230, sq, 'bad', sq);
   const BACK = i => { const t = i % 2 ? 'T2' : 'T1', L = R8.filter(r => r !== t), a = BD[FIRE6[i]] + 180, m = { [t]: [0, -54] }; L.forEach((r, j) => { const d = 34 + 8 * Math.floor(j / 2 + 0.5), s = j === 0 ? 0 : (j % 2 ? -1 : 1) * d * 0.13; const u = P(a, d), n = P(a + 90, s); m[r] = [r1(u[0] + n[0]), r1(-50 + u[1] + n[1])]; }); return m; };
-  const MFS = (i, o = {}) => Object.assign({ s: (i + 1) + '번째', cast: '산불', by: BB, bm: { [BB]: BP[FIRE6[i]] }, face: i % 2 ? 'T2' : 'T1', aggro: i % 2 ? 'T2' : 'T1', mv: BACK(i) }, o);
+  const MFS = (i, o = {}) => Object.assign({ s: (i + 1) + '번째', cast: '산불', by: BB, bm: { [BB]: { to: BP[FIRE6[i]], end: 0.45 } }, face: i % 2 ? 'T2' : 'T1', aggro: i % 2 ? 'T2' : 'T1', mv: BACK(i) }, o);
 
   /* ── 번개 페이즈: 부유 칸 여섯 · 깃털 ── */
   const FLT = [[-75, -50], [75, -50], [-25, 0], [25, 0], [-75, 50], [75, 50]], GND = [[-25, -50], [25, -50], [-75, 0], [75, 0], [-25, 50], [25, 50]];
@@ -72,6 +73,7 @@
   const FP = [[75, 0], [25, 50], [-25, 50], [-75, 0], [-25, -50], [25, -50]];
   const TI = { T1: [-25, -50], T2: [25, -50], H1: [-25, 50], H2: [25, 50], D1: [-78, -52], D2: [78, -52], D3: [-78, 52], D4: [78, 52] };
   const TI2 = { D1: TI.T1, D2: TI.T2, D3: TI.H1, D4: TI.H2, T1: TI.D1, T2: TI.D2, H1: TI.D3, H2: TI.D4 };
+  const FAR = Object.fromEntries(Object.entries(stack([89, 24], R8, 0.7)).map(([r, p]) => [r, [[r1(92 + (p[0] - 89) * 0.6), -6], p]])); // 동쪽에 떨어진 깃털 바깥으로 돌아감
   const PUD = (o, sq, k = 'bad', L = R8) => L.map(r => ZC(o[r], 30, sq, k, sq));
 
   /* ── 얼음 페이즈: 눈사태(대각선 절반) · 냉기 재앙 구체 ── */
@@ -88,6 +90,8 @@
   const LINE = (a, sq) => [a, -a].map(x => BQ(O, ad(O, P(180 + x, 260)), 30, sq, 'safe', sq));
   const ROW = (a, ds) => Object.assign({}, ...[[1, ['T1', 'D1', 'D3', 'H1']], [-1, ['T2', 'D2', 'D4', 'H2']]].map(([s, L]) => Object.fromEntries(L.map((r, i) => [r, ad(O, P(180 + s * a, ds[i]))]))));
   const RA = ROW(32.5, [46, 57, 68, 79]), RB = ROW(50, [46, 57, 68, 79]);
+
+  const BEA = { T1: SF, D1: SF, T2: SI, D2: SI, D3: ST, D4: ST, H1: ST, H2: ST };
 
   const rl = L => L.map(x => Array.isArray(x) ? x : [x, '']);
   const SAME = t => rl(R8.map(() => t));
@@ -126,7 +130,7 @@
         wake: '처음은 늘 불 땅. 발리가르만다의 모션 셋(앞발 · 바람 · 입)과 탱커 탑이 핵심. 모션은 첫 번째에만 화면 가운데에 글이 뜸.',
         cards: [
           { h: '고드름 돌진(파란 곡선 열 줄) → 얼음 덩어리 파열', en: 'Spikesicle · Sphere Shatter', cast: '고드름 돌진',
-            d: [SQ, BOSS(), RG(1, 0, 1, 'warn'), RG(-1, 0, 1, 'warn'), { z: 'arrow', a: [-10, 30], b: [60, 30], w: 12, k: 'warn', sq: 1, gq: 1 }, RG(1, 0, 2), RG(-1, 0, 2), RG(-1, 1, 3), RG(-1, 2, 3), RG(-1, 3, 3), RG(-1, 4, 3), ...ROCKS(4, 5), RG(1, 1, 4), RG(1, 2, 4), RG(1, 3, 4), RG(1, 4, 4), ...BOOM(5)],
+            d: [SQ, BOSS(), RG(1, 0, 1, 'warn'), RG(-1, 0, 1, 'warn'), { z: 'arrow', a: [-10, 30], b: [60, 30], w: 12, k: 'warn', sq: 1, gq: 1 }, RG(1, 0, 2), RG(-1, 0, 2), ...RGS(-1, 3), ...ROCKS(4, 5), ...RGS(1, 4), ...BOOM(5)],
             cap: '폭 5m 곡선이 1초 남짓 간격으로 한쪽 끝까지 밀려갔다가 반대쪽으로 되돌아옴 → 곡선이 멀어지는 쪽의 반대편 벽에 붙었다가, 첫 두 줄이 지나가면 보스 앞 가운데로 · 뒤이어 솟은 얼음 덩어리가 13m 원으로 터지지만 보스 앞 가운데는 비어 있음 · 방향은 매번 다름(그림은 왼쪽에서 오른쪽으로 가는 예시)',
             start: HOME,
             steps: [
@@ -191,7 +195,7 @@
               { s: '똬리 + 쉐어', cast: '휘감는 똬리', by: BB },
               { s: '입', cast: '속삭이는 숨결', by: BB, mv: PBRE },
               { s: '숨결 + 쉐어', cast: '속삭이는 숨결', by: BB },
-              { s: '움직이기', mk: ['D1', 'D2', 'D3', 'D4'], mkc: BLU, mv: { D1: [[-40, -56], [-52, -24], [-30, -40]], D2: [[40, -56], [52, -24], [30, -40]], D3: [[-60, 0], [-40, 26], [-62, 34]], D4: [[60, 0], [40, 26], [62, 34]], T1: HOME.T1, T2: HOME.T2, H1: HOME.H1, H2: HOME.H2 } }
+              { s: '움직이기', mk: ['D1', 'D2', 'D3', 'D4'], mkc: BLU, mv: { D1: [[-40, -56], [-66, -44], [-52, -22]], D2: [[40, -56], [66, -44], [52, -22]], D3: [[-60, 0], [-40, 26], [-62, 34]], D4: [[60, 0], [40, 26], [62, 34]], T1: HOME.T1, T2: HOME.T2, H1: HOME.H1, H2: HOME.H2 } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             roles: rl(['D1과 짝', 'D2와 짝', 'D3과 짝', 'D4와 짝', ['T1과 짝', '얼음 표식이면 움직이기'], ['T2와 짝', '얼음 표식이면 움직이기'], ['H1과 짝', '얼음 표식이면 움직이기'], ['H2와 짝', '얼음 표식이면 움직이기']]),
@@ -201,7 +205,7 @@
           { h: '산불(탱커 탑 여섯 번 · 탑 뒤만 안전)', en: 'Mountain Fire', cast: '산불',
             d: [SQ, BOSS(), ...VOL(), TOWER(1, 7), ...[0, 1, 2, 3, 4, 5].map(i => MF(i, i + 2))],
             cap: '탑 = 탱커 한 명이 들어가는 강한 공격 · 탱커가 받으면 그 뒤 좁은 부채꼴만 안전 · 약 5초 간격으로 여섯 번 · 한 번 받은 탱커는 이어서 받을 수 없어 T1 · T2 번갈아(홀수 T1 · 짝수 T2) · 발리가르만다는 북쪽에서 시작해 북동 · 북서로 옮겨 다님 → 늘 탑을 사이에 두고 반대편(징 1 · 2 근처) · 옮기는 순서는 예시',
-            start: Object.assign({}, HOME, { D1: [-30, -40], D2: [30, -40], D3: [-62, 34], D4: [62, 34] }),
+            start: Object.assign({}, HOME, { D1: [-52, -22], D2: [52, -22], D3: [-62, 34], D4: [62, 34] }),
             steps: [
               '[산불] 보스 앞에 탱커용 탑이 생김: 첫 번째는 늘 정면. T1이 탑에 들어가고 나머지는 탑 바로 뒤에 모임.',
               '[산불 1 · T1] 보스 북쪽 → 탑 뒤 남쪽이 안전: 생존기로 받음.',
@@ -221,7 +225,7 @@
             kp: ['T1 홀수 · T2 짝수', '보스 — 탑 — 우리'] },
 
           { h: '화염의 재난(4:4 쉐어 세 번 · 앞으로 나아가기) → 재난의 얼음', en: 'Scourge of Fire · Scourge of Ice', cast: '화염의 재난',
-            d: [SQ, BOSS(), ...VOL(), ...[28, -20, -62].flatMap((y, i) => [ON('H1', [-25, y], 25, i + 2, 'safe'), ON('H2', [25, y], 25, i + 2, 'safe'), ZC([-25, y], 30, i + 3, 'bad', 5), ZC([25, y], 30, i + 3, 'bad', 5)])],
+            d: [SQ, BOSS(), ...VOL(), ...[28, -20, -62].flatMap((y, i) => [ON('H1', [-25, y], 25, i + 2, 'safe'), ON('H2', [25, y], 25, i + 2, 'safe'), Object.assign(ZC([-25, y], 30, i + 3), { gq: undefined }), Object.assign(ZC([25, y], 30, i + 3), { gq: undefined })])],
             cap: '힐러 둘에게 주황 쉐어 표식 → 넷씩 세 번(3초 간격) · 맞은 자리마다 6m 불바닥이 남음 → 한 번 맞을 때마다 앞으로 한 칸 · 세 번째가 끝나면 좌우 끝으로 빠지면서 파란 표식은 계속 움직임',
             start: BACK(5),
             steps: [
@@ -236,7 +240,7 @@
               { s: '첫 번째', cast: '화염의 재난', by: BB, mk: ['H1', 'H2'], mkc: ORA },
               { s: '두 번째', cast: '화염의 재난', by: BB, mk: ['H1', 'H2'], mkc: ORA, mv: LP([-25, -20], [25, -20]) },
               { s: '세 번째', cast: '화염의 재난', by: BB, mk: ['H1', 'H2'], mkc: ORA, mv: LP([-25, -62], [25, -62]) },
-              { s: '옆으로', mk: ['T1', 'T2', 'H1', 'H2'], mkc: BLU, mv: { T1: [[-76, -56], [-84, -30], [-72, -40]], D1: [-88, -62], D3: [-88, 6], H1: [[-74, -20], [-90, -14], [-74, 0]], T2: [[76, -56], [84, -30], [72, -40]], D2: [88, -62], D4: [88, 6], H2: [[74, -20], [90, -14], [74, 0]] } }
+              { s: '옆으로', mk: ['T1', 'T2', 'H1', 'H2'], mkc: BLU, mv: { T1: [[-76, -56], [-84, -30], [-72, -40]], D1: [-88, -62], D3: [[-72, -46], [-88, 6]], H1: [[-74, -20], [-90, -14], [-74, 0]], T2: [[76, -56], [84, -30], [72, -40]], D2: [88, -62], D4: [[72, -46], [88, 6]], H2: [[74, -20], [90, -14], [74, 0]] } }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl(['서쪽 조', '동쪽 조', ['서쪽 쉐어 대상', '세 번 사이 회복'], ['동쪽 쉐어 대상', '세 번 사이 회복'], '서쪽 조', '동쪽 조', '서쪽 조', '동쪽 조']),
@@ -285,9 +289,9 @@
             ],
             seq: [
               { s: '전체 피해', cast: '재앙의 징조', by: BB, tint: FLASH, mv: LP([-25, 0], [25, 0]) },
-              { s: '한 줄로', cast: '재앙의 포효', by: BB, mv: RA, tg: { T1: SF, D1: SF, T2: SI, D2: SI, D3: ST, D4: ST, H1: ST, H2: ST } },
-              { s: '쉐어', cast: '재앙의 포효', by: BB },
-              { s: '바깥으로', cast: '재앙의 메아리', by: BB, mv: RB },
+              { s: '한 줄로', cast: '재앙의 포효', by: BB, mv: RA, tg: BEA },
+              { s: '쉐어', cast: '재앙의 포효', by: BB, tg: BEA },
+              { s: '바깥으로', cast: '재앙의 메아리', by: BB, mv: RB, tg: BEA },
               { s: '되돌아오기', cast: '재앙의 포효', by: BB, mv: RA, tg: TGT(ST) }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -354,11 +358,11 @@
             seq: [
               { s: '서쪽 끝', cast: '깃털 우박', by: BB, mk: [], mv: stack([-88, 0], R8, 0.8) },
               { s: '북서로', cast: '깃털 우박', by: BB, mv: stack([-84, -56], R8, 0.8) },
-              { s: '북쪽으로', cast: '깃털 우박', by: BB, mv: stack([-2, -62], R8, 0.8) },
+              { s: '북쪽으로', cast: '깃털 우박', by: BB, mv: stack([-2, -56], R8, 0.8) },
               { s: '북동으로', cast: '깃털 우박', by: BB, mv: stack([66, -58], R8, 0.8) },
-              { s: '동쪽 끝', cast: '깃털 우박', by: BB, mv: stack([89, 24], R8, 0.7) },
+              { s: '동쪽 끝', cast: '깃털 우박', by: BB, mv: FAR },
               { s: '깃털 옆', cast: '깃털 우박', by: BB, mv: stack([62, 62], R8, 0.8) },
-              { s: '부수기', mv: { T1: [12, 38], D1: [38, 40], T2: [14, 62], D2: [38, 62], H1: [22, 68], H2: [30, 68], D3: [8, 50], D4: [42, 51] }, tg: TGT(FE + '#2') },
+              { s: '부수기', mv: { T1: [[34, 34], [12, 38]], D1: [38, 40], T2: [14, 62], D2: [38, 62], H1: [22, 68], H2: [30, 68], D3: [[28, 34], [8, 50]], D4: [42, 51] }, tg: TGT(FE + '#2') },
               { s: '낙뢰', cast: '재앙의 낙뢰', by: BB, mv: stack([28, 53], R8, 0.7), bolt: { on: FP.filter((_, i) => i !== 1), c: '#b080ff', t: 0.3, gap: 0.02 } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -463,7 +467,7 @@
               '[재앙 강하] 남쪽 끝에서 6m 원 셋이 터짐: 밀려난 사람은 원과 원 사이.'
             ],
             seq: [
-              { s: '탑', cast: '재앙 강하', by: BB, mv: { T1: [-10, 0], T2: [10, 0], H1: [-58, -30], D1: [-44, -36], H2: [58, -30], D2: [44, -36], D3: [-25, -69], D4: [-15, -69] } },
+              { s: '탑', cast: '재앙 강하', by: BB, mv: { T1: [-10, 0], T2: [10, 0], H1: [-58, -30], D1: [-44, -36], H2: [58, -30], D2: [44, -36], D3: [-29, -69], D4: [-20, -69] } },
               { s: '탱커 둘', cast: '재앙 강하', by: BB, face: 'T1' },
               { s: '넉백', cast: '재앙 강하', by: BB, kb: { dir: 180, d: 125, who: ['D3', 'D4'], resist: ['T1', 'T2', 'H1', 'H2', 'D1', 'D2'], arrow: true } },
               { s: '원 셋', cast: '재앙 강하', by: BB }
@@ -517,7 +521,7 @@
             kp: ['눈사태 반대 절반 먼저', '북쪽 구체의 반대편 징'] },
 
           { h: '번개의 재난(네 명) → 고드름 돌진 + 북십자성(눈사태)', en: 'Scourge of Thunder 1 · Spikesicle + Northern Cross', cast: '고드름 돌진',
-            d: [SQ, BOSS(), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, TH[r], 25, 1, 'bad')), RG(1, 0, 2), RG(-1, 0, 2), { z: 'arrow', a: [-10, 30], b: [60, 30], w: 12, k: 'warn', sq: 2, gq: 2 }, RG(-1, 1, 3), RG(-1, 2, 3), AVA(1, 4, 'warn'), ...ROCKS(4, 6), RG(-1, 3, 4), RG(-1, 4, 4), RG(1, 2, 4), RG(1, 3, 4), AVA(1, 5), ...BOOM(6)],
+            d: [SQ, BOSS(), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, TH[r], 25, 1, 'bad')), RG(1, 0, 2), RG(-1, 0, 2), { z: 'arrow', a: [-10, 30], b: [60, 30], w: 12, k: 'warn', sq: 2, gq: 2 }, ...RGS(-1, 3), AVA(1, 4, 'warn'), ...ROCKS(4, 6), ...RGS(1, 4, { til: 0.45 }), AVA(1, 5), ...BOOM(6)],
             cap: '얼음 땅의 재난의 번개 = 네 명만 5m 원 → 표식 넷은 바깥, 나머지는 가운데 · 고드름 돌진은 처음과 같고 가운데로 모일 때 눈사태가 겹침 → 보스 앞 가운데에서 눈사태가 안 오는 쪽으로 한두 걸음 · 눈사태 방향은 예시',
             start: SAFE_A,
             steps: [
@@ -532,7 +536,7 @@
               { s: '네 명 산개', cast: '번개의 재난', by: BB, mk: ['T1', 'T2', 'H1', 'H2'], mkc: PUR, mv: Object.assign({}, TH, { D1: [-10, -12], D2: [10, -12], D3: [-10, 6], D4: [10, 6] }) },
               { s: '왼쪽 벽', cast: '고드름 돌진', by: BB, mk: [], mv: WALL },
               { s: '보스 앞으로', cast: '고드름 돌진', by: BB, mv: MID },
-              { s: '살짝 왼쪽', cast: '북십자성', by: BB, mv: stack([-13, 0], R8, 0.45) },
+              { s: '살짝 왼쪽', cast: '북십자성', by: BB, mvAfter: true, mv: stack([-13, 0], R8, 0.45) },
               { s: '눈사태', cast: '북십자성', by: BB, tint: ICE },
               { s: '파열', cast: '파열', by: IB, mv: stack([-4, -12], R8, 0.6) }
             ],

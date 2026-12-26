@@ -81,6 +81,7 @@ raw.forEach(def => {
     // 4) 물건 · 장판 시점
     const units = new Map();
     d.forEach(o => { if (o && typeof o.b === 'string') { const b = base(o.b); (units.get(b) || units.set(b, []).get(b)).push(o); } });
+    d.forEach((o, i) => { if (Array.isArray(o)) add('E', id, `물건 목록 ${i}번째가 겹 목록(${o.length}개) → 오류 없이 안 그려짐, 앞에 ... 를 붙이기`); });
     d.forEach(o => {
       if (!o || o.seq) return;
       const nm = o.b ? `「${o.b}」` : o.z ? `장판(${o.z})` : o.t ? `글자「${o.t}」` : o.plat ? `발판` : '물건';
