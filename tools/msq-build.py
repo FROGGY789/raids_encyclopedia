@@ -324,7 +324,22 @@ order = list(KN)
 for D in (A, S):
     for i in D: D[i].sort(key=lambda r: (order.index(r[0]), r[2]) if D is A else (order.index(r[0]), r[4], r[2]))
 F.sort(key=lambda r: (r[2], order.index(r[0])))
-out = {'v': 1, 'X': [EX[i][1] for i in range(6)], 'E': En, 'C': C, 'P': P, 'N': N, 'Q': QS, 'V': V, 'K': KN,
+# 사진 짝: 임무 번호 → [공략 열쇠(assets/raids/<열쇠>.webp), 같은 임무의 공략이면 1 · 극 토벌전 사진을 빌렸으면 0]
+RA = json.load(open(R + '/data/find/a.json', encoding='utf8'))['ra']; I = {}
+key = lambda t: re.sub(r'\s|토벌전|^진 |^극 ', '', t)
+for r in RA:
+    if r[10]: I.setdefault(str(r[10]), [r[0], 1])
+LEND = {'선왕 모그루 모그 XII세 토벌전': 'rmwyd487n', '종언의 결전': 'ewex3'}
+for D in (A, S):
+    for rows in D.values():
+        for r in rows:
+            du = (r[3] if D is A else r[5]) if r[0] == 't' else 0
+            if not du or any(str(i) in I for i in du): continue
+            k = LEND.get(r[1]) or next((x[0] for x in RA if x[2] == 'ex' and key(x[1]) == key(r[1])), '')
+            if k: I[str(du[0])] = [k, 0]
+use = {str(i) for D in (A, S) for rows in D.values() for r in rows if r[0] in 'dtrau' for i in ((r[3] if D is A else r[5]) or [])}
+I = {k: v for k, v in I.items() if k in use}
+out = {'v': 1, 'I': I, 'X': [EX[i][1] for i in range(6)], 'E': En, 'C': C, 'P': P, 'N': N, 'Q': QS, 'V': V, 'K': KN,
        'A': {str(i): A[i] for i in M if A.get(i)}, 'S': {str(i): S[i] for i in M if S.get(i)}, 'B': {str(k): B[k] for k in sorted(B)}, 'F': F}
 os.makedirs(R + '/data/msq', exist_ok=True); dst = R + '/data/msq/msq.json'
 json.dump(out, open(dst, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
