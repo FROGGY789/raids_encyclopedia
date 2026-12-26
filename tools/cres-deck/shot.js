@@ -1,8 +1,8 @@
 // 초승달 섬 강의를 찍고 넘침 · 겹침 · 잘린 글을 찾음 (작업 폴더에서 http 서버를 켠 뒤)
-//   NODE_PATH=$(npm root -g) node tools/cres-deck/shot.js <저장 폴더> [pc|m|wide|short] [장번호,…|a-b] [last|all] [http://127.0.0.1:8791]
+//   NODE_PATH=$(npm root -g) node tools/cres-deck/shot.js <저장 폴더> [pc|m|wide|short|z80] [장번호,…|a-b] [last|all] [http://127.0.0.1:8791]
 const { chromium } = require('playwright'); const fs = require('fs');
 const [, , out, mode = 'pc', only = '', st = 'last', url = 'http://127.0.0.1:8791'] = process.argv;
-const V = { pc: [1920, 1080, 1], m: [390, 844, 2], wide: [1440, 900, 1], short: [360, 640, 2], tab: [820, 1180, 1], land: [844, 390, 2] }[mode];
+const V = { pc: [1920, 1080, 1], m: [390, 844, 2], wide: [1440, 900, 1], short: [360, 640, 2], tab: [820, 1180, 1], land: [844, 390, 2], z80: [1800, 1000, .8] }[mode];
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch(), errs = [];
   const p = await (await b.newContext({ viewport: { width: V[0], height: V[1] }, deviceScaleFactor: V[2], reducedMotion: 'reduce' })).newPage();
