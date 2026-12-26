@@ -389,6 +389,13 @@ let MT = li.j.token;
     { const c = await call('PUT', '/api/book', { a: { cf: '2,3' } }, OT); ok(g0.k.includes('cf') && c.j.b.cf === '2,3' && c.j.b.cg === '1b' && (await call('PUT', '/api/book', { a: { cf: '6' } }, su.token)).s === 403 && (await call('PUT', '/api/book', { a: { cf: Array.from({ length: 2100 }, (_, i) => i.toString(36)).join(',') } }, OT)).s === 400, '꼬마 친구 목표: 넣기 · 탈것 목표는 그대로 · 수집 도감을 끄면 403 · 너무 많으면 안 받음'); await call('PUT', '/api/book', { r: { cf: '2,3' } }, OT); }
     await call('PUT', '/api/book', { r: { cg: '1b' } }, OT); }
   ok(!('bk' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/book')).s === 401 && (await call('PUT', '/api/book', { a: { cr: '1' } })).s === 401, '수첩 체크: 내 정보에 안 실림 · 로그인해야 받음'); }
+// 퀘스트 저장: 채집 제작 전설도구는 고대무기와 같은 칸에 시리즈 순번 100 부터 (quest.js TOFF) · 직업 11개 × 모든 묶음 + 재료 전부를 한꺼번에 담아도 받음
+{ const T = JSON.parse(readFileSync(path.join(dir, '../../data/quest/tool.json'), 'utf8')), W = JSON.parse(readFileSync(path.join(dir, '../../data/quest/relic.json'), 'utf8')), e = v => v.toString(36), r = [], ids = new Set(Object.keys(T.M).map(Number));
+  W.series.forEach((s, i) => { s.jobs.forEach((_, j) => r.push([i, j, s.stages.length].map(e).join('.'))); s.stages.forEach(x => (x.mats || []).forEach(m => ids.add(m.id))); });
+  T.series.forEach((s, i) => s.jobs.forEach((_, j) => r.push([100 + i, j, s.stages.length].map(e).join('.'))));
+  const o = { r: r.join(','), m: [...ids].map(i => e(i) + ':' + e(46655)).join(',') }, p = await call('PUT', '/api/quest', o, OT), g = await call('GET', '/api/quest', null, OT);
+  ok(p.s === 200 && g.j.r === o.r && g.j.m === o.m && r.includes('2s.0.3') && r.includes('2w.a.k'), `퀘스트 저장: 전설도구까지 다 담아도 그대로 (${o.r.length}자 · ${o.m.length}자)`);
+  ok(PERMS.some(x => x.k === 'quest.tool' && x.p === 'quest' && x.d.join('') === 'vvv') && LEAVES.includes('quest.tool'), '권한 표: 채집 제작 전설도구 칸'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
   const me = await call('GET', '/api/admin/user?id=' + uid, null, OT); ok(me.j.user.role === 'guard' && me.j.perms['notes.view'] === 'v' && me.j.perms['review.squad'] === 'v', '예전 역할 값(member)도 수호자로 다룸'); }
