@@ -412,7 +412,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     }
     bpEl.hidden = false; bellEl.setAttribute('aria-expanded', 'true'); bellPlace();
     loadGathAlarm().then(G => { if (G.css) G.css(); bpDraw(); }, e => { const bd = bpEl.querySelector('.jbp-b'); bd.innerHTML = `<div class="card emp"><b>알람 코드를 못 불러왔어요</b>${esc(e.message)}</div>`; });
-    clearInterval(bpT); bpT = setInterval(() => { if (bpEl.hidden) return clearInterval(bpT); if (!bpEl.contains(document.activeElement) || !/INPUT|SELECT/.test(document.activeElement.tagName)) bpDraw(); }, 1000);
+    clearInterval(bpT); bpT = setInterval(() => { if (bpEl.hidden) return clearInterval(bpT); if (bpEl.querySelector('button:active')) return; /* 누르는 중에는 안 바꿈 */ if (!bpEl.contains(document.activeElement) || !/INPUT|SELECT/.test(document.activeElement.tagName)) bpDraw(); }, 1000);
   }
   function bellClose() { if (!bpEl || bpEl.hidden) return; bpEl.hidden = true; clearInterval(bpT); if (bellEl) bellEl.setAttribute('aria-expanded', 'false'); }
   function buildBell() {
@@ -427,7 +427,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     document.body.appendChild(pipEl);
     // 공격대 화면처럼 <dialog> 모달이 열리면 브라우저가 그 창만 맨 위 층으로 올림 → 알람 · 숙제 버튼과 창을 그 모달 안으로 옮겨서 어느 화면에서든 보이게 함
     const liftTop = () => { const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); const host = ds[ds.length - 1] || document.body;
-      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel'), ...document.querySelectorAll('.jtr,.jtr-hi,.jtr-toast,.jtr-sim,.jtr-q')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
+      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel'), document.querySelector('.jam-mini'), ...document.querySelectorAll('.jtr,.jtr-hi,.jtr-toast,.jtr-sim,.jtr-q')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
       document.documentElement.classList.toggle('jtop-lift', host !== document.body); };
     let liftQ = 0; const liftSoon = () => { if (liftQ) return; liftQ = requestAnimationFrame(() => { liftQ = 0; liftTop(); }); };
     new MutationObserver(liftSoon).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'], childList: true });

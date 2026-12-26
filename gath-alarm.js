@@ -232,7 +232,30 @@
   // ⚡ 직감 알람: 새로 계산한 도착 시각 목록으로 갈아 끼움
   function setQ(id, q) { const a = get(id); if (!a || !a.n.av || !q.length || JSON.stringify(a.n.av) === JSON.stringify(q)) return; a.n.av = q; persist(); run(); }
   function toggle(n, Z) { if (has(n.id)) { remove(n.id); return false; } add(n, Z); return true; }
-  function setOn(id, on) { const a = get(id); if (!a) return; a.on = !!on; if (on) { a.snz = null; markUp(a); } changed(); }
+  function setOn(id, on) { const a = get(id); if (!a) return; a.on = !!on; if (on) { a.snz = null; a.ok = 0; markUp(a); } else a.ok = a.last || 0; changed(); }
+  /* ---------- 작은 창 (alarm-mini.js) ---------- */
+  // 지금 떠 있는 것 → 곧 뜰 것 순서 · a.ok = 「캤어요」를 누른 창의 시작 시각 (그 창은 더 안 보여 줌)
+  function feed(now) {
+    if (muted()) return []; const hx = hid('gath.wx'), out = [];
+    for (const a of S.list) {
+      const o = eff(a), once = !a.on && o.rep === 'once' && a.last > (a.ok || 0); if (!(a.on || once) || (hx && a.n.k === 'wx')) continue;
+      if (a.snz && a.snz.e > now && a.snz.t > now) { out.push({ a, s: a.snz.s, e: a.snz.e, snz: a.snz.t }); continue; }
+      const w = wins(a.n, now, 4).find(x => x[0] > (a.ok || 0)); if (!w || (once && w[0] !== a.last) || (w[0] > (a.last || 0) && capHit(a, o))) continue;
+      const up = now >= w[0]; out.push({ a, s: w[0], e: w[1], up, soon: !up && now >= w[0] - Math.max(1, o.lead) * MIN, canSnz: up && now + SNZ < w[1] });
+    }
+    return out.sort((x, y) => (!!y.up - !!x.up) || (x.up ? x.e - y.e : (x.snz || x.s) - (y.snz || y.s)));
+  }
+  function act(id, k, s, e) {
+    const a = get(id); if (!a) return; dropToast(a.id);
+    if (k === 'snz') a.snz = { s, e, t: Date.now() + SNZ };
+    else { a.last = Math.max(a.last || 0, s); a.ok = s; a.snz = null; if (a.n.f && a.n.k !== 'wx') caught(a.id - FID, true); }
+    changed();
+  }
+  function see(id) { const a = get(id); if (!a) return; const n = a.n; if (n.k === 'sub') { if (window.JamHub) window.JamHub.go('sub'); return; } go(n.av ? { tab: 'intu', fish: a.id - IID } : n.k === 'sslog' ? { tab: 'sslog' } : n.k === 'dye' ? { tab: 'dye' } : n.r ? { tab: 'ocean' } : n.k === 'wx' ? { tab: 'wx', wx: n.q } : { id: a.id }); }
+  let mnP = null; // 누르는 순간 바로 열리게 미리 받아 둠
+  function mini() { return window.JamAlarmMini ? Promise.resolve(window.JamAlarmMini) : mnP || (mnP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './alarm-mini.js?v=' + VER; s.onload = () => ok(window.JamAlarmMini); s.onerror = () => { mnP = null; no(new Error('작은 창 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
+  const mnOn = () => !!(window.JamAlarmMini && window.JamAlarmMini.on());
+  addEventListener('jam:alarm-mini', emit);
 
   /* ---------- 데이터 (장터 · 채집 도우미에서만) ---------- */
   let D = null, dP = null, IX = null;
@@ -334,8 +357,8 @@
   function toastAct(t, k) {
     const a = get(t.id);
     if (k === 'snz') { if (a && !t.test) { a.snz = { s: t.s, e: t.e, t: Date.now() + SNZ }; changed(); } closeToast(t); notice(`5분 뒤 ${hm(Date.now() + SNZ)}에 다시 알려 드려요`); return; }
-    if (k === 'done' && t.fish === true) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
-    if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; changed(); } closeToast(t); notice(t.fish === 'ocean' || t.fish === 'sslog' || t.fish === 'sub' || t.fish === 'dye' ? '이 알람은 껐어요' : t.fish === 'intu' ? '이번 알람은 껐어요 · 다음 창에 또 알려요' : '이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
+    if (k === 'done' && t.fish === true) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.ok = t.s; a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
+    if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.ok = t.s; a.snz = null; changed(); } closeToast(t); notice(t.fish === 'ocean' || t.fish === 'sslog' || t.fish === 'sub' || t.fish === 'dye' ? '이 알람은 껐어요' : t.fish === 'intu' ? '이번 알람은 껐어요 · 다음 창에 또 알려요' : '이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
     if (k === 'map') { closeToast(t); if (t.fish === 'sub') { if (window.JamHub) window.JamHub.go('sub'); return; } go(t.fish === 'intu' ? { tab: 'intu', fish: t.id - IID } : t.fish === 'sslog' ? { tab: 'sslog' } : t.fish === 'ocean' ? { tab: 'ocean' } : t.fish === 'dye' ? { tab: 'dye' } : t.fish === 'wx' ? { tab: 'wx', wx: a && a.n.q } : { id: t.id }); return; }
     closeToast(t);
   }
@@ -494,14 +517,16 @@
 :is(.jgt,.jbp) .gtm input:disabled{opacity:.5}
 :is(.jgt,.jbp) .gam{margin:0;font-size:12.5px;line-height:19px;color:var(--sub);font-weight:600}
 :is(.jgt,.jbp) .gtest{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:40px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
+:is(.jgt,.jbp) .gmini{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;margin:8px 0 14px;padding:0 18px;line-height:40px;border-radius:12px;background:#e6e0fb;color:#46359f;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}:is(.jgt,.jbp) .gmini:hover{background:#dcd4f8}:is(.jgt,.jbp) .gmini:focus-visible{outline:2px solid var(--pri);outline-offset:2px}:is(.jgt,.jbp) .gmini svg{flex:none}
 :is(.jgt,.jbp) .gtest:hover{transform:translateY(-1px)}
 :is(.jgt,.jbp) .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}:is(.jgt,.jbp) .gdx{display:flex;align-items:baseline;gap:8px}:is(.jgt,.jbp) .gdx b{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}:is(.jgt,.jbp) .gdx small{font-size:12.5px;font-variant-numeric:tabular-nums}
 @media(max-width:900px){:is(.jgt,.jbp) .gacol{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){:is(.jgt,.jbp) .gai .t2{white-space:normal}:is(.jgt,.jbp) .gai-r{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}:is(.jgt,.jbp) .gai-n{grid-column:1;grid-row:2;display:flex;align-items:baseline;gap:8px}:is(.jgt,.jbp) .gai-a{grid-column:2;grid-row:2}:is(.jgt,.jbp) .gai-e{padding:12px 10px}:is(.jgt,.jbp) .gsub,:is(.jgt,.jbp) .gtm{margin-left:4px}:is(.jgt,.jbp) .gvol input{width:100px}}
 @media(prefers-reduced-motion:reduce){:is(.jgt,.jbp) .gsw,:is(.jgt,.jbp) .gsw i{transition:none}}
-@media(prefers-color-scheme:dark){:is(.jgt,.jbp) .gib,:is(.jgt,.jbp) .gtm input{background:#15141b;border-color:#34313f;color:var(--ink)}:is(.jgt,.jbp) .gsw{background:#3a3650}:is(.jgt,.jbp) .gar,:is(.jgt,.jbp) .gai-e{background:#262330}:is(.jgt,.jbp) .gai-e .gar{background:#1f1d28}:is(.jgt,.jbp) .gst{background:#2a2734}:is(.jgt,.jbp) .gst button{background:#3a3650;color:#fff}:is(.jgt,.jbp) .gpl{background:#2e2950;color:#cfc6ff}:is(.jgt,.jbp) .gtest{color:#16151a}}
+@media(prefers-color-scheme:dark){:is(.jgt,.jbp) .gmini{background:#352f55;color:#dcd5ff}:is(.jgt,.jbp) .gmini:hover{background:#403968}:is(.jgt,.jbp) .gib,:is(.jgt,.jbp) .gtm input{background:#15141b;border-color:#34313f;color:var(--ink)}:is(.jgt,.jbp) .gsw{background:#3a3650}:is(.jgt,.jbp) .gar,:is(.jgt,.jbp) .gai-e{background:#262330}:is(.jgt,.jbp) .gai-e .gar{background:#1f1d28}:is(.jgt,.jbp) .gst{background:#2a2734}:is(.jgt,.jbp) .gst button{background:#3a3650;color:#fff}:is(.jgt,.jbp) .gpl{background:#2e2950;color:#cfc6ff}:is(.jgt,.jbp) .gtest{color:#16151a}}
 `;
   const BELL = (w, cls) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}"${cls ? ` class="${cls}"` : ''} aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>`;
+  const MINI = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20.500 10V6.500a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="12.500" y="12.500" width="9" height="7.500" rx="1.600" fill="currentColor"/></svg>';
   const TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12.5-7.5z"/></svg>';
   const PM = s => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12h12${s > 0 ? 'M12 6v12' : ''}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -559,7 +584,9 @@
   }
   function tabHtml() {
     const now = Date.now(), L = sorted(now);
-    return `<p class="card gan">${BELL(16)}<span>사이트를 <b>열어 둔 동안</b>만 울려요. 어느 화면에 있어도 괜찮아요.</span></p>
+    mini().catch(() => {});
+    return `<div class="card gan">${BELL(16)}<span>사이트를 <b>열어 둔 동안</b>만 울려요. 어느 화면에 있어도 괜찮아요.</span></div>
+      <button type="button" class="gmini${mnOn() ? ' on' : ''}" data-ga="mini" data-fk="g-mini" aria-pressed="${mnOn()}">${MINI}<span>${mnOn() ? '작은 창 닫기' : '작은 창으로 띄우기'}</span></button>
       <div class="gacol"><div><h2>내 알람 <span class="pl">${L.length}</span></h2>${L.length ? `<div class="card lst">${L.map(a => itemHtml(a, now)).join('')}</div>` : '<div class="card emp"><b>아직 알람이 없어요</b>목록에서 🔔 를 누르면 여기에 모여요</div>'}</div>
       <div><h2>기본 알람</h2><div class="card gas">${edHtml('g')}<button type="button" class="gtest" data-ga="test" data-fk="g-test">${BELL(16)}<span>테스트 알람 울려 보기</span></button></div></div></div>`;
   }
@@ -589,6 +616,7 @@
     const b = e.target.closest && e.target.closest('[data-ga]'); if (!b || b.tagName === 'INPUT') return;
     const k = b.dataset.ga, wrap = b.closest('[data-gactx]'), cx = wrap ? wrap.dataset.gactx : 'g', v = b.dataset.v;
     if (k === 'test') { ctx(); test(); return; }
+    if (k === 'mini') { ctx(); mini().then(m => m.open(), er => notice(er.message)); return; }
     if (k === 'play') { const a = cx === 'g' ? null : get(cx); const o = a ? eff(a) : S.set; play(o.snd, S.set.vol); return; }
     if (k === 'on') { const a = get(cx); if (a) setOn(a.id, !a.on); return; }
     if (k === 'edit') { const id = +cx; if (edOpen.has(id)) edOpen.delete(id); else edOpen.add(id); emit(); return; }
@@ -619,7 +647,7 @@
   // 토벌수첩 체크 (수첩 페이지 · 권한 book.sync 면 계정에 · 아니면 이 브라우저에만)
   const huntMap = () => lsJ(HKEY, {});
   function huntSet(k, n) { const m = huntMap(); n = Math.max(0, Math.min(99, n | 0)); if (n) m[k] = n; else delete m[k]; lsW(HKEY, m); gsTouched(); return n; }
-  window.JamGathAlarm = { FID, IID, setQ, caught, caughtMap, ssMap, ssSet, huntMap, huntSet, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, calcWins, sameF, refreshFish, leadOf: id => { const a = get(id); return a ? eff(a).lead : S.set.lead; }, stored: () => !full, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
+  window.JamGathAlarm = { FID, IID, setQ, caught, caughtMap, ssMap, ssSet, huntMap, huntSet, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, calcWins, sameF, refreshFish, leadOf: id => { const a = get(id); return a ? eff(a).lead : S.set.lead; }, stored: () => !full, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, feed, act, see, css: addCss, BELL, tick };
   addCss();
   run();
 })();
