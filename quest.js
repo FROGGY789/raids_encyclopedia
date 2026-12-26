@@ -39,9 +39,9 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
-  const TABS = [['relic', '⚔️', '고대무기'], ['tool', '<img class="qbi" src="./assets/jobs/dol/8.webp" alt="" aria-hidden="true">', '채집 제작 전설도구'], ['ult', '🗡️', '절 무기'], ['jobgear', '👕', '잡룩'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  const TABS = [['relic', '⚔️', '고대무기'], ['tool', '<img class="qbi" src="./assets/jobs/dol/8.webp" alt="" aria-hidden="true">', '채집 제작 전설도구'], ['ult', '🗡️', '절 무기'], ['jobgear', '👕', '잡룩'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['msq', '📖', '메인퀘스트'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
   // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 quest.<키>
-  const XM = { dol: ['quest-dol.js', 'JamQuestDol'], bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'], jobgear: ['quest-jobgear.js', 'JamJobGear'] };
+  const XM = { dol: ['quest-dol.js', 'JamQuestDol'], bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], msq: ['msq.js', 'JamMsq'], tribe: ['tribe.js', 'JamTribe'], jobgear: ['quest-jobgear.js', 'JamJobGear'] };
   let xHost = null, xCur = '';
   const xLoad = {};
   function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; if (xHost) xHost.innerHTML = ''; }
