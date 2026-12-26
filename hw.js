@@ -284,7 +284,7 @@
     if (S.p == null && tab === 'mine') tab = 'pick';
     if (tab === 'pick' && !pick) pick = S.p == null ? D.T.filter(t => t.def).map(t => t.id) : S.p.slice();
     root.innerHTML = `<div class="jhw">${head()}${tab === 'fc' ? fcView() : tab === 'pick' ? pickView() : mineView()}</div>`;
-    badge();
+    badge(); if (tab === 'fc' && F.st === 2 && F.wk && F.meta) mpLoad();
   }
   function tickCd() {
     if (!root || !D) return; const now = Date.now(); let reset = false;
@@ -497,27 +497,64 @@
     if (w) { k = w.k; t = w.t; }
     else if (m) { k = 'mb'; t = '장터에서 살 수 있어요'; }
     else { k = 'etc'; t = '얻는 곳 확인 중이에요'; }
-    if (m && k !== 'mb') t += ' · 장터에서도 팔아요';
     const all = [t].concat(ws.filter(o => o.t !== (w && k === w.k ? w.t : '')).map(o => `${KN[o.k][1]}: ${o.t}`));
-    return { k, t, gil: (k === 'shop' && w && w.gil) || 0, all: all.join('\n') };
+    return { k, t, m, gil: (k === 'shop' && w && w.gil) || 0, all: all.join('\n') };
   }
   const icoH = it => it && it[2] ? `<img class="ic" src="${ICO(it[2])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ic"></span>';
   const itName = id => (F.it[id] && F.it[id][1]) || `아이템 ${id}`;
   const ckH = (id, nm, o) => `<button type="button" class="ck" data-own="${id}" aria-pressed="${o}" aria-label="${esc(nm)} ${o ? '가짐 취소' : '가짐'}"><i></i></button>`;
-  // 아직 준비 안 된 부위: 그 부위 템을 하나도 안 가졌으면 첫 템(쉬운 템 우선)을 살 것으로 셈
+  /* 장터 값: 장터 · 드랍템과 같은 시세(최근 거래 평균 · 장터 「기준 서버」) — 이 탭에 보이는 템만 100개씩 받아 10분 보관 */
+  const MP = { m: new Map(), st: 0, nm: {} }; // st 0 받는 중 · 1 받음 · 2 못 받음
+  const mpS = () => { let t = {}; try { t = JSON.parse(localStorage.getItem('jamkeon.mkt.set')) || {}; } catch (e) {} const M = window.JamMarket && window.JamMarket.meta && window.JamMarket.meta(); return t.server && t.server !== 'dc' ? String(t.server) : (M && M.dc) || '한국'; };
+  const mpOf = id => { const c = MP.m.get(mpS() + '|' + id); return c && Date.now() - c.t < 6e5 ? c : null; };
+  const mpAvg = L => { const p = (L || []).map(l => l.pricePerUnit).filter(v => v > 0).sort((a, b) => a - b); if (!p.length) return null; const k = p.filter(v => v <= p[p.length >> 1] * 3); return Math.round(k.reduce((a, v) => a + v, 0) / k.length); };
+  const seen = s => F.view === 'c' || !F.more[s.sl] ? s.e : s.e.concat(s.h); // 지금 화면에 보이는 템
+  // 길로 사는 값: 상점 값과 장터 값 중 싼 쪽 → [값, 꼬리표] (길로 못 사면 null)
+  function cost(id) { const r = srcOf(id), c = r.m && mpOf(id), a = r.gil || 0, b = (c && c.v) || 0; return a && (!b || a <= b) ? [a, 'shop'] : b ? [b, 'mb'] : null; }
+  function cheap(s) { let o = null; for (const id of seen(s)) { const c = cost(id); if (c && (!o || c[0] < o[1])) o = [id, c[0], c[1]]; } return o; }
+  function mpT(id) { if (!srcOf(id).m) return ['거래 불가', '']; const c = mpOf(id); return c ? c.v == null ? ['매물 없음', ''] : [won(c.v) + '길', 'on'] : [MP.st === 2 ? '시세 없음' : '…', '']; }
+  const mpH = id => { const [t, on] = mpT(id); return `<span class="fmp ${on}" data-mp="${id}"><i>장터</i>${t}</span>`; };
+  // 보이는 템이 전부 거래 불가면 장터 칸을 빼고 아래에 한 줄로만
+  const mpAny = () => wS().some(s => s.e.concat(s.h).some(id => srcOf(id).m));
+  const mpN = () => !mpAny() ? '이번 주 템은 모두 장터에서 거래할 수 없어요' : MP.st === 2 ? '장터 시세를 불러오지 못했어요' : MP.st ? `장터 값은 최근 거래 평균 · ${MP.nm[mpS()] || '모든 서버'} 기준${wS().map(cheap).some(c => c && c[2] === 'mb') ? ' · 초록색은 그 부위에서 제일 싼 템' : ''}` : '장터 시세를 불러오고 있어요';
+  function mpPaint() {
+    if (!root || tab !== 'fc' || !F.wk) return;
+    const lo = new Set(wS().map(cheap).filter(Boolean).filter(c => c[2] === 'mb').map(c => c[0]));
+    root.querySelectorAll('[data-mp]').forEach(e => { const id = +e.dataset.mp, [t, on] = mpT(id), l = lo.has(id); e.lastChild.data = t; e.className = `fmp ${on}${l ? ' lo' : ''}`; e.title = l ? '이 부위에서 제일 싼 템이에요' : ''; });
+    root.querySelectorAll('.ftot').forEach(t => { t.innerHTML = totHtml(); });
+  }
+  async function mpLoad() {
+    const sc = mpS(), want = [...new Set(wS().flatMap(seen))].filter(id => srcOf(id).m && !mpOf(id));
+    if (!want.length) { if (!MP.st) MP.st = 1; mpPaint(); return; }
+    if (MP.busy) return; MP.busy = 1; if (MP.st === 2) MP.st = 0; mpPaint();
+    try {
+      for (let k = 0; k < want.length; k += 100) {
+        const L = want.slice(k, k + 100), ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+        try {
+          const r = await fetch(`https://universalis.app/api/v2/${encodeURIComponent(sc)}/${L.join(',')}?listings=20&entries=20`, { signal: ac.signal });
+          const j = r.status === 404 ? {} : r.ok ? await r.json() : Promise.reject(new Error(r.status)), I = L.length === 1 ? { [L[0]]: j } : j.items || {};
+          MP.nm[sc] = j.worldName || '';
+          L.forEach(i => { const x = I[i] || {}, h = mpAvg(x.recentHistory); MP.m.set(sc + '|' + i, { t: Date.now(), v: h == null ? mpAvg(x.listings) : h }); });
+        } finally { clearTimeout(to); }
+      }
+      MP.st = 1; MP.busy = 0; mpLoad(); // 받는 사이 「더 보기」로 늘어난 템
+    } catch (e) { MP.st = 2; MP.busy = 0; mpPaint(); }
+  }
+  // 아직 준비 안 된 부위: 그 부위 템을 하나도 안 가졌으면 길로 제일 싼 템을, 없으면 첫 템(쉬운 템 우선)을 구할 것으로 셈
   function fcTot() {
-    const L = wS(), cnt = {}; let miss = 0, gil = 0;
-    for (const s of L) { if (s.e.concat(s.h).some(own)) continue; const id = s.e[0] || s.h[0]; if (!id) continue; const r = srcOf(id); miss++; cnt[r.k] = (cnt[r.k] || 0) + 1; if (r.k === 'shop') gil += r.gil; }
-    return { miss, gil, cnt, n: L.length };
+    const L = wS(), cnt = {}; let miss = 0, gil = 0, buy = 0;
+    for (const s of L) { if (s.e.concat(s.h).some(own)) continue; const id = s.e[0] || s.h[0]; if (!id) continue; const c = cheap(s), k = c ? c[2] : srcOf(id).k; miss++; cnt[k] = (cnt[k] || 0) + 1; if (c) { gil += c[1]; buy++; } }
+    return { miss, gil, buy, cnt, n: L.length };
   }
   function totHtml() {
     const T = fcTot(), parts = Object.keys(KN).filter(k => T.cnt[k]).map(k => `${KN[k][1]} ${T.cnt[k]}`).join(' · ');
-    if (!T.miss) return `<span class="ftl"><b>🎉 ${T.n}부위 모두 준비됐어요</b><span>장미 가면에게 보여 주러 가요</span></span>`;
-    return `<span class="ftl"><b>아직 없는 템 ${T.miss}개</b>${T.gil ? `<span title="상점 값만 더했어요">장보기 예상 약 ${won(T.gil)}길</span>` : ''}</span>${parts ? `<span class="pl fsum">${parts}</span>` : ''}`;
+    const nt = `<small class="fmn">${mpN()}</small>`;
+    if (!T.miss) return `<span class="ftl"><b>🎉 ${T.n}부위 모두 준비됐어요</b><span>장미 가면에게 보여 주러 가요</span></span>${nt}`;
+    return `<span class="ftl"><b>아직 없는 템 ${T.miss}개</b>${T.gil ? `<span title="부위마다 상점 · 장터에서 제일 싼 템 하나씩 더한 값이에요">${T.buy}부위를 제일 싸게 사면 약 ${won(T.gil)}길</span>` : ''}</span>${parts ? `<span class="pl fsum">${parts}</span>` : ''}${nt}`;
   }
   function frow(s, id) {
     const it = F.it[id], r = srcOf(id), o = own(id), nm = itName(id);
-    return `<div class="fir${o ? ' d' : ''}" data-oid="${id}">${icoH(it)}<b class="fin">${esc(nm)}</b><span class="fpk"><span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span></span><span class="fwh" title="${esc(r.all)}">${esc(r.t)}</span>${ckH(id, nm, o)}</div>`;
+    return `<div class="fir${o ? ' d' : ''}" data-oid="${id}">${icoH(it)}<b class="fin">${esc(nm)}</b><span class="fpk"><span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span></span><span class="fwh" title="${esc(r.all)}">${esc(r.t)}</span>${mpH(id)}${ckH(id, nm, o)}</div>`;
   }
   function fslot(s) {
     const mo = !!F.more[s.sl];
@@ -527,7 +564,7 @@
       ${!s.e.length ? '<p class="fno">아직 템이 없어요</p>' : ''}</div></div>`;
   }
   function fcB() {
-    return `<div class="card fcb"><div class="fbh"><span>부위</span><span>키워드</span><div class="fih"><span></span><span>추천 템</span><span>얻는 법</span><span>어디서</span><span>가짐</span></div></div>
+    return `<div class="card fcb${mpAny() ? '' : ' nmp'}"><div class="fbh"><span>부위</span><span>키워드</span><div class="fih"><span></span><span>추천 템</span><span>얻는 법</span><span>어디서</span><span>장터 값</span><span>가짐</span></div></div>
       ${wS().map(fslot).join('')}<div class="ftot">${totHtml()}</div></div>`;
   }
   function fcC() {
@@ -535,10 +572,10 @@
     for (const s of wS()) {
       for (const id of s.e) {
         const r = srcOf(id), o = own(id), nm = itName(id), col = G[fam(r.k)] ? fam(r.k) : 'mb';
-        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${col === 'mb' || col === 'loot' ? `<span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc" title="${esc(r.all)}">${esc(r.t)}</small></div>`);
+        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${col === 'mb' || col === 'loot' ? `<span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc" title="${esc(r.all)}">${esc(r.t)}</small>${mpH(id)}</div>`);
       }
     }
-    return `<div class="fcc">${COLS.filter(([k]) => G[k].length).map(([k, t]) => `<section class="fcol c-${k}"><h4><span>${t}</span><span class="pl fcn2">${G[k].length}개</span></h4>${G[k].join('')}</section>`).join('')}</div>
+    return `<div class="fcc${mpAny() ? '' : ' nmp'}">${COLS.filter(([k]) => G[k].length).map(([k, t]) => `<section class="fcol c-${k}"><h4><span>${t}</span><span class="pl fcn2">${G[k].length}개</span></h4>${G[k].join('')}</section>`).join('')}</div>
       <div class="card ftot fct2">${totHtml()}</div>`;
   }
   function fcView() {
@@ -729,8 +766,10 @@
 .jhw .fcb{padding:8px 14px 14px}
 .jhw .fbh,.jhw .fsl{display:grid;grid-template-columns:96px 128px minmax(0,1fr);gap:0 12px;align-items:start}
 .jhw .fbh{font-size:12px;font-weight:600;color:#9a96aa;padding:8px 6px;white-space:nowrap}
-.jhw .fih,.jhw .fir{display:grid;grid-template-columns:36px minmax(0,.8fr) 64px minmax(0,1.4fr) 32px;gap:10px;align-items:center}
-.jhw .fih span:last-child{text-align:center}
+.jhw .fih,.jhw .fir{display:grid;grid-template-columns:36px minmax(0,.8fr) 64px minmax(0,1.2fr) 104px 32px;gap:10px;align-items:center}
+.jhw .fih span:last-child{text-align:center}.jhw .fih span:nth-last-child(2){text-align:right}
+.jhw .fmp{font-size:13px;line-height:18px;text-align:right;white-space:nowrap;color:#9a96aa;font-variant-numeric:tabular-nums}.jhw .nmp .fmp,.jhw .nmp .fih span:nth-last-child(2){display:none}.jhw .nmp .fih,.jhw .nmp .fir{grid-template-columns:36px minmax(0,.8fr) 64px minmax(0,1.4fr) 32px}.jhw .fmp i{display:none;font-style:normal;font-weight:500;margin-right:5px}.jhw .fmp.on{color:var(--ink);font-weight:600}.jhw .fmp.lo{color:var(--ok);font-weight:700}
+.jhw .fmn{flex-basis:100%;font-size:12.5px;line-height:18px;color:var(--sub);word-break:keep-all}
 .jhw .fsl{padding:6px 6px;border-top:1px solid var(--line)}
 .jhw .fsn,.jhw .fkw{display:flex;align-items:center;min-height:48px;white-space:nowrap;word-break:keep-all}.jhw .fsn{color:#4b4760;font-weight:500}.jhw .fkw{font-weight:650;font-size:15px}
 .jhw .fir{min-height:48px;padding:2px 0}.jhw .fir+.fir{border-top:1px dashed var(--line)}
@@ -750,9 +789,10 @@
 .jhw .fcol{border-radius:16px;padding:12px;border:1px solid #ffffffb0;--t:#f0eef6}
 .jhw .c-shop{background:#eef8ff}.jhw .c-craft{background:#fff8e6}.jhw .c-exch{background:#f4f1ff}.jhw .c-loot{background:#fff1f1}.jhw .c-mb{background:#eefbf2}
 .jhw .fcol h4{font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 4px;font-size:15px;white-space:nowrap}
-.jhw .fcard{display:grid;grid-template-columns:30px minmax(0,1fr) 32px;grid-template-areas:"ic nm nm" "ic ps ck" "wh wh wh";gap:3px 8px;align-items:center;background:#fff;border:1px solid #f0eef6;border-radius:12px;padding:9px 8px 9px 10px;margin-top:8px}
+.jhw .fcard{display:grid;grid-template-columns:30px minmax(0,1fr) 32px;grid-template-areas:"ic nm nm" "ic ps ck" "wh wh wh" "mp mp mp";gap:3px 8px;align-items:center;background:#fff;border:1px solid #f0eef6;border-radius:12px;padding:9px 8px 9px 10px;margin-top:8px}
 .jhw .fcard .ic{grid-area:ic;width:30px;height:30px;border-radius:7px}.jhw .fcard .fin{grid-area:nm;font-size:13.5px}.jhw .fcard .fps{grid-area:ps;display:flex;gap:4px;flex-wrap:wrap}.jhw .fcard .ck{grid-area:ck}
 .jhw .fcard .fwc{grid-area:wh;color:var(--sub);font-size:12.5px;line-height:18px;word-break:keep-all;margin-top:2px}
+.jhw .fcard .fmp{grid-area:mp;text-align:left}.jhw .fcard .fmp i{display:inline}
 .jhw .fhk{background:#f0eef6;color:#4b4760}
 .jhw .fhs{margin-top:12px;padding:4px 16px}
 .jhw .fhs summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;list-style:none;white-space:nowrap}.jhw .fhs summary::-webkit-details-marker{display:none}
@@ -773,8 +813,8 @@
 .jhw .fhint{display:none}.jhw .fbar{gap:8px}
 .jhw .fcb{padding:6px 10px 10px}.jhw .fbh{display:none}
 .jhw .fsl{grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 2px}.jhw .fsn,.jhw .fkw{min-height:28px}.jhw .fis{grid-column:1/-1}
-.jhw .fir{grid-template-columns:36px auto minmax(0,1fr) 32px;grid-template-areas:"ic nm nm nm" "ic pk wh ck";gap:2px 8px;padding:6px 0}.jhw .fir .fin{font-size:14px}
-.jhw .fir .ic{grid-area:ic}.jhw .fir .fin{grid-area:nm}.jhw .fir .fpk{grid-area:pk}.jhw .fir .fwh{grid-area:wh;display:block;-webkit-line-clamp:unset;font-size:12.5px;line-height:17px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding-top:2px}.jhw .fir .fpk{align-self:start}.jhw .fir .ck{grid-area:ck}
+.jhw .fir.fir{grid-template-columns:36px auto minmax(0,1fr) 32px;grid-template-areas:"ic nm nm nm" "ic pk wh ck" "ic mp mp ck";gap:2px 8px;padding:6px 0}.jhw .fir .fin{font-size:14px}
+.jhw .fir .ic{grid-area:ic}.jhw .fir .fin{grid-area:nm}.jhw .fir .fpk{grid-area:pk}.jhw .fir .fwh{grid-area:wh;display:block;-webkit-line-clamp:unset;font-size:12.5px;line-height:17px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding-top:2px}.jhw .fir .fpk{align-self:start}.jhw .fir .ck{grid-area:ck}.jhw .fir .fmp{grid-area:mp;text-align:left;font-size:12.5px}.jhw .fir .fmp i{display:inline}
 .jhw .fmo{margin-left:44px}.jhw .ftr{margin-left:44px}
 .jhw .fcc{grid-template-columns:1fr}
 }
