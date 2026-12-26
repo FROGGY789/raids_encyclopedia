@@ -49,12 +49,12 @@
   let D = null, dP = null, host = null, root = null, S = null, saveT = 0, tickT = 0, popT = 0;
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), pt(설명 탭 0 부르기 · 1 기믹 · 2 보상), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 1 }, ba(무기고 펼침), lz(로고스 지역) }
+  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), pt(설명 탭 0 부르기 · 1 기믹 · 2 보상), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 나온 때(ms) } · 2시간 뒤 저절로 풀림, ba(무기고 펼침), lz(로고스 지역) }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, arm: 0, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
     if (!o.L || typeof o.L !== 'object') o.L = { ae: 1, nm: 1, tr: 1, ar: 1 };
-    if (!o.done || typeof o.done !== 'object') o.done = {};
+    if (!o.done || typeof o.done !== 'object') o.done = {}; prune(o.done);
     if (typeof o.dk !== 'string' || o.dk === 'start') o.dk = 'potd';
     if (!o.df || typeof o.df !== 'object') o.df = {}; delete o.db;
     return o;
@@ -65,15 +65,21 @@
     if (!remote || !sync()) return;
     clearTimeout(saveT); saveT = setTimeout(push, 1200);
   }
-  // 서버 모양: e = 잡은 마물 돌발 번호 (36진수, 쉼표)
-  const enc = () => ({ e: Object.keys(S.done).filter(k => S.done[k] && +k > 0 && +k < 36 ** 6).map(k => (+k).toString(36)).sort().join(',') });
-  const dec = o => { const r = {}; for (const t of String((o && o.e) || '').split(',').filter(Boolean)) { const n = parseInt(t, 36); if (n > 0) r[n] = 1; } return r; };
+  // 나온 때: 체크 = 방금 나옴 → 2시간 동안 다시 안 나옴 · 그 뒤 1시간은 「다시 나올 수 있음」 표시만 남김
+  const CD = 7200000, CDX = CD + 3600000;
+  function prune(o) { const t = Date.now(); for (const k in o) if (!(o[k] > 1e12) || o[k] > t + 60000 || t - o[k] >= CDX) delete o[k]; return o; }
+  const popAt = n => S.done[n.fate] || 0;
+  const cooling = (n, now) => { const t = popAt(n); return t && now - t < CD ? t + CD : 0; };
+  // 서버 모양: e = 쉼표로 이은 36진수 6자 = (돌발 번호 - 1300) × 2^24 + 2026-01-01 부터 10초 단위 (예전 모양 = 돌발 번호만 4자 이하 → 때를 모르니 버림)
+  const E0 = Date.UTC(2026, 0, 1), EM = 2 ** 24, F0 = 1300;
+  const enc = () => ({ e: Object.keys(S.done).map(k => [k - F0, Math.floor((S.done[k] - E0) / 1e4)]).filter(([f, u]) => f >= 0 && f < 129 && u > 0 && u < EM).map(([f, u]) => (f * EM + u).toString(36)).filter(t => t.length > 4 && t.length < 7).sort().join(',') });
+  const dec = o => { const x = {}; for (const t of String((o && o.e) || '').split(',')) { const v = t.length > 4 ? parseInt(t, 36) : 0; if (v > 0) x[Math.floor(v / EM) + F0] = E0 + v % EM * 1e4; } return prune(x); };
   function push() { saveT = 0; if (!sync()) return; window.JamAuth.fieldSave(enc()).then(() => badge()).catch(() => badge('저장 실패 — 이 브라우저에는 남아 있어요')); }
   function pull() {
     if (!sync()) { badge(); return; }
     window.JamAuth.fieldGet().then(o => {
       if (!o) return; const x = dec(o), before = enc().e;
-      for (const k in x) S.done[k] = 1; // 합치기: 어느 쪽이든 잡았다고 한 마물은 잡은 것으로
+      for (const k in x) if (!S.done[k] || x[k] > S.done[k] + 1e4) S.done[k] = x[k]; // 합치기: 더 늦게 체크한 쪽
       keep(); if (root) draw(); badge();
       if (enc().e !== (o.e || '')) { clearTimeout(saveT); saveT = setTimeout(push, 600); } // 이 브라우저에만 있던 체크를 계정에도
       return before;
@@ -117,10 +123,16 @@
   const etH = ms => Math.floor(ms / H) % 24, etM = ms => Math.floor((ms % H) / H * 60);
   const isNight = ms => { const h = etH(ms); return h >= 19 || h < 6; };
   const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  const mins = (ms, now) => { const m = Math.max(0, Math.round((ms - now) / 60000)); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'; };
+  const mins = (ms, now) => { const m = Math.max(0, Math.round((ms - now) / 60000)); return m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분'; };
   const okAt = (z, n, ms) => (!n.w.length || n.w.includes(wAt(z, ms))) && (!n.night || isNight(ms));
   // 지금 되면 {live, until} · 아니면 {next} · 조건 없으면 {any}
   function stat(z, n, now) {
+    const cd = cooling(n, now);
+    if (cd) { // 아직 다시 안 나옴 → 2시간이 지난 뒤 조건이 맞는 첫 때
+      if ((!n.w.length && !n.night) || okAt(z, n, cd)) return { next: cd, cd };
+      const c = Math.floor(cd / H) * H; for (let i = 1; i < 2400; i++) if (okAt(z, n, c + i * H)) return { next: c + i * H, cd };
+      return { next: cd, cd };
+    }
     if (!n.w.length && !n.night) return { any: true };
     const s = Math.floor(now / H) * H;
     if (okAt(z, n, now)) { let e = s + H; for (let i = 0; i < 400 && okAt(z, n, e); i++) e += H; return { live: true, until: e }; }
@@ -128,6 +140,7 @@
     return {};
   }
   function stPill(s, now) {
+    if (s.cd) return `<span class="pl cd">⏳ ${mins(s.next, now)} 남음 · ${hm(s.next)}</span>`;
     if (s.any) return '';
     if (s.live) return `<span class="pl ok">지금 가능 · ${mins(s.until, now)} 남음</span>`;
     if (s.next) return `<span class="pl ac">${mins(s.next, now)} 뒤 · ${hm(s.next)}</span>`;
@@ -154,7 +167,7 @@
     h += A.map(a => `<span class="mk tga" style="${at(z, a[0], a[1])};width:${(a[2] * 2 * (z.sf || 100) / 100 / 41 * 100).toFixed(2)}%"></span>`).join('');
     if (L.ae) h += (z.aetherytes || []).map(a => `<span class="mk ae" style="${at(z, a.x, a.y)}" aria-label="에테라이트 ${esc(a.ko)}"></span>`).join('');
     if (L.nm || sel) h += z.nms.filter(n => n.x && (L.nm || n === sel)).map(n => { const s = stat(z, n, now), dim = band && (n.lv0 < band[0] || n.lv0 > band[1]);
-      return `<button type="button" class="mk nm${s.live ? ' live' : ''}${n === sel ? ' sel' : ''}${dim ? ' dim' : ''}${S.done[n.fate] ? ' dn' : ''}" data-sel="${n.fate}" style="${at(z, n.x, n.y)};background:${EL[n.els[0]] || '#777'}" aria-label="${esc(n.ko)} Lv ${n.lv0}">${n.lv0}</button>`; }).join('');
+      return `<button type="button" class="mk nm${s.live ? ' live' : ''}${n === sel ? ' sel' : ''}${dim ? ' dim' : ''}${s.cd ? ' dn' : ''}" data-sel="${n.fate}" style="${at(z, n.x, n.y)};background:${EL[n.els[0]] || '#777'}" aria-label="${esc(n.ko)} Lv ${n.lv0}">${n.lv0}</button>`; }).join('');
     h += A.map((a, i) => `<span class="mk tgp" style="${at(z, a[0], a[1])}"><i></i><span class="tgb">${sel.ph & 2 ? `<img src="${BASE}assets/eumob/t${sel.fate}.webp?v=${VER}" alt="">` : ''}<span><b>${esc(sel.trig.ko)}</b><small>${A.length > 1 ? `잡을 곳 ${i + 1}` : '여기서 잡기'}</small></span></span></span>`).join('');
     return h + '</div><span class="mmsg">지도 불러오는 중…</span></div>';
   }
@@ -221,20 +234,21 @@
   }
   function sorted(z, now) {
     const L = z.nms.map(n => ({ n, s: stat(z, n, now) }));
-    const k = o => o.s.live ? 0 : o.s.next ? 1 : 2;
+    const k = o => o.s.cd ? 3 : o.s.live ? 0 : o.s.next ? 1 : 2; // 방금 나온 마물은 맨 아래
     if (S.ord === 'lv') return L.sort((a, b) => a.n.lv0 - b.n.lv0);
     return L.sort((a, b) => k(a) - k(b) || (a.s.live ? a.s.until - b.s.until : 0) || (a.s.next || 0) - (b.s.next || 0) || a.n.lv0 - b.n.lv0);
   }
   function listHtml(z, now) {
     const q = S.q.trim(), band = S.band >= 0 && z.bands[S.band];
     const L = sorted(z, now).filter(({ n }) => !q || [n.ko, n.fk, n.trig && n.trig.ko].some(t => t && t.includes(q)));
-    const live = z.nms.filter(n => stat(z, n, now).live).length, dn = z.nms.filter(n => S.done[n.fate]).length;
-    const head = `<div class="lh"><b class="nw">마물 ${z.nms.length}마리</b>${live ? pill('ok', '지금 가능 ' + live) : ''}${pill('', '잡음 ' + dn + '/' + z.nms.length)}<span class="ord"><button type="button" class="${S.ord !== 'lv' ? 'on' : ''}" data-ord="t">나오는 때</button><button type="button" class="${S.ord === 'lv' ? 'on' : ''}" data-ord="lv">레벨</button></span></div>`;
+    const live = z.nms.filter(n => stat(z, n, now).live).length, dn = z.nms.filter(n => cooling(n, now)).length;
+    const head = `<div class="lh"><b class="nw">마물 ${z.nms.length}마리</b>${live ? pill('ok', '지금 가능 ' + live) : ''}<span class="ord"><button type="button" class="${S.ord !== 'lv' ? 'on' : ''}" data-ord="t">나오는 때</button><button type="button" class="${S.ord === 'lv' ? 'on' : ''}" data-ord="lv">레벨</button></span></div>`;
     const els = ['불', '얼음', '바람', '땅', '번개', '물'].filter(e => z.nms.some(n => (n.els || []).includes(e)));
-    const leg = els.length ? `<div class="elg" aria-label="점 색 = 마물 속성"><span class="nw">점 색 = 속성</span>${els.map(e => `<span class="nw"><i class="el" style="background:${EL[e]}"></i>${e}</span>`).join('')}</div>` : '';
+    let leg = els.length ? `<div class="elg" aria-label="점 색 = 마물 속성"><span class="nw">점 색 = 속성</span>${els.map(e => `<span class="nw"><i class="el" style="background:${EL[e]}"></i>${e}</span>`).join('')}</div>` : '';
+    leg = `<div class="cdh">${dn ? `<b class="nw">⏳ ${dn}마리 기다리는 중</b><button type="button" class="cdx" data-cdx title="다른 방에 새로 들어갔을 때 누르세요">모두 지우기</button>` : '<span>마물이 나오면 체크하세요. 2시간 뒤 다시 나올 때까지 시간을 재 드려요.</span>'}</div>` + leg;
     if (!L.length) return head + leg + '<div class="none">찾는 마물이 없어요</div>';
-    return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!S.done[n.fate];
-      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 잡음">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any ? `<span class="r2">${condPills(n)}${stPill(s, now)}</span>` : ''}</button></div>`; }).join('');
+    return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!s.cd, bk = !d && popAt(n);
+      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 나옴" title="${d ? hm(popAt(n)) + '에 나옴 · 누르면 취소' : '방금 나왔으면 누르세요'}">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any || bk ? `<span class="r2">${condPills(n)}${bk ? '<span class="pl ok">다시 나올 수 있음</span>' : ''}${stPill(s, now)}</span>` : ''}</button></div>`; }).join('');
   }
   // 기믹 그림 (보라 점 = 보스 · 주황 = 위험한 곳 · 초록 = 안전한 곳)
   const MO = '#ff8a5c', MB = '<circle cx="20" cy="20" r="4.2" fill="#7c5cf0"/>', AR = 'fill="none" stroke="#e8752f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -289,7 +303,7 @@
     if (t) st.push(tw.length ? `<b>${esc(tw.join(' · '))} 날씨</b>에만 나오는 ${esc(eul(t.ko))} 잡으세요` : t.night ? `<b>밤(에오르제아 19시~6시)</b>에만 나오는 ${esc(eul(t.ko))} 잡으세요` : `<b>${esc(eul(t.ko))}</b> 잡으세요. 아무 때나 있어요`);
     if (cw.length && t) st.push(`마물은 <b>${esc(cw.join(' · '))} 날씨</b>에만 나와요${n.call ? '' : '. 날씨가 오기 전에 미리 잡아 두세요'}`);
     if (n.call) st.push(esc(n.call));
-    if (n.respawnMin) st.push(`한 번 나왔으면 <b>실제 ${Math.round(n.respawnMin / 60)}시간</b> 뒤에 다시 나올 수 있어요`);
+    if (n.respawnMin) st.push(`한 번 나왔으면 <b>실제 ${Math.round(n.respawnMin / 60)}시간</b> 뒤에 다시 나올 수 있어요. 목록에 체크하면 시간을 재 드려요`);
     return `${t ? `<div class="pcl">${n.ph & 2 ? `<img src="${BASE}assets/eumob/t${n.fate}.webp?v=${VER}" alt="${esc(t.ko)} 생김새" draggable="false">` : ''}<div><small class="nw">부르는 몹</small><b class="nw">${esc(t.ko)}</b><span class="prw">${t.lv ? pill('', '레벨 ' + t.lv) : ''}${areasOf(n).map(a => xy(a[0], a[1])).join('')}</span></div></div><div class="pwh"><i></i><span>지도의 <b class="nw">보라 동그라미</b> ${areasOf(n).length > 1 ? `${areasOf(n).length}곳에 나와요. 가까운 곳에서 잡으세요` : '안에 모여 있어요'}</span></div>${t.n ? `<div class="pbg"><b class="nw">${esc(t.n)}마리</b><span><span class="nw">쯤 잡으면 나와요</span> <span class="nw">(이용자 경험)</span></span></div>` : ''}` : '<div class="pno">부르는 몹 없이 조건이 맞으면 나와요</div>'}
       <ol class="pst">${st.map((x, i) => `<li><u>${i + 1}</u><span>${x}</span></li>`).join('')}</ol>`;
   }
@@ -481,7 +495,7 @@
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
-  //   style 은 건드리지 않음 (확대 · 이름표 · 말풍선 위치를 스크립트가 잡음) · 확대 버튼(pz-*)은 남김 (확대 중인 지도 틀도 pz-on 이라 data-pz 가 있으면 틀로 봄 — 안 그러면 지도가 하나 더 붙음)
+  //   지도 · 말풍선 style 은 건드리지 않음 (목록의 점 색 같은 것은 새로 맞춤 — 안 그러면 순서가 바뀔 때 앞 마물 색이 남음 · 확대 · 이름표 · 말풍선 위치를 스크립트가 잡음) · 확대 버튼(pz-*)은 남김 (확대 중인 지도 틀도 pz-on 이라 data-pz 가 있으면 틀로 봄 — 안 그러면 지도가 하나 더 붙음)
   const PZK = /^pz-/;
   function morph(a, b, top) {
     if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
@@ -489,7 +503,7 @@
       for (const at of [...a.attributes]) if (at.name !== 'style' && at.name !== 'class' && !b.hasAttribute(at.name)) a.removeAttribute(at.name);
       if (!b.hasAttribute('class') && a.hasAttribute('class')) { const keep = [...a.classList].filter(c => PZK.test(c) || c === 'ok').join(' '); if (keep) a.setAttribute('class', keep); else a.removeAttribute('class'); }
       for (const at of [...b.attributes]) {
-        if (at.name === 'style') { if (!a.hasAttribute('style')) a.setAttribute('style', at.value); continue; }
+        if (at.name === 'style') { if (!a.hasAttribute('style') || (a.getAttribute('style') !== at.value && !a.closest('.map,.pop,.sld'))) a.setAttribute('style', at.value); continue; }
         if (at.name === 'class') { const keep = [...a.classList].filter(c => PZK.test(c) || c === 'ok'); const v = [...new Set(at.value.split(/\s+/).filter(Boolean).concat(keep))].join(' '); if (a.getAttribute('class') !== v) a.setAttribute('class', v); continue; }
         if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
       }
@@ -509,7 +523,7 @@
   function tick() {
     const xm = S && (S.tab === 'bz' ? BZ : S.tab === 'cr' ? CR : null); if (root && xm) { xm.tick(Date.now()); return; }
     if (!root || !D || S.tab !== 'eureka') return;
-    const z = zone(), now = Date.now();
+    const z = zone(), now = Date.now(); prune(S.done);
     const st = root.querySelector('[data-r="strip"]'); if (st) patch(st, strip(z, now));
     const ls = root.querySelector('[data-r="list"]'); if (ls) patch(ls, listHtml(z, now));
     const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; patch(mp, mapCard(z, now)); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); slide(root, '.ptb', '.ptn.on'); }
@@ -532,7 +546,8 @@
     if (d.arm != null) { S.arm = 1; S.eo = 0; S.sel = 0; save(); draw(); return; }
     if (d.zeo != null) { S.eo = 1; S.arm = 0; S.sel = 0; save(); draw(); return; }
     if (d.z != null) { S.eo = 0; S.arm = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
-    if (d.done) { const k = +d.done; if (S.done[k]) delete S.done[k]; else S.done[k] = 1; save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.cdx != null) { zone().nms.forEach(n => delete S.done[n.fate]); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.done) { const k = +d.done; if (S.done[k] && Date.now() - S.done[k] < CD) delete S.done[k]; else S.done[k] = Date.now(); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       return; }
@@ -621,7 +636,9 @@
 .jfd .it{display:flex;align-items:flex-start;gap:8px;padding:8px 4px;border-top:1px solid var(--ln)}
 .jfd .it>.ck{margin-top:3px}
 .jfd .it.sel{background:var(--acb);border-radius:12px;border-top-color:transparent;padding-left:8px;padding-right:8px}.jfd .it.sel+.it{border-top-color:transparent}
-.jfd .it.dim{opacity:.45}.jfd .it.dn .nmn{color:var(--sub);text-decoration:line-through;text-decoration-color:rgba(120,110,150,.5)}
+.jfd .it.dim{opacity:.45}.jfd .it.dn .nmn{color:var(--sub)}
+.jfd .pl.cd{background:var(--soft);color:var(--tx);font-variant-numeric:tabular-nums}.jfd .cdh{display:flex;align-items:center;gap:8px;min-height:26px;margin:0 0 8px;font-size:12.5px;line-height:20px;color:var(--sub);word-break:keep-all}.jfd .cdh b{color:var(--tx)}
+.jfd .cdx{all:unset;cursor:pointer;margin-left:auto;height:26px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 11px 0;border-radius:999px;border:1px solid var(--ln);background:var(--in);color:var(--sub);font:700 12px/1 ${F};white-space:nowrap}.jfd .cdx:hover{color:var(--tx);border-color:var(--ac)}.jfd .cdx:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .jfd .ib{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .jfd .ib:focus-visible,.jfd .ck:focus-visible,.jfd .lay:focus-visible,.jfd .mk.nm:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .jfd .r1{display:flex;align-items:center;gap:7px;min-width:0;min-height:28px}
