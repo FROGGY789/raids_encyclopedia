@@ -115,7 +115,7 @@ html.jh-pad body{padding-top:0}
 .jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/17px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
 .jh-dock .sl .nw{top:-8px;right:-8px}
-@media(max-width:760px){.jh-dock.jh-cards{max-width:none}.jh-dock{display:grid;--z5:min(62px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--z5));gap:27px 8px;padding:14px 10px 30px;border-radius:26px}.jh-dock .sl{--z:var(--z5)!important}.jh-in.jd{padding-left:14px;padding-right:14px}.jh-dock .sl .k{display:none}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 4px);transform:translateX(-50%);height:18px;padding:0 0;background:none;font-size:11.5px;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
+@media(max-width:760px){.jh-dock.jh-cards{max-width:none}.jh-dock{display:grid;--z5:min(62px,calc((100vw - 82px)/5));grid-template-columns:repeat(5,var(--z5));gap:27px 8px;padding:14px 10px 30px;border-radius:26px}.jh-dock.c4{grid-template-columns:repeat(4,var(--z5));justify-content:space-evenly}.jh-dock .sl{--z:var(--z5)!important}.jh-in.jd{padding-left:14px;padding-right:14px}.jh-dock .sl .k{display:none}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 4px);transform:translateX(-50%);height:18px;padding:0 0;background:none;font-size:11.5px;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
 /* 검색 막대 (독 위 · 누르거나 / · Ctrl+K) */
 .jh-in.jd{gap:20px}.jh-find{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;height:58px;padding:0 12px 0 18px;border-radius:18px;background:rgba(16,24,50,.62);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 34px -18px rgba(4,10,30,.8),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:650 16px/24px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;transition:background .15s}.jh-find:hover{background:rgba(16,24,50,.78)}.jh-find:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-find svg{width:20px;height:20px;flex:none;color:#ffd96b}.jh-find span{flex:1;padding-top:1px}.jh-find i{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px;height:26px;line-height:26px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.13);color:#dfe6fb;font-size:12.5px;font-weight:700;font-style:normal;box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.3)}
@@ -185,7 +185,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3], h: [0, 2], z: [-1.2, .2] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3], h: [0, 2], z: [-1.2, .2], u: [-6, 6.2] };
   function badge(id, glyph, o = {}) { const bg = o.bg || ['#66b9ff', '#2a6fd0', '#0f3784', '#0a2461'];
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -203,6 +203,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <g filter="url(#sh${id})" fill="url(#gy${id})" stroke="none"><g transform="translate(${dx} ${dy})">${glyph}</g></g></svg>`;
   }
   const ART = {
+    // 기타: 진짜 기타 (통기타)
+    etc: badge('u', `<g transform="translate(60 60) rotate(42)"><path d="M-3.6 -13 L-2.9 -40 L2.9 -40 L3.6 -13Z"/><path d="M-5.2 -52 Q-5.8 -54 -3.6 -54.2 L3.6 -54.2 Q5.8 -54 5.2 -52 L3.5 -40.5 L-3.5 -40.5Z"/><g fill="#ffd56b"><circle cx="-8" cy="-50.2" r="2.1"/><circle cx="-7.3" cy="-44.6" r="2.1"/><circle cx="8" cy="-50.2" r="2.1"/><circle cx="7.3" cy="-44.6" r="2.1"/></g><path d="M0 -16.5 C 6 -19.5, 15 -17.5, 15 -8.5 C 15 -3.5, 11.5 -1.5, 12.5 2.5 C 13.5 6, 20 8.5, 20 18 C 20 28.5, 11 33, 0 33 C -11 33, -20 28.5, -20 18 C -20 8.5, -13.5 6, -12.5 2.5 C -11.5 -1.5, -15 -3.5, -15 -8.5 C -15 -17.5, -6 -19.5, 0 -16.5Z"/><circle cx="0" cy="4.5" r="8.2" fill="#ffd56b"/><circle cx="0" cy="4.5" r="5.9" fill="#123f8c"/><rect x="-9" y="19.2" width="18" height="4.6" rx="2.3" fill="#ffd56b"/><g stroke="#2a6fd0" stroke-width="1" opacity=".55"><path d="M-1.8 -39 L-2.4 20M1.8 -39 L2.4 20"/></g></g>`),
     // 연말 앨범: 초록 유리 바탕 · 눈 쌓인 트리 · 색 전구 · 선물
     album: badge('al', `<linearGradient id="gtal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe6b4"/><stop offset="1" stop-color="#2f9a6b"/></linearGradient><rect x="55.5" y="85" width="9" height="9" rx="1.5" fill="#b98a5a"/>
  <g fill="url(#gtal)"><path d="M60 51 L86 85 Q60 92 34 85Z"/><path d="M60 38 L79.5 65 Q60 71 40.5 65Z"/><path d="M60 26 L73.5 46 Q60 51 46.5 46Z"/></g>
@@ -282,10 +284,10 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <path d="M77.6 76.6 L89.4 88.4" stroke="#8a5f1c" stroke-width="13.4" stroke-linecap="round" fill="none"/><path d="M77.6 76.6 L89.4 88.4" stroke="#ffd64a" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M76.4 78.2 L86.6 88.4" stroke="#fff3c0" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>
       <path d="M54.5 38.5 C 55.8 48, 58 50.2, 67.5 51.5 C 58 52.8, 55.8 55, 54.5 64.5 C 53.2 55, 51 52.8, 41.5 51.5 C 51 50.2, 53.2 48, 54.5 38.5Z" fill="#ffd64a"/>`)
   };
-  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S4 = Shift+1~4) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
+  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S5 = Shift+1~5) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
   const FIND_NAME = '검색'; // 「검색」 화면 · 창의 이름: 여기 한 곳만 바꾸면 메뉴 · 단축바 · 화면 제목 · 안내가 모두 바뀜 (JamHub.findName · 권한 표에 보이는 이름만 worker PERMS 의 t)
-  const DOCK = [['find', FIND_NAME], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
-  const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4'];
+  const DOCK = [['find', FIND_NAME], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범'], ['etc', '기타']];
+  const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4', 'S5'];
   const PAGES = [
     { k: 'find', no: '00', t: FIND_NAME, d: '아이템 · 마물 · 퀘스트 · 공략을 한 번에. 아이템은 만드는 법과 살 수 있는 곳까지.', to: '#f3f1f8' },
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -301,7 +303,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 12강.', to: '#f6f5f8' },
     { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 · 보즈야 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
     { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' },
-    { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' }
+    { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' },
+    { k: 'etc', no: '15', t: '기타', d: '직업별 매크로처럼 다른 곳에 안 들어가는 도우미 모음.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -386,7 +389,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { find: { f: 'wiki.js', g: 'JamWiki', c: 'jwk-host', t: FIND_NAME }, quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' }, craft: { f: 'craft-helper.js', g: 'JamCraftHelp', c: 'jch-host', t: '제작 도우미', pk: 'gath.craft' } };
+  const XP = { etc: { f: 'etc.js', g: 'JamEtc', c: 'jet-host', t: '기타' }, find: { f: 'wiki.js', g: 'JamWiki', c: 'jwk-host', t: FIND_NAME }, quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' }, craft: { f: 'craft-helper.js', g: 'JamCraftHelp', c: 'jch-host', t: '제작 도우미', pk: 'gath.craft' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -547,7 +550,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   function relabel() {
     const all = [...hub.querySelectorAll('.jh-dock .jh-card.sl')], vis = all.filter(c => !c.hidden && c.style.display !== 'none');
     all.forEach(c => { if (!vis.includes(c) && c.dataset.key) c.dataset.key = ''; });
-    const dk = hub.querySelector('.jh-dock'), n = String(vis.length || 1); if (dk.style.getPropertyValue('--n') !== n) dk.style.setProperty('--n', n); // 보이는 칸 수에 맞춰 크기를 정함
+    const dk = hub.querySelector('.jh-dock'), n = String(vis.length || 1); if (dk.style.getPropertyValue('--n') !== n) dk.style.setProperty('--n', n); dk.classList.toggle('c4', n === '16'); // 보이는 칸 수에 맞춰 크기를 정함 · 폰은 16칸이면 네 칸씩 네 줄
     let n1 = 0; vis.forEach(c => { const k = c.dataset.go === 'find' ? '/' : KEYS[++n1] || ''; if (c.dataset.key === k) return; c.dataset.key = k; const b = c.querySelector('.k'); if (b) b.textContent = k; const nm = c.querySelector('.lb'); c.setAttribute('aria-label', `${nm ? nm.textContent : ''}${k ? ` (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})` : ''}`); });
   }
   // 바로가기 카드: 다음 먼바다 배(한국 홀수 정각 승선 · 15분 뒤 출항) · 에오르제아 시간 · 업적 진행
@@ -567,12 +570,12 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     let SS = null; try { SS = JSON.parse(localStorage.getItem('jamkeon.gath.ss') || 'null'); } catch (e) {}
     const sn = SS ? Object.keys(SS).length : 0; set('book', sn ? `탐험수첩 ${sn}곳 봤어요` : '탐험수첩', sn ? '지금 볼 수 있는 곳 확인' : '언제 · 어디서 · 감정표현');
   }
-  // 숫자 키(1~0) · Shift+1~4 로 단축바 열기 (입구에서만)
+  // 숫자 키(1~0) · Shift+1~5 로 단축바 열기 (입구에서만)
   addEventListener('keydown', e => {
     if (cur !== 'hub' || !hub || hub.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
-    const k = e.shiftKey ? (/^[1-4]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
+    const k = e.shiftKey ? (/^[1-5]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
     const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
     e.preventDefault(); go(el.dataset.go, el);
   });
@@ -865,6 +868,7 @@ html.jgated body{overflow:hidden}`;
   let oaT = 0;
   function openAt(k, o) {
     if (k === 'gath' && o && o.page === 'craft') { k = 'craft'; o = o.item ? { item: o.item } : null; } // 예전 연결 (채집 도우미 안에 있던 때)
+    if (k === 'gear' && o && o.tab === 'macro') k = 'etc'; // 예전 연결 (직업 화면 안에 있던 때)
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
     if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid); }, 150); return; }

@@ -172,7 +172,7 @@ let MT = li.j.token;
 // 역할 기본값
 { const g = await call('GET', '/api/admin/roles', null, OT);
   ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql,fcm' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
-  ok(['guard', 'sqm', 'sql'].every(r => g.j.matrix[r]['gear.macro'] === 'v') && !LEAVES.includes('book.macro') && PERMS.some(p => p.k === 'gear.macro' && p.p === 'gear'), '권한 표: 매크로 칸은 직업 묶음에');
+  ok(['guard', 'sqm', 'sql'].every(r => g.j.matrix[r]['etc.macro'] === 'v') && !LEAVES.includes('book.macro') && !LEAVES.includes('gear.macro') && PERMS.some(p => p.k === 'etc.macro' && p.p === 'etc'), '권한 표: 매크로 칸은 기타 묶음에');
   ok(['guard', 'sqm', 'sql'].every(r => g.j.matrix[r]['find.use'] === 'v') && PERMS.some(p => p.k === 'find' && p.g) && LEAVES.some(p => (p.k || p) === 'find.use'), '권한 표: 통합검색은 누구나 볼 수 있게 시작');
   g.j.matrix.sqm['review.dash'] = 'h';
   const p = await call('PUT', '/api/admin/roles', { matrix: g.j.matrix, scopes: { sqm: { tutor: 'all' }, guard: { score: 'all' } } }, OT);

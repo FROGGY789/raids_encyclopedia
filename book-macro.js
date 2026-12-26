@@ -422,7 +422,7 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
     if (c.c) { ST.old = 0; ST.g = 'craft'; ST.k = 'make'; [ME.lv, ME.cr, ME.co, ME.cp] = c.c.me; go(); recipes(c.c.t).then(L => { const r = L.find(r => r.id === c.c.r); if (!root) return; if (!r) { say('이 레시피를 찾지 못했습니다'); return; } RCP = r; FOUND[ckey()] = { sq: c.c.sq }; all(); top0(); }, () => say('레시피를 받지 못했습니다')); return; }
     const kd = kind(c.k); if (!kd) { say('이제 없는 매크로입니다'); return; } ST.g = kd.g; ST.old = kd.g === 'job' ? 1 : 0; ST.k = c.k; ST.job = c.j; const v = values(c.k, c.j); Object.assign(v, clone(c.v)); go(); all(); top0();
   }
-  const top0 = () => { const s = root.closest('.jgr-host') || document.scrollingElement, y = root.getBoundingClientRect().top; if (y < 0) (s.scrollBy ? s : window).scrollBy({ top: y - 90, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  const top0 = () => { const s = root.closest('.jet-host') || document.scrollingElement, y = root.getBoundingClientRect().top; if (y < 0) (s.scrollBy ? s : window).scrollBy({ top: y - 90, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   function swap(a, b) { const s = BK.b[ST.bk], x = s[a], y = s[b]; if (a === b || !x) return; s[b] = x; if (y) s[a] = y; else delete s[a]; ST.sel = b; ST.ed = null; BKsave(); if (wallOn()) putLab(); }
 
   function click(e) {
@@ -473,7 +473,7 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
     const ln = m.b.map((l, i) => { const h = esc(l.replaceAll('{T}', v.w)).replace(PH, '<i class="ph">$1</i>').replace(/(&quot;.*?&quot;)/g, '<i class="qt">$1</i>').replace(/^(\/\S+)/, '<i class="cm">$1</i>').replace(/\{(\d)\}/g, (x, j) => /^\/아이콘/.test(l) ? `<span data-eo="${j}">${esc(v['e' + j] || m.ed[j])}</span>` : `<input type="text" data-ed="${j}" maxlength="12" value="${esc(v['e' + j])}" aria-label="바꿔 쓸 숫자" style="--w:${Math.max(2.2, m.ed[j].length * .75 + .8)}em">`); return `<div><b>${i + 1}</b><span>${h}</span></div>`; }).join('');
     return `<div class="wp"><h3>${esc(m.t)}</h3><p>${esc(m.why)}</p>${m.who && m.who.length > 1 ? `<div class="wh" role="group" aria-label="누구에게">${m.who.map(w => `<button type="button" data-ow="${esc(w)}" class="${w === v.w ? 'on' : ''}" aria-pressed="${w === v.w}">${esc(oWho(m, w))}</button>`).join('')}</div>` : ''}<div class="wcd">${ln}</div>${m.warn ? `<p class="wx">${esc(m.warn)}</p>` : ''}<div class="wo"><button type="button" class="qbtn dk" data-ocp>복사</button><button type="button" class="qbtn" data-opt${n < 0 ? ' disabled' : ''}>${n < 0 ? '빈 칸이 없습니다' : nn(n) + '번 칸에 꽂기'}</button></div></div>`;
   }
-  const SCR = () => root.closest('.jgr-host') || document.scrollingElement, CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SCR = () => root.closest('.jet-host') || document.scrollingElement, CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const arrow = () => { const b = OK && $(`.wc[data-s="${OK}"]`), r = b && b.closest('.wr'), p = r && r.nextElementSibling && $('.wp', r.nextElementSibling); if (p) p.style.setProperty('--x', b.getBoundingClientRect().left + b.offsetWidth / 2 - r.getBoundingClientRect().left + 'px'); };
   // 고른 매크로를 그 줄 바로 아래에 펼침 (still = 움직임 없이)
   function unfold(still) {
@@ -492,7 +492,7 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
   function openOwn(c) { const k = c.v.id, m = oFind(k); if (!m) { say('이제 없는 매크로입니다'); return; } OV[k] = { ...c.v }; delete OV[k].id; ST.old = 0; ST.g = 'job'; OR = ''; OK = k; const a = k.split('/')[0]; if (OJ[a] && OC[OJ[a].role]) if (a !== 'FSH') OC[OJ[a].role] = a; fabOpen(0); all(); toRow($(`.wc[data-s="${k}"]`)); }
   function toRow(e, flash) { const r = e && e.closest('.wr'); if (!r) return; const y = r.getBoundingClientRect(), s = SCR(); s.scrollBy({ top: y.top - Math.max(90, (innerHeight - y.height) * .3), behavior: 'auto' }); if (flash) { r.classList.remove('fl'); void r.offsetWidth; r.classList.add('fl'); } }
   function goAt(q) {
-    if (!root || !q || q.k !== 'gear' || q.tab !== 'macro') return false; window.JamOpenAt = null; const j = OJ[q.job]; if (!j) return false;
+    if (!root || !q || q.k !== 'etc' || q.tab !== 'macro') return false; window.JamOpenAt = null; const j = OJ[q.job]; if (!j) return false;
     ST.old = 0; ST.g = 'job'; OR = ''; OK = ''; if (OC[j.role] && j.id !== 'FSH') OC[j.role] = j.id; all(); const el = root; toRow($(`.wr[data-row="${j.id}"] *`), 1); setTimeout(() => { if (root === el) toRow($(`.wr[data-row="${j.id}"] *`)); }, 480); return true;
   }
   function fab() { const n = Object.keys(BK.b[ST.bk]).length, L = Object.values(BK.b[ST.bk]).slice(-3); $('.fb', FAB).innerHTML = `${L.length ? `<span class="st">${L.map(c => `<img src="${c.c ? ICO(c.i) : IC(c.i)}" alt="">`).join('')}</span>` : ''}<span>내 매크로 책</span><em>${n} / 100</em>`; }
