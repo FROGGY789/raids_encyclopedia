@@ -80,7 +80,7 @@
   // 좁은 무대(가운데 두 줄) · 둥근 무대(반지름 20m 밖은 죽음의 테두리)
   const N0 = (o = {}) => [NAR, Object.assign({ b: BB, xy: C0, r: 11, c: BBC }, o), ...MK4];
   // 무대가 돌아오는 장면: 사라졌던 양 끝줄이 그 단계에 다시 놓임
-  const BACK = sq => [-75, 75].map(x => ({ plat: 'box', xy: [x, 0], w: 50, d: 200, h: 0, sq }));
+  const BACK = sq => [-75, 75].map(x => ({ plat: 'box', xy: [x, 0], w: 50, d: 200, h: 0, sq, in: 'rise' }));
   const RIM = (sq) => DN(C0, 100, 150, sq, 'bad', sq ? 99 : 0, Object.assign({ c: '#ff4a70' }, sq ? {} : { env: 1 }));
   const C1 = (o = {}) => [...D0(o), RIM()];
   const LINE4 = [-37.5, -12.5, 12.5, 37.5];

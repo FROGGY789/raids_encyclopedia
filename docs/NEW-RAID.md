@@ -82,7 +82,8 @@ H.add({
 | 도넛 | `{ z: 'donut', xy, r1, r2, k }` |
 | 직선 | `{ z: 'band', a: [x,y], b: [x,y], w, k }` |
 | 글자 | `{ t: '글', xy }` |
-| 발판 · 기둥 | `{ plat: 'round' 등, xy, r, h, lb }` (`sq` 가 있으면 하늘에서 떨어짐) |
+| 발판 · 기둥 | `{ plat: 'round' 등, xy, r, h, lb }` (`sq` 가 있으면 하늘에서 떨어짐) · `plat` = `'round'` · `'hex'` · `'box'`(w, d, `rot`: 시계 방향 각도) · `'path'`(from, to, w) · `'poly'`(`pts: [[x,y],…]` 볼록한 모양) · `c` = 윗면 색 |
+| 발판 나타남 · 사라짐 | `in: 'rise'`(솟아오름) · `'slide'` + `dir`(오는 쪽 각도) + `dist` · `'grow'`(통로는 from → to 로 뻗음) / `out: 'fall'`(무너져 떨어짐) · `'slide'` · `'fade'` · `gq` 만 주면 처음부터 있다가 사라짐 |
 
 `k` = `'bad'`(빨강 위험) · `'warn'`(예고, 점선) · `'safe'`(초록) · `'buf'` · `'shade'`(지형).
 

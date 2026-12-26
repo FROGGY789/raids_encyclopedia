@@ -119,7 +119,7 @@
   const GSP = { T1: [-62, -40], T2: [62, -40], D1: [-46, 6], D2: [46, 6], H1: [-80, 16], H2: [80, 16], D3: [-22, 42], D4: [22, 42] };
   const WLN = (sq, k, gq) => [-19, 19].map(x => BQ([x, -14], [x, -118], 6 * m, sq, k, gq));
   const TOW = (as, d, sq, k = 'bad', gq) => as.map(a => { const p = P(a, 96); return BQ(p, P(a + 180 + d, 250, p), 6 * K, sq, k, gq); });
-  const ROCK = (as, sq, gq) => as.map((a, i) => ({ plat: 'round', xy: P(a, 90), r: 13, h: 34, c: '#8a7460', sq, gq, topple: (a + 210) % 360, ...(i ? {} : { lb: '돌기둥' }) }));
+  const ROCK = (as, sq, gq) => as.map((a, i) => ({ plat: 'round', xy: P(a, 90), r: 13, h: 34, c: '#8a7460', sq, gq, in: 'rise', topple: (a + 210) % 360, ...(i ? {} : { lb: '돌기둥' }) }));
   const ARCP = (a, r = 90) => GO(['D1', 'T1', 'H1', 'D3', 'D4', 'H2', 'T2', 'D2'], [-24.5, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24.5].map((d, i) => P(a + d, i % 2 ? r - 6 : r + 4)));
 
   H.add({
@@ -738,7 +738,7 @@
         wake: '기둥 사이에서 보고 바깥으로 기운 쪽과 그 맞은편이 안전.',
         cards: [
           { h: '대지의 부름 + 십자 빛송곳니: 숫자 징 한 곳으로', en: 'Terrestrial Titans + Fanged Crossing', cast: '대지의 부름',
-            d: [...B0(), ...PIL2.map(p => GND(p, 5 * K, 1)), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 17, h: 40, c: '#8a7460', sq: 2, gq: 4, topple: i ? 225 : 45, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
+            d: [...B0(), ...PIL2.map(p => GND(p, 5 * K, 1)), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 17, h: 40, c: '#8a7460', sq: 2, gq: 4, in: 'rise', topple: i ? 225 : 45, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
             cap: '동서 또는 남북에 반지름 5m 원 → 돌기둥 둘 → 참공검이 전체 피해와 함께 기둥을 벰 → 잘린 쪽으로 너비 10m 직선(무너짐) + 기둥이 없는 두 방향에 빛송곳니 하나씩, 하나는 십자 하나는 X자로 너비 7m 직선(십자 빛송곳니) → 안전한 숫자 징 둘 가운데 X자 빛송곳니 옆 징으로 · 방향은 예시',
             start: 0,
             steps: [

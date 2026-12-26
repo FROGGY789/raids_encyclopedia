@@ -35,7 +35,7 @@
   const VOID = [{ z: 'donut', xy: C0, r1: 0.5, r2: 100, k: 'shade', env: 1, c: '#0a0812', flat: 1 }]; // 발판이 한가운데를 지나도 빈 곳은 바닥 높이
   const BIG = [DN(C0, 75.5, 100, 0, 'shade', 0, { env: 1, c: '#0a0812' }), { plat: 'round', xy: C0, r: 75, h: 0.6, c: '#5a4488' }];
   const BRG = { N: [NW, NE], W: [NW, SO], E: [NE, SO], cw: [C0, NW], ce: [C0, NE], cs: [C0, SO] };
-  const BR = (ks, sq) => ks.map(k => Object.assign({ plat: 'path', from: BRG[k][0], to: BRG[k][1], w: 30, h: 0.36, c: '#8a5a9a' }, sq ? { sq } : {}));
+  const BR = (ks, sq) => ks.map(k => Object.assign({ plat: 'path', from: BRG[k][0], to: BRG[k][1], w: 30, h: 0.36, c: '#8a5a9a' }, sq ? { sq, in: 'grow' } : {}));
   // 엔진은 장판을 그린 차례대로 0.03씩 높이고, 한가운데가 빈 곳이면 바닥 높이에 둠 → 앞쪽 장판이 발판 밑에 깔리지 않게 빈 곳 끝에 안 보이는 점 여덟 개를 먼저 둠
   const PAD = Array.from({ length: 8 }, () => ({ z: 'band', a: [86, 47], b: [86.1, 47], w: 0.1, k: 'shade', env: 1, c: '#0a0812' }));
   const DSK = (sq) => [...PL3.map(xy => Object.assign({ plat: 'round', xy, r: PR, h: 0.42, c: '#5a4488' }, sq ? { sq } : {})), ...PAD];
