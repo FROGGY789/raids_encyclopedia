@@ -97,7 +97,7 @@
 
           { h: '번개 축전 = 무작위 1명과 보스가 선으로 이어짐 · 표식 → 방 둘레의 고대의 조각상으로 달려가 넘기기 · 레야크 = 나오는 대로 처치', cast: '번개 축전',
             cap: '번개 축전 = 무작위 대상과 보스가 선으로 이어지고 표식 디버프 → 방 둘레의 고대의 조각상(높은 기둥) 중 하나로 달려가 선과 디버프를 넘기기 · 넘기지 않으면 큰 피해 · 전투 중 레야크가 나타남 → 나오는 대로 처치',
-            d: [BOSS(RA), ...PLX.map((xy, i) => B(NM(PL, i), xy, BC[PL], Object.assign({ r: 7, plain: 1 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(RA), ...PLX.map((xy, i) => B(NM(PL, i), xy, BC[PL], Object.assign({ r: 7 }, i ? { nl: 1 } : {}))),
               ...LYX.map((xy, i) => B(NM(LY, i), xy, BC[LY], { r: 8, sq: 3, gq: 4 }))],
             start: HOME,
             steps: [
@@ -146,7 +146,7 @@
             cap: '고리형 발화 = 방 가장자리를 따라 도넛 → 보스 가까이 안쪽으로 · 가연성 가스 = 보스가 가스를 퍼뜨림(이 시전 자체는 바닥 범위 없음) → 보스 주위를 도는 가스 원 · 방 둘레 고리는 전장 가장자리라 늘 들어가지 않음 · 가스 원은 처음에는 밟아도 괜찮지만 이어지는 원형 발화나 고리형 발화와 같은 때 터짐 → 둘 다 피하는 자리로',
             d: [BOSS(GY, { r: 16 }), DN(C0, OURO, 100, 1, 'warn', 1), DN(C0, OURO, 100, 2, 'bad', 2, { c: FIRE }),
               DN(C0, RING, 100, 0, 'bad', 0, { c: GAS }),
-              ...FUA.map((xy, i) => B(NM(FU, i), xy, BC[FU], Object.assign({ r: 6, sq: 4, gq: 6, plain: 1 }, i ? { nl: 1 } : {}))),
+              ...FUA.map((xy, i) => B(NM(FU, i), xy, BC[FU], Object.assign({ r: 6, sq: 4, gq: 6 }, i ? { nl: 1 } : {}))),
               ...FUB.map(xy => ZC(xy, 12, 5, 'warn', 5, { c: GAS })), ZC(BXY, PYRE, 5, 'warn', 5),
               ...FUB.map(xy => ZC(xy, 12, 6, 'bad', 6, { c: GAS })), ZC(BXY, PYRE, 6, 'bad', 6, { c: FIRE })],
             start: GFAR,

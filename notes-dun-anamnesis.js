@@ -38,7 +38,7 @@
   const PULL = { T1: [-10, -20], D1: [24, -8], H1: [0, 50], D2: [26, 40] };
   const HOME1 = { T1: [0, -34], D1: [28, 0], H1: [-20, 46], D2: [20, 46] };
   const ORBX = [P(0, 55), P(120, 55), P(240, 55), C0], ORBR = [36, 36, 36, 30];
-  const BUU = (i, o = {}) => B(NM(BU, i), ORBX[i], BC[BU], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const BUU = (i, o = {}) => B(NM(BU, i), ORBX[i], BC[BU], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
     const AT = a => Object.fromEntries(RN.map((r, i) => { const c = P(a, 72); return [r, [R1(c[0] - 24 + i * 16), c[1]]]; }));
   const ARW = 45; // 화살 부채꼴 폭
   const LUM = { T1: [0, -34], D1: [40, -14], H1: [-40, 50], D2: [10, 70] };
@@ -71,7 +71,7 @@
   const MID = (sq, gq, o) => BD([0, -RH], [0, RH], PW, sq, 'shade', gq, Object.assign({ c: WATER }, o || {}));
   const EDGE = (x, sq, gq) => BD([x, -RH], [x, RH], PW, sq, 'shade', gq, { c: WATER });
   const HY = [-60, -20, 20, 60], HD = [90, 270, 90, 270];
-  const HAND = (i, xy, o = {}) => B(NM(DG, i), xy, BC[DG], Object.assign({ r: 7, plain: 1 }, i ? { nl: 1 } : {}, o));
+  const HAND = (i, xy, o = {}) => B(NM(DG, i), xy, BC[DG], Object.assign({ r: 7 }, i ? { nl: 1 } : {}, o));
   const HLW = 20, HLL = 64;
   const SPLIT = { T1: [-40, -40], D1: [40, -40], H1: [-40, 40], D2: [40, 40] };
   const FALL = { T1: [-40, -30], D1: [40, -32], H1: [-44, 84], D2: [44, 84] };

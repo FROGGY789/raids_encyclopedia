@@ -31,7 +31,7 @@
   const C0 = [0, 0];
   const ENTRY = stack([0, 70], RN, 0.8);
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, n === ST || n === PIL || n === OB || n === ARC ? {} : { plain: 1 }, i ? { nl: 1 } : {}, o));
+  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, i ? { nl: 1 } : {}, o));
 
   /* ═════ 다크 엘프 ═════ (한 칸 8m = 51.6) */
   const ELB = (o = {}) => B(EL, C0, BC[EL], Object.assign({ r: 14 }, o));

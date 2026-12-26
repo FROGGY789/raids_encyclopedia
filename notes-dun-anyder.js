@@ -77,7 +77,7 @@ const AWAY_P = Object.assign({}, AWAY, { D1: [[-4, 16], [24, 12], AWAY.D1] });
   const TSR = 13;
   const TSS = { T1: [0, -46], D1: [46, -6], H1: [-46, 10], D2: [10, 52] };
   const GTX = [[-56, -50], [56, -52], [-58, 56], [56, 58]];
-  const ORBU = (i, o = {}) => B(NM(ORB, i), GTX[i], BC[ORB], Object.assign({ r: 5, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const ORBU = (i, o = {}) => B(NM(ORB, i), GTX[i], BC[ORB], Object.assign({ r: 5 }, i !== 1 ? { nl: 1 } : {}, o));
   const GET = { T1: GTX[0], D1: GTX[1], H1: GTX[2], D2: GTX[3] };
   const PLW = 60;
   const PLG = { T1: P(315, 40, QXY), D1: P(45, 40, QXY), H1: P(225, 46, QXY), D2: P(135, 46, QXY) };

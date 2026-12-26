@@ -40,7 +40,7 @@
   const AZB = (o = {}) => B(AZ, BXY, BC[AZ], Object.assign({ r: 14 }, o));
   const HOME = { T1: [0, -38], D1: [22, 4], H1: [-14, 38], D2: [14, 38] };
   const CGX = [-45, -15, 15, 45].map(y => [-84, y]).concat([-45, -15, 15, 45].map(y => [84, y]));
-  const CGU = (i, o = {}) => B(NM(CG, i), CGX[i], BC[CG], Object.assign({ r: 6, plain: 1 }, i !== 4 ? { nl: 1 } : {}, o));
+  const CGU = (i, o = {}) => B(NM(CG, i), CGX[i], BC[CG], Object.assign({ r: 6 }, i !== 4 ? { nl: 1 } : {}, o));
   const CAGES = o => CGX.map((_, i) => CGU(i, o));
   const AUGOK = { T1: [-40, -22] };
   const PSR = 28;
@@ -56,7 +56,7 @@
   /* ═════ 미트리다테스 ═════ */
   const MIB = (o = {}) => B(MI, BXY, BC[MI], Object.assign({ r: 14 }, o));
   const LBX = [[-40, -30], [40, -30], [-30, 40], [36, 36]];
-  const LBU = (i, o = {}) => B(NM(LB, i), LBX[i], BC[LB], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const LBU = (i, o = {}) => B(NM(LB, i), LBX[i], BC[LB], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
   const SHR = 28;
   const LBOK = { T1: [0, -40], D1: [22, 4], H1: [0, 66], D2: [-62, 0] };
   const LZ = [-36, 36], LW = 24;
@@ -219,7 +219,7 @@
 
           { h: '뒷부분 = 전류 방출 · 레이저 칼날 · 알라그 선더가 한꺼번에 · 알라그 선더는 T1 · H1에게만 → 뇌탄 · 줄 · 원을 모두 피하는 빈칸', cast: '전류 방출',
             cap: '전투 뒷부분에는 탱커 강공격을 뺀 기술을 한꺼번에 씀 · 이때 알라그 선더는 탱커와 힐러에게만 → 뇌탄 둘레 원 · 레이저 칼날 줄 · 서로의 원을 모두 피하는 빈칸 찾기',
-            d: [MIB(), ...LBX2.map((xy, i) => B(NM(LB, i), xy, BC[LB], Object.assign({ r: 6, plain: 1, sq: 1, gq: 2, out: 'fade' }, i !== 3 ? { nl: 1 } : {}))),
+            d: [MIB(), ...LBX2.map((xy, i) => B(NM(LB, i), xy, BC[LB], Object.assign({ r: 6, sq: 1, gq: 2, out: 'fade' }, i !== 3 ? { nl: 1 } : {}))),
               ...LBX2.map(xy => ZC(xy, SHR, 1, 'warn', 1)), ...LASERS(1, 'warn', 1),
               ZC(ATS.T1, ATR, 1, 'warn', 1, { on: 'T1', c: ELEC }), ZC(ATS.H1, ATR, 1, 'warn', 1, { on: 'H1', c: ELEC }),
               ...LBX2.map(xy => ZC(xy, SHR, 2, 'bad', 2, { c: ELEC })), ...LASERS(2, 'bad', 2, { c: LASER }),

@@ -49,7 +49,7 @@
   const HIDE = { T1: P(330, 80), D1: P(30, 80), H1: P(210, 80), D2: P(150, 80) };
   Object.keys(HIDE).forEach(r => { HIDE[r] = [+(HIDE[r][0] + C0[0]).toFixed(1), +(HIDE[r][1] + C0[1]).toFixed(1)]; });
   const WAKE = STA[1];   // 깨어나는 석상(예시 · 동쪽)
-  const STU = (skip) => STA.map((xy, i) => i === 1 && skip < 0 ? null : B(NM(ST, i), xy, BC[ST], Object.assign({ r: 6, plain: 1 }, i === 1 && skip ? { gq: skip, out: 'fade' } : {}))).filter(Boolean);   // -1 = 깨어나 처치된 석상은 뺌
+  const STU = (skip) => STA.map((xy, i) => i === 1 && skip < 0 ? null : B(NM(ST, i), xy, BC[ST], Object.assign({ r: 6 }, i === 1 && skip ? { gq: skip, out: 'fade' } : {}))).filter(Boolean);   // -1 = 깨어나 처치된 석상은 뺌
   const RORB = [-20, 34];   // 붉은 구체를 놓는 자리(예시)
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', PlaceName: '지명', Quest: '퀘스트 이름', Status: '상태 이름' };

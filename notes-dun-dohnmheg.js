@@ -54,11 +54,11 @@
   const SWOUT = { D1: [-24, 16], D2: [6, 44] };
   const SA = [0, 72, 144, 216, 288];
   const SPX = SA.map(a => P(a, 74));
-  const SPU = (i, o = {}) => B(NM(SP, i), SPX[i], BC[SP], Object.assign({ r: 8, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
+  const SPU = (i, o = {}) => B(NM(SP, i), SPX[i], BC[SP], Object.assign({ r: 8 }, i !== 2 ? { nl: 1 } : {}, o));
   const CATCH = { T1: P(0, 44), D1: P(72, 44), D2: P(144, 44), H1: P(216, 44) };
   const CATCH_P = { T1: CATCH.T1, D1: [[-12, 28], [18, 26], [40, 8], CATCH.D1], D2: CATCH.D2, H1: [[-40, 50], CATCH.H1] };
   const HOMEC = { T1: [0, -30], D1: [26, 6], H1: [-20, 40], D2: [20, 42] };
-  const RTU = (r, i) => B(NM(RT, i), [HOMEC[r][0] + 5, HOMEC[r][1] + 5], BC[RT], Object.assign({ r: 6, plain: 1, sq: 1, gq: 3, out: 'fade' }, r !== 'D1' ? { nl: 1 } : {}));
+  const RTU = (r, i) => B(NM(RT, i), [HOMEC[r][0] + 5, HOMEC[r][1] + 5], BC[RT], Object.assign({ r: 6, sq: 1, gq: 3, out: 'fade' }, r !== 'D1' ? { nl: 1 } : {}));
   const SW2 = ANG(C0, HOMEC.D2);
   const SW2OUT = { D2: [-30, 36] };
 

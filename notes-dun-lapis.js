@@ -31,7 +31,7 @@
   const C0 = [0, 0];
   const ENTRY = stack([0, 70], RN, 0.8);
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, n === FL || n === CR ? {} : { plain: 1 }, i ? { nl: 1 } : {}, o));
+  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, i ? { nl: 1 } : {}, o));
 
   /* ═════ 알비온 ═════ */
   const ALB = (o = {}) => B(AL, C0, BC[AL], Object.assign({ r: 16 }, o));

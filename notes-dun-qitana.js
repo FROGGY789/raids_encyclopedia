@@ -36,7 +36,7 @@
   const DRX = [-34, -50];
   const SY = [-60, -30, 0, 30, 60];
   const STX = 70;
-  const STU = (i, o = {}) => B(NM(ST, i), [STX, SY[i]], BC[ST], Object.assign({ r: 7, plain: 1 }, i !== 4 ? { nl: 1 } : {}, o));
+  const STU = (i, o = {}) => B(NM(ST, i), [STX, SY[i]], BC[ST], Object.assign({ r: 7 }, i !== 4 ? { nl: 1 } : {}, o));
   const WALLS = [[6, -30], [6, 30]];
   const WALL = (xy, i) => Object.assign({ plat: 'box', xy, w: 8, d: 16, h: 10 }, i ? {} : { lb: '돌 방벽' });
   const LANE = (i, sq, k, gq, o = {}) => { const y = SY[i], hit = WALLS.find(w => w[1] === y); return BD([STX, y], [hit ? hit[0] + 4 : -100, y], 10, sq, k, gq, o); };
@@ -48,7 +48,7 @@
   /* ═════ 로차틀 ═════ */
   const LZB = (o = {}) => B(LZ, BXY, BC[LZ], Object.assign({ r: 15 }, o));
   const LSX = [[-62, -66], [62, -66]];
-  const LST = (i, o = {}) => B(NM(ST, i), LSX[i], BC[ST], Object.assign({ r: 9, plain: 1 }, i ? { nl: 1 } : {}, o));
+  const LST = (i, o = {}) => B(NM(ST, i), LSX[i], BC[ST], Object.assign({ r: 9 }, i ? { nl: 1 } : {}, o));
   const HALF_W = (sq, k, gq, o = {}) => BD([-50, -100], [-50, 100], 100, sq, k, gq, o);
   const HALF_S = (sq, k, gq, o = {}) => BD([-100, 50], [100, 50], 100, sq, k, gq, o);
   const TOSS = { D2: [14, 40] }, TOSSOUT = { D2: [40, 30] };
@@ -64,7 +64,7 @@
   const RK1 = [[-40, 20], [30, 44], [50, -30], [-10, 60]];
   const RK2 = [[0, 40], [-50, -10], [44, 10], [-30, 54]];
   const BIG = [[-56, 34], [56, 34]];
-  const PLU = (i, o = {}) => B(NM(PL, i), BIG[i], BC[PL], Object.assign({ r: 6, plain: 1 }, i ? { nl: 1 } : {}, o));
+  const PLU = (i, o = {}) => B(NM(PL, i), BIG[i], BC[PL], Object.assign({ r: 6 }, i ? { nl: 1 } : {}, o));
   const DODGE1 = { T1: [0, -34], D1: [20, 10], H1: [-30, 45], D2: [10, 20] };
   const DODGE2 = { T1: [0, -34], D1: [20, 34], H1: [-10, 24], D2: [24, 54] };
   // 무너지는 탑: 돌기둥이 기울어지는 쪽(그림은 서쪽 기둥 → 북동 · 동쪽 기둥 → 북서) 좁은 부채꼴

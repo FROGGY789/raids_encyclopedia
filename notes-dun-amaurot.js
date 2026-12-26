@@ -49,7 +49,7 @@
   const CORN = { T1: [-20, -46], D1: MRX.D1, H1: MRX.H1, D2: MRX.D2 };
   const AWAYM = { T1: [-20, -46], D1: [-44, -60], H1: [-62, -36], D2: [-24, -14] };
   const FSX = [MRX.D1, MRX.D2, MRX.H1];
-  const FSU = (i, o = {}) => B(NM(FS, i), FSX[i], BC[FS], Object.assign({ r: 7, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
+  const FSU = (i, o = {}) => B(NM(FS, i), FSX[i], BC[FS], Object.assign({ r: 7 }, i !== 2 ? { nl: 1 } : {}, o));
   const FALL = [AWAYM.H1, AWAYM.D2];
   const FALLOK = { H1: [-40, 16], D2: [6, 12] };
   const BWEST = [-58, 0];
@@ -85,7 +85,7 @@
   const SOUTH = { T1: [-10, 70], D1: [10, 70], H1: [-20, 82], D2: [20, 82] };
   const GONE = (y, o) => BD([0, -H3], [0, y], W3 * 2, 0, 'bad', false, Object.assign({ c: DARK }, o || {}));
   const FW = [-12, 28, 68], FE = [8, 48];
-  const FCU = (side, i, o = {}) => { const ys = side < 0 ? FW : FE, idx = side < 0 ? i : 3 + i; return B(NM(FC, idx), [side * 32, ys[i]], BC[FC], Object.assign({ r: 6, plain: 1 }, idx !== 0 ? { nl: 1 } : {}, o)); };
+  const FCU = (side, i, o = {}) => { const ys = side < 0 ? FW : FE, idx = side < 0 ? i : 3 + i; return B(NM(FC, idx), [side * 32, ys[i]], BC[FC], Object.assign({ r: 6 }, idx !== 0 ? { nl: 1 } : {}, o)); };
   const FACES = o => [0, 1, 2].map(i => FCU(-1, i, o)).concat([0, 1].map(i => FCU(1, i, o)));
   const LW = 18;
   const WLINE = (sq, k, gq, o) => FW.map(y => BD([-W3, y], [W3, y], LW, sq, k, gq, o));

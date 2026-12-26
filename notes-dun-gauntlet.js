@@ -42,7 +42,7 @@
   const AWAY = { T1: [-30, -40], D1: [-50, -10], H1: [-60, 34], D2: [-24, 34] };
   const GST = { T1: [-40, -50], D1: [50, -50], H1: [-50, 50], D2: [50, 50] };
   const CKX = [[-94, -94], [94, -94], [-94, 94], [94, 94]];
-  const CKU = (i, o = {}) => B(NM(CK, i), CKX[i], BC[CK], Object.assign({ r: 6, plain: 1 }, i !== 3 ? { nl: 1 } : {}, o));
+  const CKU = (i, o = {}) => B(NM(CK, i), CKX[i], BC[CK], Object.assign({ r: 6 }, i !== 3 ? { nl: 1 } : {}, o));
   const CKT = { T1: 1, D1: 0, H1: 3, D2: 2 };   // 사람마다 노리는 치킨 나이프(예시)
   const EXT = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [R1(a[0] + dx / L * 300), R1(a[1] + dy / L * 300)]; };
   const SDX = [[-40, 0], [40, 0]], PCW = 36;
@@ -55,7 +55,7 @@
   const BEHIND = { T1: [-30, 30], D1: [30, 30], H1: [-24, 60], D2: [24, 60] };
   const DLG = { T1: [-58, 30], D1: [58, 30], H1: [-28, 86], D2: [46, 76] };
   const ZX = [45, 135, 225, 315].map(a => P(a, 78)); // 검은 원 넷(자리는 예시)
-  const NBU = (i, xy, o = {}) => B(NM(NB, i), xy, BC[NB], Object.assign({ r: 7, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
+  const NBU = (i, xy, o = {}) => B(NM(NB, i), xy, BC[NB], Object.assign({ r: 7 }, i !== 2 ? { nl: 1 } : {}, o));
   const ZTO = { T1: ZX[0], D1: ZX[1], H1: ZX[2], D2: ZX[3] }; // 줄이 다른 사람 이름표 위를 지나지 않는 짝
   const NEAR = { T1: [38, -60], D1: [74, 30], H1: [-48, 66], D2: [28, 62] };
   const FAR = { T1: [-10, -40], D1: [10, 20], D2: [-6, 20], H1: [-30, -16] };
@@ -76,7 +76,7 @@
   const FRK = { T1: [-10, -76], D1: [76, -20], H1: [-62, 12], D2: [18, 60] };
   const RBX = FRK;
   const BYRB = { T1: [-28, -76], D1: [76, -4], H1: [-46, 12], D2: [2, 60] };
-  const RBU = (r, i, o = {}) => B(NM(RB, i), RBX[r], BC[RB], Object.assign({ r: 8, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const RBU = (r, i, o = {}) => B(NM(RB, i), RBX[r], BC[RB], Object.assign({ r: 8 }, i !== 1 ? { nl: 1 } : {}, o));
   const INC = { T1: [18, -36], D1: [34, -36], H1: [26, -22], D2: [42, -22] };
   const OUTC = { T1: [-30, -24], D1: [30, 0], H1: [-34, 10], D2: [-10, 30] };
 

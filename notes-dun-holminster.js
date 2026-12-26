@@ -41,7 +41,7 @@
   // 빛올가미: 빛 구슬 4개 · 십자(가로 · 세로 직선) 4쌍이 가운데를 거의 다 덮음 → 네 귀퉁이만 남음(예시)
   const OX = [[-13, -39], [39, -13], [13, 39], [-39, 13]];
   const XW = 26;
-  const ORBU = (i, o = {}) => B(NM(ORB, i), OX[i], BC[ORB], Object.assign({ r: 7, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
+  const ORBU = (i, o = {}) => B(NM(ORB, i), OX[i], BC[ORB], Object.assign({ r: 7 }, i !== 2 ? { nl: 1 } : {}, o));
   const CROSS = (xy, sq, k, gq, o = {}) => [BD([xy[0], -100], [xy[0], 100], XW, sq, k, gq, o), BD([-100, xy[1]], [100, xy[1]], XW, sq, k, gq, o)];
   const POCKET = [62, 62];
   const INPOCK = { T1: [60, 66], D1: [66, 58], H1: [58, 60], D2: [66, 66] };
@@ -275,7 +275,7 @@
 
           { h: '사슬 구속 = 1명 표식 → 쇠사슬에 묶임 · 에테르 섭취 = 묶인 사람 쪽 120도 부채꼴 → 쇠사슬 부수고 모두 부채꼴 밖으로', cast: '에테르 섭취',
             cap: '사슬 구속 = 탱커가 아닌 1명에게 표식 → 잠시 뒤 쇠사슬에 묶여 움직일 수 없음 · 에테르 섭취 = 묶인 사람 쪽으로 긴 시전 후 120도 부채꼴(아주 큰 피해 · 잠시 남아 받는 피해량 증가) → 나머지가 쇠사슬을 빨리 부수고 모두 부채꼴 밖으로',
-            d: [PHB(), B(CH, CHX, BC[CH], { r: 8, plain: 1, sq: 2, gq: 4, out: 'fade' }),
+            d: [PHB(), B(CH, CHX, BC[CH], { r: 8, sq: 2, gq: 4, out: 'fade' }),
               CN(BXY, AE_DIR, 120, 96, 2, 'warn', 5), CN(BXY, AE_DIR, 120, 96, 6, 'bad', 0, { c: LIGHT })],
             start: PEND,
             steps: [

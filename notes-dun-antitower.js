@@ -135,7 +135,7 @@
 
           { h: '물방울 2개 = 예고 없이 주변 범위 공격 → 나오면 바로 떨어지기 · 맞으면 주는 피해량 감소', cast: '',
             cap: '보스가 물방울 두 개를 소환 · 물방울은 예고 없이 주변에 범위 공격 → 물방울이 나오면 바로 떨어지기 · 맞으면 주는 피해량 감소',
-            d: [BOSS(ZR), ...BBX.map((xy, i) => B(NM(BB, i), xy, BC[BB], Object.assign({ r: 7, sq: 1, plain: 1 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(ZR), ...BBX.map((xy, i) => B(NM(BB, i), xy, BC[BB], Object.assign({ r: 7, sq: 1, md: '물구슬' }, i ? { nl: 1 } : {}))),
               ...BBX.map(xy => ZC(xy, 18, 2, 'bad', 2, { c: WATER }))],
             start: HOME,
             steps: [

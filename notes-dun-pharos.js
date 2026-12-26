@@ -124,7 +124,7 @@
         cards: [
           { h: '즈의 알 = 메시지가 뜨면 2~3개가 빛남 → 하나만 깨기 · 점박이 알 우선 · 2개 이상이면 광란', cast: '광란',
             cap: '알은 무늬 없는 알 · 점박이 알 두 종류 · 「즈의 알이 곧 부화할 것 같습니다…….」 메시지가 뜨면 2~3개가 보라색으로 빛남 → 하나만 깨기(점박이 알 우선) · 2개 이상 깨면 광란(한 명에게 몸통 박치기 · 큰 피해)',
-            d: [BOSS(ZU), ...EGX.map((xy, i) => B(NM(EG, i), xy, BC[EG], Object.assign({ r: 6, plain: 1 }, i === 1 ? { gq: 4 } : {}))),
+            d: [BOSS(ZU), ...EGX.map((xy, i) => B(NM(EG, i), xy, BC[EG], Object.assign({ r: 6 }, i === 1 ? { gq: 4 } : {}))),
               { t: '점박이 알', xy: [64, -28], gq: 4 }],
             start: ENTRY,
             steps: [

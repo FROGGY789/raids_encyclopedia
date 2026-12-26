@@ -33,7 +33,7 @@
   const FLASH = { c: '#f66', a: 0.16 }, HIT = { c: '#f33', a: 0.24 };
   const C0 = [0, 0];
   const ENTRY = stack([0, 70], RN, 0.8);
-  const NOMD = [WM, TU];
+  const NOMD = [];
   const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, NOMD.includes(n) ? { plain: 1 } : {}, i ? { nl: 1 } : {}, o));
   const ALL = b => ({ T1: b, D1: b, D2: b });
   const AWAY = pos => Object.fromEntries(Object.entries(pos).map(([r, [x, y]]) => [r, Math.round((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360)])); // 보스(가운데)를 등지는 방향

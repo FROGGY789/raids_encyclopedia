@@ -65,7 +65,7 @@
         cards: [
           { h: '준비 · 4인 기본 자리 · 암석 던지기 = 무작위 대상 주변 큰 범위', cast: '암석 던지기',
             cap: '암석 던지기 = 무작위 파티원에게 오물을 던져 그 주변에 큰 범위 공격 → 대상자는 장판 밖으로',
-            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7, plain: 1 })), ZC(HOME.D2, 22, 2, 'warn', 2), ZC(HOME.D2, 22, 3, 'bad', 3, { c: MUD })],
+            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7 })), ZC(HOME.D2, 22, 2, 'warn', 2), ZC(HOME.D2, 22, 3, 'bad', 3, { c: MUD })],
             start: ENTRY,
             steps: [
               homeLine(SQ),
@@ -82,7 +82,7 @@
 
           { h: '북치기 = 방 전체 피해 → 야생 바나나나무 조사 · 작은발 시파카 = 먼저 처치 · 바나나 = 보스 피해 증가 중첩', cast: '북치기',
             cap: '배가 고파지면 몸을 젖히고 가슴을 계속 두드려 방 전체 피해 → 방 가장자리 야생 바나나나무를 조사해 바나나를 떨어뜨림(한 번에 하나만) · 북치기 때 작은발 시파카가 나와 바나나를 먹음 → 먼저 처치하거나 멀리 끌기 · 보스는 시전을 멈추고 바나나를 먹으러 감',
-            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7, plain: 1 })), { t: '바나나', xy: [-42, 34], sq: 2 },
+            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7 })), { t: '바나나', xy: [-42, 34], sq: 2 },
               B(SF, [-20, 54], BC[SF], { r: 6, sq: 3, gq: 4 }), B(NM(SF, 1), [20, 54], BC[SF], { r: 6, sq: 3, gq: 4 })],
             start: { T1: HOME.T1, D1: HOME.D1, H1: HOME.H1, D2: [44, 30] },
             steps: [

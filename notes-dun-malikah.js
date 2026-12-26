@@ -90,7 +90,7 @@
   // 말뚝 발밑에서는 남쪽 반원에 서서, 말뚝 위에 뜨는 이름표를 가리지 않게 함
   const FOOTS = xy => ({ T1: [xy[0] - 18, xy[1] + 12], H1: [xy[0] - 6, xy[1] + 19], D2: [xy[0] + 6, xy[1] + 19], D1: [xy[0] + 18, xy[1] + 12] });
   const FOOTP = (i, via) => { const e = FOOTS(NX[i]); Object.keys(via).forEach(k => { e[k] = [...via[k], e[k]]; }); return e; };
-  const NLU = (i, o = {}) => B(NM(NL, i), NX[i], BC[NL], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const NLU = (i, o = {}) => B(NM(NL, i), NX[i], BC[NL], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
   const NOUT = { T1: [-30, -30], D1: [30, -30], H1: [-30, 30], D2: [30, 30] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름 · 범위 모양', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름' };
@@ -202,7 +202,7 @@
             cap: '파괴 = 탱커 강공격 · 우물 파기 = 보스를 중심으로 큰 원 → 가장자리로 · 이어서 간헐천 = 원 4개 → 벗어나기 · 터진 자리에 물기둥이 잠시 남아 닿으면 피해 → 물기둥을 지나지 않기',
             d: [TLB(), ZC(C0, WB, 3, 'warn', 3), ZC(C0, WB, 4, 'bad', 4, { c: WATER }),
               ...GY.map(xy => ZC(xy, GYR, 5, 'warn', 5)), ...GY.map(xy => ZC(xy, GYR, 6, 'bad', 6, { c: WATER })),
-              ...GY.map((xy, i) => B(NM(WS, i), xy, BC[WS], Object.assign({ r: 8, plain: 1, sq: 6, out: 'fade' }, i ? { nl: 1 } : {})))],
+              ...GY.map((xy, i) => B(NM(WS, i), xy, BC[WS], Object.assign({ r: 8, sq: 6, out: 'fade' }, i ? { nl: 1 } : {})))],
             start: ENTRY,
             steps: [
               homeLine(TL),
@@ -225,7 +225,7 @@
 
           { h: '고압 = 보스에게서 밀어냄 → 물기둥이 없는 쪽에 서기(거리 유지 · 견고한 마법) · 강제 급수 = 보스 둘레 회전 표시 + 표시 없는 부채꼴 → 보스 뒤를 따라 돌기', cast: '강제 급수',
             cap: '고압 = 작은 피해 + 보스에게서 멀리 밀어냄 → 밀려나는 길에 물기둥이 없는 쪽에 서기 · 거리 유지 · 견고한 마법으로 밀리지 않을 수도 있음 · 강제 급수 = 보스 둘레에 회전 표시 → 보스가 몸을 60도씩 돌리며 앞쪽으로 표시 없는 부채꼴을 여섯 번 뿜음(맞으면 밀려남) → 보스 뒤에 붙어 함께 돌기',
-            d: [TLB(), ...GY.map((xy, i) => B(NM(WS, i), xy, BC[WS], Object.assign({ r: 8, plain: 1, gq: 3, out: 'fade' }, i ? { nl: 1 } : {}))),
+            d: [TLB(), ...GY.map((xy, i) => B(NM(WS, i), xy, BC[WS], Object.assign({ r: 8, gq: 3, out: 'fade' }, i ? { nl: 1 } : {}))),
               CN(C0, 0, SPW, 120, 5, 'bad', 5, { c: WATER }), CN(C0, 60, SPW, 120, 7, 'bad', 7, { c: WATER })],
             start: GYD,
             steps: [

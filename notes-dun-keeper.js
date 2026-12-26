@@ -35,7 +35,7 @@
   const TKX = [[0, 40], [0, 62], [-46, 20], [46, 20], [-30, 56]];
   const EHX = [[-62, 44], [62, 44]];   // 작은 아인핸더 2대(예시)
   const HOT = [0, 1], NEXT = 2;
-  const TKU = (sq) => TKX.map((xy, i) => B(NM(TK, i), xy, BC[TK], { r: 5, plain: 1, sq }));
+  const TKU = (sq) => TKX.map((xy, i) => B(NM(TK, i), xy, BC[TK], { r: 5, sq }));
   const DODGE = { T1: [34, -26], D1: [40, -2], H1: [44, 50], D2: [30, 62] };
   // 마도 건십: 가로지르는 경로 · 불 장판 3개(예시)
   const FPX = [[-40, 20], [0, 20], [40, 20]];
