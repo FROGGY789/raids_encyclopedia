@@ -4,6 +4,7 @@
  *   X 확장팩 이름[] · T {콘텐츠 종류: 이름} · P 장소 이름[] · N NPC 이름[]
  *   D [CFC 번호, 이름, 묶음(0 던전 · 1 토벌전 · 2 레이드 · 3 연합 레이드 · 4 절 · 5 그 외), 종류, 레벨, 템렙, 해금 퀘스트, 아이콘, 확장팩, 정렬]
  *   Q {퀘스트: [이름, 레벨, 확장팩, NPC 칸, 장소 칸, x, y, [앞 퀘스트...], 지역 칸, 메인 퀘스트(1/0), 깊이, (2 = 앞 퀘스트 중 하나만)]}
+ *   퀘스트 번호 900000 이상 = 퀘스트가 아니라 「떠돌이 시인에게 말 걸기」 같은 여는 방법 · K {퀘스트: 도움말} · H {CFC 번호: 해금 퀘스트가 없는 까닭}
  *   U {해금 퀘스트: [바로 앞 해금 퀘스트...]} · R {퀘스트: [먼저 깨야 하는 임무(CFC 번호)...]}
  *
  * 화면
@@ -44,10 +45,10 @@
       .then(j => { D = j; dErr = null; index(); return j; }, e => { dErr = e; dP = null; throw e; }));
   }
   // 검색용 글자 (임무 이름 · 퀘스트 이름 · NPC · 장소 · 종류) + 노선도용 찾아보기
-  let HAY = null, byId = null, byQ = null, U = {}, R = {}, kids = null, LN = {}, PS = null, GO = null;
+  let HAY = null, byId = null, byQ = null, U = {}, R = {}, KN = {}, HN = {}, kids = null, LN = {}, PS = null, GO = null;
   function index() {
     HAY = new Map(); byId = new Map(); byQ = new Map(); LN = {}; PS = null; GO = null;
-    U = D.U || {}; R = D.R || {};
+    U = D.U || {}; R = D.R || {}; KN = D.K || {}; HN = D.H || {};
     D.D.forEach(d => {
       const q = d[6] && D.Q[d[6]];
       HAY.set(d[0], [d[1], D.T[d[3]] || '', q ? q[0] : '', q && q[3] >= 0 ? D.N[q[3]] : '', q && q[4] >= 0 ? D.P[q[4]] : '', q && q[8] >= 0 ? D.P[q[8]] : ''].join(' ').toLowerCase());
@@ -194,17 +195,20 @@
     const q = D.Q[qid], { L, more } = chain(qid);
     const pre = L.slice(0, -1), extra = q[7].slice(1).filter(p => D.Q[p]), any = q[11] === 2, need = (R[qid] || []).map(c => byId.get(c)).filter(Boolean);
     const ch = `${more ? '<li class="umo">앞에 퀘스트가 더 있어요</li>' : ''}${pre.map(([id, p]) => `<li><span class="upl un">Lv ${p[1]}</span><span class="ucn">${esc(p[0])}</span></li>`).join('')}<li class="ucur"><span class="upl un">Lv ${q[1]}</span><span class="ucn">${esc(q[0])}</span></li>`;
-    return `<dl><dt>해금 퀘스트</dt><dd><b>${esc(q[0])}</b> ${pill('Lv ' + q[1], 'un')} ${pill(esc(XS[q[2]] || D.X[q[2]] || ''), 'ux')}${q[9] ? ' ' + pill('메인 퀘스트', 'um') : ''}</dd>
-      ${q[3] >= 0 ? `<dt>시작 NPC</dt><dd>${esc(D.N[q[3]])}</dd>` : ''}
+    const tk = qid >= TALK; // 퀘스트가 아니라 말을 걸어 여는 곳
+    return `<dl><dt>${tk ? '여는 방법' : '해금 퀘스트'}</dt><dd><b>${esc(q[0])}</b> ${pill('Lv ' + q[1], 'un')} ${pill(esc(XS[q[2]] || D.X[q[2]] || ''), 'ux')}${q[9] ? ' ' + pill('메인 퀘스트', 'um') : ''}</dd>
+      ${q[3] >= 0 && !tk ? `<dt>시작 NPC</dt><dd>${esc(D.N[q[3]])}</dd>` : ''}
       ${q[4] >= 0 ? `<dt>장소</dt><dd>${esc(D.P[q[4]])}${q[5] ? ` <span class="ucd">( ${q[5].toFixed(1)} , ${q[6].toFixed(1)} )</span>` : ''}</dd>` : ''}
       ${q[8] >= 0 && q[8] !== q[4] ? `<dt>지역</dt><dd>${esc(D.P[q[8]])}</dd>` : ''}
-      ${extra.length ? `<dt>${any ? '이것도 돼요' : '함께 필요'}</dt><dd>${extra.map(p => esc(D.Q[p][0])).join(' · ')}</dd>` : ''}
-      ${need.length ? `<dt>먼저 깨기</dt><dd>${need.map(d => esc(d[1])).join(' · ')}</dd>` : ''}</dl>
+      ${tk && q[7].length ? `<dt>먼저 할 퀘스트</dt><dd>${q[7].filter(p => D.Q[p]).map(p => esc(D.Q[p][0])).join(' · ')}</dd>` : ''}
+      ${extra.length && !tk ? `<dt>${any ? '이것도 돼요' : '함께 필요'}</dt><dd>${extra.map(p => esc(D.Q[p][0])).join(' · ')}</dd>` : ''}
+      ${need.length ? `<dt>먼저 깨기</dt><dd>${need.map(d => esc(d[1])).join(' · ')}</dd>` : ''}</dl>${KN[qid] ? `<p class="umt">${esc(KN[qid])}</p>` : ''}
       ${pre.length || more ? `<details class="uch"><summary>앞 퀘스트 보기 · ${pre.length}단계${more ? ' 이상' : ''}</summary><ol>${ch}</ol></details>` : ''}`;
   }
+  const TALK = 900000, noq = d => HN[d[0]] || NOQ;
   const NOQ = '게임 데이터에서 이 임무를 여는 퀘스트를 찾지 못했어요. 앞 단계 임무를 마치거나 다른 조건으로 열리는 경우가 많아요.';
   function detail(d) {
-    if (!(d[6] && D.Q[d[6]])) return `<div class="udt"><p class="umt">${NOQ}</p></div>`;
+    if (!(d[6] && D.Q[d[6]])) return `<div class="udt"><p class="umt">${noq(d)}</p></div>`;
     return `<div class="udt">${questInfo(d[6])}</div>`;
   }
   const lvPills = d => `${d[2] === 5 && D.T[d[3]] ? `<span class="utg">${esc(D.T[d[3]])}</span>` : pill(esc(D.T[d[3]] || GRP[d[2]]), 'ux')}${d[4] > 1 ? pill('Lv ' + d[4], 'un') : ''}${d[5] ? pill('IL ' + d[5], 'ui') : ''}`;
@@ -230,7 +234,7 @@
       if (pv) h += `<div class="urel"><b>바로 앞 역</b><div class="ucs">${pv}</div></div>`;
       if (nx) h += `<div class="urel"><b>다음 역</b><div class="ucs">${nx}</div></div>`;
       if (tf) h += `<div class="urel"><b>같은 퀘스트로 열리는 다른 줄</b><div class="ucs">${tf}</div></div>`;
-    } else h += `<div class="udt"><p class="umt">${NOQ}</p></div>`;
+    } else h += `<div class="udt"><p class="umt">${noq(ds[0])}</p></div>`;
     h += `<div class="uab"><button type="button" class="ufp upr" data-ugo="${ds[0][0]}">여기까지 가는 길 보기</button></div>`;
     return h;
   }
@@ -291,19 +295,20 @@
     const op = (s.opens || []).slice(0, 6).map(c => `<button type="button" class="uopn${isDone(c[0]) ? ' on' : ''}${c[0] === target ? ' tg' : ''}" data-uck="${c[0]}" aria-pressed="${isDone(c[0])}" aria-label="${esc(c[1])} ${isDone(c[0]) ? '해금 표시 지우기' : '해금함'}"><i class="ubox">${isDone(c[0]) ? '✓' : ''}</i><span class="uct">${esc(c[1])}</span></button>`).join('');
     const more = (s.opens || []).length > 6 ? `<span class="uco">외 ${s.opens.length - 6}곳</span>` : '';
     return `<li class="ukp${now ? ' now' : ''}${s.ps ? ' ps' : ''}"><span class="ugn">${s.n}</span><div class="ugb">
-      <div class="uk1">${now ? pill('지금 할 것', 'unow') : ''}${s.m ? pill('메인 퀘스트', 'um') : ''}<b class="ugq">${s.m ? `「${esc(q[0])}」까지 진행하기` : `「${esc(q[0])}」`}</b>${pill('Lv ' + q[1], 'un')}</div>
-      ${w ? `<div class="uk2">${s.m ? '이 퀘스트 받는 곳 ' : '시작 '}${w}</div>` : ''}
+      <div class="uk1">${now ? pill('지금 할 것', 'unow') : ''}${s.m ? pill('메인 퀘스트', 'um') : ''}<b class="ugq">${s.m ? `「${esc(q[0])}」까지 진행하기` : s.q >= TALK ? esc(q[0]) : `「${esc(q[0])}」`}</b>${pill('Lv ' + q[1], 'un')}</div>
+      ${w ? `<div class="uk2">${s.m ? '이 퀘스트 받는 곳 ' : s.q >= TALK ? '' : '시작 '}${w}</div>` : ''}
       ${s.m ? '<div class="uk2">메인 퀘스트는 순서대로 이어져서 한 줄로 접었어요.</div>' : ''}
       ${s.first ? '<div class="uk2">앞 퀘스트 없이 레벨만 되면 받을 수 있어요.</div>' : ''}
-      ${(s.need || []).length ? `<div class="uk2">받기 전에 먼저 깨야 해요 · <b>${s.need.map(c => esc(c[1])).join(' · ')}</b></div>` : ''}
+      ${KN[s.q] ? `<div class="uk2">${esc(KN[s.q])}</div>` : ''}
+      ${(s.need || []).length ? `<div class="uk2">${s.q >= TALK ? '' : '받기 전에 '}먼저 깨야 해요 · <b>${s.need.map(c => esc(c[1])).join(' · ')}</b></div>` : ''}
       ${(s.alt || []).length ? `<div class="uk2">앞 단계는 ${s.alt.map(n => `「${esc(n)}」`).join(' · ')} 쪽으로 해도 돼요.</div>` : ''}
-      ${op ? `<div class="uk3"><span class="ugo">이 퀘스트로 열려요</span>${op}${more}</div>` : ''}</div></li>`;
+      ${op ? `<div class="uk3"><span class="ugo">${s.q >= TALK ? '이러면 열려요' : '이 퀘스트로 열려요'}</span>${op}${more}</div>` : ''}</div></li>`;
   }
   function routeHtml() {
     if (!S.route) return '';
     const r = route(S.route), d = r.d; if (!d) return '';
     const head = `<div class="urh"><span class="ull" style="${lcss(d[2])}">${GRP[d[2]]} 줄</span><b class="urt">${esc(d[1])}</b><span class="urs">까지 가는 길</span><span class="usp"></span><button type="button" class="ufp upr usm" data-umapgo>노선도에서 보기</button><button type="button" class="ufp usm" data-urx>닫기</button></div>`;
-    if (r.none) return `<section class="urt0" aria-label="길찾기 결과">${head}<p class="umt">${NOQ}<br>그 앞 순서는 정보가 없어요.</p><div class="uk3"><span class="ugo">해금했으면 표시해 두세요</span><button type="button" class="uopn tg${isDone(d[0]) ? ' on' : ''}" data-uck="${d[0]}" aria-pressed="${isDone(d[0])}"><i class="ubox">${isDone(d[0]) ? '✓' : ''}</i><span class="uct">${esc(d[1])}</span></button></div></section>`;
+    if (r.none) return `<section class="urt0" aria-label="길찾기 결과">${head}<p class="umt">${noq(d)}${HN[d[0]] ? '' : '<br>그 앞 순서는 정보가 없어요.'}</p><div class="uk3"><span class="ugo">해금했으면 표시해 두세요</span><button type="button" class="uopn tg${isDone(d[0]) ? ' on' : ''}" data-uck="${d[0]}" aria-pressed="${isDone(d[0])}"><i class="ubox">${isDone(d[0]) ? '✓' : ''}</i><span class="uct">${esc(d[1])}</span></button></div></section>`;
     const past = r.steps.filter(s => s.ps), todo = r.steps.filter(s => !s.ps), now = todo[0];
     return `<section class="urt0" aria-label="길찾기 결과">${head}
       ${r.unk ? '<p class="umt">그 앞 순서는 정보가 없어요.</p>' : ''}
@@ -655,7 +660,7 @@
   }
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   function openAt() {
-    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'unlock' || !D || !body) return; window.JamOpenAt = null; const q = +o.q || 0; if (!q) return;
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'unlock' || !D || !body) return; window.JamOpenAt = null; if (+o.duty && byId.get(+o.duty)) { S.past = true; pickGoal(+o.duty); setTimeout(() => { const e = body && body.querySelector('[data-uroute]'); if (e) window.JamHub.flash(e.firstElementChild || e); }, 350); return; } const q = +o.q || 0; if (!q) return;
     const ds = byQ.get(q); if (ds && ds.length) { select(selOf(ds[0]), true); return; } // 임무를 바로 여는 퀘스트: 노선도의 그 역
     // 가는 길에 있는 퀘스트: 그 퀘스트를 지나는 가장 짧은 길을 펼치고 그 칸을 표시
     let b = null; D.D.forEach(d => { if (!d[6]) return; const s = route(d[0]).steps, i = s.findIndex(x => x.q === q); if (i >= 0 && (!b || s.length - i < b[1])) b = [d[0], s.length - i]; });

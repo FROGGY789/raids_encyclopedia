@@ -139,6 +139,7 @@
     (A.mc || []).forEach(m => { const e = put('page', 'etc', 'gear:macro:' + m[0], m[1] + ' 매크로', 0, `직업 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['gear', m[1] + ' 매크로', '직업', { tab: 'macro', job: m[0] }, 'gear.macro', '', m[2]]); if (e) e.dk = 'gear'; });
     items(A.it);
     { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
+    if (A.ud) { const u = A.ud, id = undelta(u.i); u.k.split('|').forEach((n, i) => put('duty', 'quest', id[i], n + ' 여는 방법', 0, `콘텐츠 해금${u.l[i] > 1 ? ' · Lv' + u.l[i] : ''}`, 26, '해금 퀘스트 여는 법', { n, lv: u.l[i] })); }
     A.ra.forEach((r, i) => put('raid', 'raid', r[0], r[1], 0, [r[3], RK[r[2]], r[4]].filter(Boolean).join(' · '), r[2] === 'ult' ? 66 : 58, [r[4], r[5], ...r[9], RK[r[2]]].join(' '), { r, i }, 1));
     for (const k of ['m', 'c']) colls(k, A[k]);
     { const c = A.cd, id = undelta(c.i); c.k.split('|').forEach((n, i) => put('card', 'coll', id[i], n, 0, '트리플 트라이어드 카드 · ' + starT(+c.s[i]), -6, '카드', { s: +c.s[i] })); }
@@ -225,7 +226,8 @@
       case 'dd': o.push(['field.dd', 'field', { tab: 'dd', dd: A.dk[d[0]][0], floor: parseInt(d[2], 10) }, '딥던전에서 보기']); break;
       case 'dk': o.push(['field.dd', 'field', { tab: 'dd', dd: e.id, floor: 1 }, '딥던전에서 보기']); break;
       case 'quest': { const t = ['bq', 'dol', 'unlock', 'tribe'][d.s]; o.push(['quest.' + t, 'quest', { tab: t, q: e.id }, d.t === 4 ? '다음에 열리는 곳 보기' : '퀘스트로 바로 가기']); break; }
-      case 'raid': o.push(['notes.view', 'notes', { raid: e.id }, '공략 보기']); break;
+      case 'raid': o.push(['notes.view', 'notes', { raid: e.id }, '공략 보기']); if (d.r[10]) o.push(['quest.unlock', 'quest', { tab: 'unlock', duty: d.r[10] }, '여는 방법 보기']); break;
+      case 'duty': o.push(['quest.unlock', 'quest', { tab: 'unlock', duty: e.id }, '가는 길 전부 보기']); { const r = A.ra.find(r => r[10] === e.id); if (r) o.push(['notes.view', 'notes', { raid: r[0] }, '공략 보기']); } break;
       case 'coll': o.push(['book.coll', 'book', { tab: 'coll', t: d.k, id: d.id }, '수집 도감에서 보기']); break;
       case 'card': o.push(['book.card', 'book', { tab: 'card', id: e.id }, '카드첩에서 보기']); break;
       case 'ach': o.push(['ach.view', 'ach', { id: e.id }, '업적에서 보기']); break;
@@ -426,7 +428,7 @@
       if (q) { fact('직업', d.c); at(q.npc, j.Z[q.p && q.p[0]], q.p && q.p[1], q.p && q.p[2]); P.prev = (q.prev || []).filter(lk); P.next = j.Q.filter(x => (x.prev || []).includes(e.id)).map(x => x.id).filter(lk); P.need = (q.need || []).map(x => [x.i, x.n]); if (q.msq) P.msq = q.msq; }
     } else {
       const j = need('data/unlock/unlock.json'); if (!j) { P.wait = 1; return P; } const q = j.Q[e.id];
-      if (q) { at(j.N[q[4]], j.P[q[3]], q[5], q[6]); P.prev = (q[7] || []).filter(lk); for (const k in j.Q) if ((j.Q[k][7] || []).includes(e.id) && lk(k)) P.next.push(+k); P.open = (j.R[e.id] || []).map(i => (j.D.find(x => x[0] === i) || [])[1]).filter(Boolean); if (!P.open.length) P.open = j.D.filter(x => x[6] === e.id).map(x => x[1]); }
+      if (q) { at(j.N[q[3]], j.P[q[4]], q[5], q[6]); P.prev = (q[7] || []).filter(lk); for (const k in j.Q) if ((j.Q[k][7] || []).includes(e.id) && lk(k)) P.next.push(+k); P.open = j.D.filter(x => x[6] === e.id).map(x => x[1]); }
     }
     if (B && !P.need.length) for (const i in B.nq) for (const x of B.nq[i]) if (x[0] === e.id) P.need.push([+i, x[1]]);
     P.prev = P.prev.slice(0, 2); P.next = P.next.slice(0, 3); P.need = P.need.filter(x => IT.has(x[0])); return P;
@@ -444,6 +446,18 @@
     if (can('notes.view')) P.raids = A.ra.map((r, i) => r[9].includes(e.n) ? i : -1).filter(i => i >= 0).slice(0, 4);
     return P;
   }
+  // 여는 방법 (콘텐츠 해금 자료): { st 할 것 차례, no 도움말, pos, prev, wait }
+  function dutyP(id) {
+    const P = { st: [], no: '', prev: [], facts: [] }; if (!can('quest.unlock')) return P; const j = need('data/unlock/unlock.json'); if (!j) { P.wait = 1; return P; }
+    const d = j.D.find(x => x[0] === id); if (!d) return P; const k = d[6], q = j.Q[k], nm = c => (j.D.find(x => x[0] === c) || [])[1];
+    P.facts = [['종류', j.T[d[3]] || '콘텐츠'], d[4] > 1 ? ['레벨', d[4]] : 0, d[5] ? ['아이템 레벨', d[5]] : 0].filter(Boolean); if (!q) { P.no = (j.H || {})[id] || ''; return P; }
+    const talk = k >= 9e5, at = q[4] >= 0 ? `${j.P[q[4]]}${q[5] ? ` X ${q[5]} · Y ${q[6]}` : ''}` : '';
+    if (talk) q[7].forEach(i => { const p = j.Q[i]; if (p) P.st.push([`「${p[0]}」 ${p[9] ? '메인 퀘스트' : '퀘스트'} 마치기`, p[3] >= 0 && p[4] >= 0 ? `${j.N[p[3]]} · ${j.P[p[4]]}${p[5] ? ` X ${p[5]} · Y ${p[6]}` : ''}` : '']); });
+    (j.R[k] || []).forEach(c => { if (nm(c)) P.st.push([`「${nm(c)}」 깨기`, '']); });
+    P.st.push(talk ? [q[0], at] : [`「${q[0]}」 ${q[9] ? '메인 퀘스트' : '퀘스트'} 하기`, [q[3] >= 0 ? j.N[q[3]] : '', at].filter(Boolean).join(' · ')]);
+    P.no = (j.K || {})[k] || ''; if (q[5] && q[4] >= 0) P.pos = [zName(j.P[q[4]]), [[q[5], q[6]]]]; P.prev = (talk ? q[7] : [k]).filter(i => shown('quest:' + i)); return P;
+  }
+  const dutyH = P => (P.st.length ? `<ol class="stp ud">${P.st.map(s => `<li><b>${esc(s[0])}</b>${s[1] ? `<span>${esc(s[1])}</span>` : ''}</li>`).join('')}</ol>` : '') + (P.no ? `<p class="ds">${esc(P.no)}</p>` : '');
   function raidP(e) { const r = e.d.r, P = { photo: photo(e), facts: [['시대', r[3]], ['종류', RK[r[2]]]], boss: r[9], n: r[8], drop: [], uq: r[7] && shown('quest:' + r[7]) ? r[7] : 0 }; if (r[6]) P.facts.push(['레벨', r[6]]); if (r[8]) { const j = need(`data/drops/${e.id}.json`); if (j) P.drop = Object.keys(j.it).map(Number).filter(i => IT.has(i)); } return P; }
   // 그 밖: { t 글, l 줄, pos, items, raw }
   function otherP(e) {
@@ -497,7 +511,8 @@
     if (e.k === 'item') { const P = itemP(e); if (mkOk(e)) add('재료', ings(e.id).map(x => withN(I(x[0]), x[1]))); add('떨어뜨리는 마물', P.mobs.slice(0, 8).map(i => shown('mob:' + i))); add('나오는 공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('퀘스트에 내요', P.quest.map(x => withN(Q(x[0]), x[1]))); add('이걸로 만들어요', P.use.slice(0, 30).map(I)); }
     else if (e.k === 'mob' || e.k === 'eu') { const P = mobP(e); add('공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('떨어뜨려요', P.drop.map(x => withN(I(x[0]), x[1]))); const z = e.k === 'mob' ? d.zs[0] : d[3]; if (z !== undefined) add(`${e.k === 'mob' ? zn(MD[z]) : zn(A.ez[z])}의 다른 마물`, E.filter(x => x !== e && x.k === e.k && (e.k === 'mob' ? x.d.rk && x.d.zs[0] === z : x.d[3] === z)).slice(0, 8)); }
     else if (e.k === 'quest') { const P = questP(e); add('먼저 할 퀘스트', P.prev.map(Q)); add('다음 퀘스트', P.next.map(Q)); add('내야 하는 것', P.need.map(x => withN(I(x[0]), x[1]))); }
-    else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('드랍템', P.drop.slice(0, 60).map(I)); }
+    else if (e.k === 'duty') { const P = dutyP(e.id); add('먼저 할 퀘스트', P.prev.map(Q)); add('공략', [A.ra.find(r => r[10] === e.id)].filter(Boolean).map(r => shown('raid:' + r[0]))); }
+    else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('여는 방법', [shown('duty:' + d.r[10])]); add('드랍템', P.drop.slice(0, 60).map(I)); }
     else if (e.k === 'job') { add('직업 퀘스트', d[4].map(Q)); if (d[1]) add('기술', E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1]))); add('매크로', [macroE(d)]); }
     else if (e.k === 'spot') add('낚이는 물고기', d[6].map(I));
     else if (e.k === 'zone') { const z = B && B.mz[0][B.mz[1].indexOf(e.id)]; if (z) add('마물', E.filter(x => x.k === 'mob' && x.d.rk && x.d.zs[0] === z)); if (B) add('낚시터', B.sp.filter(s => s[2] === e.id).map(s => shown('spot:' + s[0]))); }
@@ -511,7 +526,7 @@
   const fcs = l => l.length ? `<div class="fcs">${l.map(f => `<div><span>${esc(f[0])}</span>${f[2] ? f[1] : esc(f[1])}</div>`).join('')}</div>` : '';
   const mats = l => l.length ? `<div class="mt">${l.map(([i, n]) => { const x = IT.get(+i); return x ? `<button type="button" class="m${x.d.f & 4 ? ' t' : ''}" data-in="${x.m ? x.key : ''}"${x.m ? '' : ' disabled'}>${iIco(i, 28)}<span class="nmx">${esc(x.n)}</span>${n ? `<i>${n}</i>` : ''}</button>` : ''; }).join('')}</div>` : '';
   const shot = (p, n) => `<img class="shot" src="${p}" alt="${esc(n)} 생김새" onerror="this.parentNode.classList.add('nop');this.remove()">`;
-  const posOf = e => e.k === 'item' ? itemP(e).pos : ['mob', 'eu', 'dd'].includes(e.k) ? mobP(e).pos : e.k === 'quest' ? questP(e).pos : e.k === 'raid' || e.k === 'job' ? null : otherP(e).pos;
+  const posOf = e => e.k === 'item' ? itemP(e).pos : ['mob', 'eu', 'dd'].includes(e.k) ? mobP(e).pos : e.k === 'quest' ? questP(e).pos : e.k === 'duty' ? dutyP(e.id).pos : e.k === 'raid' || e.k === 'job' ? null : otherP(e).pos;
   function body(e) {
     let h = '', pos = null; const wait = '<p class="ds">불러오는 중이에요…</p>';
     if (e.k === 'item') {
@@ -521,6 +536,7 @@
       const p = priceH(e.id); if (p && !(p.na && h)) h += `<p class="ds pr">${p.big ? `장터 ${p.big.replace(/<small>|<\/small>/g, '')}` : p.ds}</p>`;
     } else if (['mob', 'eu', 'dd'].includes(e.k)) { const P = mobP(e); pos = P.pos; const i = (P.how ? P.how.map(s => `<p>${esc(s)}</p>`).join('') : fcs(P.facts)) + mats(P.drop.slice(0, 4)); h = P.photo ? `<div class="two">${shot(P.photo, e.n)}<div>${i}</div></div>` : i; }
     else if (e.k === 'quest') { const P = questP(e); pos = P.pos; h = P.wait ? wait : fcs(P.facts) + (P.open.length ? `<p class="ds">하면 열려요 · ${P.open.slice(0, 3).map(esc).join(', ')}</p>` : '') + (P.need.length ? mats(P.need.slice(0, 4)) : ''); }
+    else if (e.k === 'duty') { const P = dutyP(e.id); pos = P.pos; h = P.wait ? wait : dutyH(P); }
     else if (e.k === 'raid') { const P = raidP(e); h = `<div class="two">${shot(P.photo, e.n)}<div><p>${P.boss.map(esc).join(' · ') || esc(e.s)}</p>${mats(P.drop.slice(0, 3).map(i => [i, 0]))}</div></div>`; }
     else if (e.k === 'job') h = `<p>${esc(e.d[2] || `직업 퀘스트 ${e.d[4].length}개가 이어져요`)}</p>`;
     else { const t = otherP(e); pos = t.pos; h = (t.t ? `<p>${esc(t.t).replace(/\n/g, '<br>')}</p>` : '') + (t.f && t.f.length ? fcs(t.f) : '') + (t.l.length ? `<p class="ds">${t.l.slice(0, 3).map(esc).join(' · ')}</p>` : ''); }
@@ -556,8 +572,11 @@
     } else if (e.k === 'quest') {
       const P = questP(e), q = i => BY.get('quest:' + i); L = facts(P.facts) + (P.wait ? '<p class="ds">불러오는 중이에요…</p>' : bk('앞뒤 순서', `<div class="chain">${P.prev.map(i => eRow(q(i), '먼저')).join('')}<div class="me lk">${eIco(e, 32)}<span class="nm">${esc(e.n)}</span><span class="wh">이 퀘스트</span></div>${P.next.map(i => eRow(q(i), '다음')).join('')}</div>`)) + bk('하면 열려요', P.open.length ? `<p class="tx1">${P.open.map(esc).join(' · ')}</p>` : '') + bk('내야 하는 것', rows(P.need.map(x => itRow(x[0], x[1])).join('')));
       Q = mapH(P.pos, { r: .9 });
+    } else if (e.k === 'duty') {
+      const P = dutyP(e.id); L = facts(P.facts) + (P.wait ? '<p class="ds">불러오는 중이에요…</p>' : bk('이렇게 열어요', dutyH(P))) + bk('공략', [A.ra.find(r => r[10] === e.id)].filter(Boolean).map(r => shown('raid:' + r[0])).filter(Boolean).map(x => eRow(x, '')).join(''));
+      Q = mapH(P.pos, { r: .9 });
     } else if (e.k === 'raid') {
-      const P = raidP(e); w = ' wide'; L = shot(P.photo, e.n) + facts(P.facts); Q = bk('나오는 보스', P.boss.length ? `<p class="tx1">${P.boss.map(esc).join(' · ')}</p>` : '') + bk('여는 퀘스트', P.uq ? rows(eRow(BY.get('quest:' + P.uq), '')) : '') + bk('드랍템', P.drop.length ? uic(P.drop.map(i => IT.get(i)), 18) : '', P.n + '개');
+      const P = raidP(e); w = ' wide'; L = shot(P.photo, e.n) + facts(P.facts); Q = bk('나오는 보스', P.boss.length ? `<p class="tx1">${P.boss.map(esc).join(' · ')}</p>` : '') + (() => { if (!e.d.r[10]) return ''; const u = dutyP(e.d.r[10]); return bk('이렇게 열어요', u.wait ? '<p class="ds">불러오는 중이에요…</p>' : dutyH(u)); })() + bk('드랍템', P.drop.length ? uic(P.drop.map(i => IT.get(i)), 18) : '', P.n + '개');
     } else if (e.k === 'job') {
       const d = e.d, i = Math.max(0, d[4].indexOf(d[3])), l = d[4].slice(i, i + 6).map(i => shown('quest:' + i)).filter(Boolean); L = (d[2] ? `<p class="tx1">${esc(d[2])}</p>` : '') + bk('직업 퀘스트', l.length ? `<div class="chain">${l.map((q, n) => eRow(q, n ? '' : '처음')).join('')}</div>` : '', d[4].length + '개');
       const q = l[0] && questP(l[0]); Q = (q ? mapH(q.pos, { r: .7 }) : '') + (d[1] ? bk('기술', uic(E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1])), 24)) + '' : '') + bk('매크로', rows(eRow(macroE(d), '')));
@@ -770,6 +789,7 @@
 .jfn .uic{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.jfn .uic .lk{width:auto;min-height:0;padding:0;border-radius:9px}.jfn .uic .lk:hover{background:none;transform:translateY(-2px)}.jfn .uic .mr{font-size:13px;line-height:20px;font-weight:700;color:var(--sub);margin-left:3px;white-space:nowrap}
 .jfn .ans .shot{aspect-ratio:16/10;border-radius:14px}
 .jfn .fc{display:flex;flex-wrap:wrap;gap:12px 26px}.jfn .fc dt{font-size:12.5px;line-height:18px;color:var(--sub);white-space:nowrap}.jfn .fc dd{margin:2px 0 0;font-size:15px;line-height:21px;font-weight:750;white-space:nowrap}
+.jfn .stp.ud b{display:block;font-weight:700}.jfn .stp.ud span{display:block;font-size:13px;opacity:.72}.jfn .stp.ud+.ds{margin-top:8px}
 .jfn .stp{counter-reset:s}.jfn .stp li{counter-increment:s;position:relative;padding:3px 0 3px 28px;font-size:14px;line-height:1.5}.jfn .stp li::before{content:counter(s);position:absolute;left:0;top:4px;width:20px;height:20px;border-radius:7px;background:rgba(255,217,107,.2);color:#ffe7a6;font-size:12px;font-weight:800;line-height:20px;text-align:center}
 .jfn .tx1{font-size:14.5px;line-height:1.65;color:#dbe1f6}.jfn .chain{display:grid;gap:2px;margin:0 -8px}.jfn .chain .me{background:rgba(255,255,255,.1)}.jfn .chain .wh:first-child{width:30px}
 @media(max-width:760px){.jfn .pal{inset:0;width:auto;max-height:none;height:100dvh;transform:none;border:0;border-radius:0;background:#131934;animation:jfnF .15s}.jfn .mid{flex:1}.jfn .qr{height:62px;padding:0 8px 0 16px}.jfn .qr input{font-size:17px}.jfn .cr{max-width:124px}.jfn .ft{display:none}.jfn .bd{flex:1;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}.jfn .ex{padding:2px 12px 14px}.jfn .ab{height:42px;line-height:42px;flex:1 1 auto}.jfn .ax.mid0 .ab{flex:0 1 auto}.jfn .ab .key{display:none}.jfn .rw{height:56px;padding:0 10px}.jfn .rw b{flex:1 1 auto}.jfn .rw .an b{flex:none}.jfn .two{grid-template-columns:minmax(0,1fr)}.jfn .two .shot{aspect-ratio:16/9}.jfn .rw small{display:none}.jfn .rw .an{font-size:12.5px}.jfn .xx{width:42px;height:42px;line-height:42px;padding:0;background:none;font-size:15px;color:var(--sub)}.jfn .toast{max-width:calc(100vw - 24px);height:auto;padding:10px 16px;flex-direction:column;gap:2px;top:70px;white-space:normal;text-align:center}}

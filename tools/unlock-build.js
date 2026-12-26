@@ -13,12 +13,13 @@
 //      깊이 = 전체 퀘스트 표에서 앞 퀘스트를 따라 맨 처음까지 거슬러 간 가장 긴 길이 (노선도에서 역 순서를 정할 때 씀)
 //   U: {해금 퀘스트: [바로 앞 해금 퀘스트...]} — 전체 퀘스트 표를 거슬러 올라가 처음 만나는 「다른 임무의 해금 퀘스트」
 //      (「하나만 하면 됨」 갈래는 모든 갈래에 공통으로 있는 것만 · 퀘스트가 요구하는 임무의 해금 퀘스트도 넣음)
+//   K: {퀘스트: 도움말} · H: {CFC 번호: 해금 퀘스트가 없는 까닭} · 퀘스트 번호 900000 이상 = 퀘스트가 아니라 「말 걸기」 (tools/data/unlock-way.json)
 //   R: {퀘스트: [CFC 번호...]} — 그 퀘스트를 받으려면 먼저 깨야 하는 임무 (Quest 표의 InstanceContent 칸)
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), https = require('https');
 
 const KO = 'https://raw.githubusercontent.com/Ra-Workspace/ffxiv-datamining-ko/master/csv/';
-const SHEETS = ['ContentFinderCondition', 'ContentType', 'ContentMemberType', 'Quest', 'ENpcResident', 'Level', 'Map', 'TerritoryType', 'PlaceName', 'ExVersion', 'JournalGenre', 'JournalCategory', 'JournalSection'];
+const SHEETS = ['ContentFinderCondition', 'ContentType', 'ContentMemberType', 'Quest', 'ENpcResident', 'Level', 'Map', 'TerritoryType', 'PlaceName', 'ExVersion', 'JournalGenre', 'JournalCategory', 'JournalSection', 'EObjName'];
 const DEPTH = 6; // 해금 퀘스트 앞으로 몇 단계까지 보여 줄지
 const DIR = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'unlock-csv-'));
 fs.mkdirSync(DIR, { recursive: true });
@@ -106,6 +107,20 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
     }
     const u = +r[Qc.icUnlock]; if (u) { if (!icUnlock.has(u)) icUnlock.set(u, new Set()); icUnlock.get(u).add(id); }
   }
+  /* ---- 퀘스트 없이 말을 걸어 여는 곳 (tools/data/unlock-way.json) ----
+   * 영식 · 극 · 절은 퀘스트 표에 여는 임무가 안 적혀 있음 → 「누구에게 말 걸기」를 퀘스트 한 줄처럼 만들어 넣음 (번호 900000 + 첫 임무 번호) */
+  const WAY = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'unlock-way.json'), 'utf8')), TALK = 900000, wayQ = new Map(Object.entries(WAY.Q).map(([c, q]) => [+c, q])), eo = sheet('EObjName');
+  for (const v of WAY.V) {
+    const id = TALK + v.o[0], b = v.b ? QS.rows.get(v.b) : null, r = QS.rows.get(68479).slice(); must(!v.b || b, 'unlock-way 퀘스트 ' + v.b);
+    const who = v.e ? eo.rows.get(v.e)[1] : NPC.rows.get(+(b ? b[Qc.issuer] : v.n))[1]; must(who, 'unlock-way 말 걸 상대 ' + v.o[0]);
+    v.q.forEach(q => must(qn(q), 'unlock-way 앞 퀘스트 ' + q)); v.o.forEach(c => must(CFC.rows.get(c), 'unlock-way 임무 ' + c));
+    r[Qc.name] = v.e ? `「${who}」 조사하기` : `「${who}」에게 말 걸기`; r[Qc.exp] = ''; r[Qc.join] = '1'; r[Qc.issuer] = String(v.e ? 0 : b ? b[Qc.issuer] : v.n); r[Qc.loc] = String(b ? b[Qc.loc] : v.l); must(LV.rows.get(+r[Qc.loc]), 'unlock-way 자리 ' + v.o[0]);
+    r[Qc.lvl] = CFC.rows.get(v.o[0])[F.lvl]; r[Qc.place] = '0'; r[Qc.icUnlock] = '0';
+    Qc.prev.forEach((c, i) => { r[c] = String(v.q[i] || 0); }); Qc.ic.forEach((c, i) => { r[c] = v.c[i] ? CFC.rows.get(v.c[i])[F.content] : '0'; });
+    const te = +TT.rows.get(+CFC.rows.get(v.o[0])[F.terr])[ttEx] || 0; r[Qc.exp] = String(te);
+    QS.rows.set(id, r); v.o.forEach(c => wayQ.set(c, id));
+    WAY.K[id] = [v.b ? '전에 말을 걸었어도, 조건을 채운 뒤 다시 말을 걸어야 열려요.' : '', v.f ? '1층이 열리고, 2층부터는 앞 층을 깨면 차례로 열려요.' : ''].filter(Boolean).join(' ');
+  }
   // 앞 퀘스트를 거슬러 올라가며 조상 모음 (깊이 제한 없이, 고리 방지)
   const ancMemo = new Map();
   function ancestors(id) {
@@ -135,7 +150,7 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
   // 임무 아이콘: CFC 아이콘 칸이 비어 있어서 콘텐츠 종류 아이콘(임무 찾기용 → 없으면 일반)을 씀
   const ctIcon = ct => { const c = CT.rows.get(ct); return c ? (+c[3] || +c[2] || 0) : 0; };
   const D = [], usedQ = new Set(), T = {};
-  let withQ = 0, viaField = 0, viaUnlock = 0, viaScript = 0;
+  let withQ = 0, viaField = 0, viaUnlock = 0, viaScript = 0, viaWay = 0;
   for (const [id, r] of CFC.rows) {
     const name = r[F.name]; if (!name || /^이벤트용 임무/.test(name)) continue; // 이름 없는 행 · 이벤트용 빈 임무는 뺌
     const ct = +r[F.ct], link = +r[F.link], content = +r[F.content];
@@ -143,9 +158,10 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
     if (q) viaField++;
     if (!q && link === 1 && icUnlock.has(content)) { q = pick(icUnlock.get(content)); if (q) viaUnlock++; }
     if (!q && link === 1 && icRefs.has(content)) { q = pick(icRefs.get(content)); if (q) viaScript++; }
+    if (!q && wayQ.has(+id)) { q = wayQ.get(+id); viaWay++; }
     if (q) { withQ++; usedQ.add(q); }
     const tr = TT.rows.get(+r[F.terr]);
-    const exp = q ? +qn(q)[Qc.exp] || 0 : (tr ? +tr[ttEx] || 0 : 0);
+    const exp = q && !wayQ.has(+id) ? +qn(q)[Qc.exp] || 0 : (tr ? +tr[ttEx] || 0 : 0);
     if (!T[ct]) { const c = CT.rows.get(ct); T[ct] = c && c[1] ? c[1] : ''; }
     D.push([id, name, group(ct, +r[F.cmt]), ct, +r[F.lvl] || 0, +r[F.ilvl] || 0, q, ctIcon(ct), exp, +r[F.sort] || 0]);
   }
@@ -229,7 +245,8 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
 
   const X = [...EX.rows.values()].sort((a, b) => a[0] - b[0]).map(r => r[1]);
   D.sort((a, b) => a[8] - b[8] || a[2] - b[2] || a[4] - b[4] || a[9] - b[9] || a[0] - b[0]);
-  const out = { v: 2, X, T, P, N, D, Q, U, R };
+  const K = {}; for (const q in WAY.K) if (Q[q] && WAY.K[q]) K[q] = WAY.K[q];
+  const out = { v: 3, X, T, P, N, D, Q, U, R, K, H: WAY.H };
   const dst = path.join(__dirname, '..', 'data', 'unlock', 'unlock.json');
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, JSON.stringify(out));
@@ -237,7 +254,7 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
   const qs = Object.values(Q), un = [...usedQ].map(id => Q[id]);
   console.log(JSON.stringify({
     duties: D.length, groups: { 던전: g[0], 토벌전: g[1], 레이드: g[2], 연합: g[3], 절: g[4], 그외: g[5] },
-    withUnlockQuest: withQ, viaField, viaUnlock, viaScript, quests: qs.length,
+    withUnlockQuest: withQ, viaField, viaUnlock, viaScript, viaWay, quests: qs.length,
     unlockWithNpc: un.filter(q => q[3] >= 0).length, unlockWithPlace: un.filter(q => q[4] >= 0).length, unlockQuests: un.length,
     mainQuests: qs.filter(q => q[9]).length, withPrevUnlock: Object.keys(U).length, needClear: Object.keys(R).length,
     bytes: fs.statSync(dst).size

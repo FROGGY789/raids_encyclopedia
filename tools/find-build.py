@@ -185,7 +185,8 @@ for e in dol['Q']:
     q[e['id']] = [clean(e['t']), e['lv'], c, dol['Z'][p[0]] if p else '', 1, 1]
 un = L('data/unlock/unlock.json'); unq = {d[6] for d in un['D']}
 for i, v in un['Q'].items():
-    if int(i) not in q: q[int(i)] = [clean(v[0]), v[1], 0, un['P'][v[3]] if v[3] < len(un['P']) else '', 2, 4 if v[9] == 1 and int(i) not in unq else 3]   # 4 = 메인 퀘스트 (해금 화면에 따로 한 칸이 없음)
+    if int(i) >= 900000: continue                             # 퀘스트가 아니라 「말 걸기」 (여는 방법 줄에서 보여 줌)
+    if int(i) not in q: q[int(i)] = [clean(v[0]), v[1], 0, un['P'][v[4]] if v[4] >= 0 else '', 2, 4 if v[9] == 1 and int(i) not in unq else 3]   # 4 = 메인 퀘스트 (해금 화면에 따로 한 칸이 없음)
 trq = {}
 for t in tr['T']:
     if t.get('first'): trq[t['first']['id']] = t['id']
@@ -198,11 +199,23 @@ EXN = {'arr': '신생', 'hw': '창천', 'sb': '홍련', 'shb': '칠흑', 'ew': '
 sq = lambda s: re.sub(r'\s', '', s)
 uq = {}
 for d in un['D']: uq.setdefault(sq(d[1]), d)
+# 공략 이름 → 게임 콘텐츠: 같은 이름 → 낱말이 다 들어 있는 가장 짧은 이름 (「극 스사노오」 = 「극 스사노오 토벌전」 · 「절 오메가」 + 「검증전」)
+def udof(r):
+    d = uq.get(sq(r['name']))
+    if d or r['kind'] == 'other': return d
+    n = re.sub(r'\(영웅\)', '', r['name']).replace('극 모그루 모그 12세', '극왕 모그루 모그 XII세'); hv = '(영웅)' in r['name']; w = [sq(x) for x in n.replace(':', ' ').split()]
+    if r['id'].startswith('dun-'): w.append('변형')
+    c = [d for d in un['D'] if (d[2] < 5 or d[3] == 30) and '번외' not in d[1] and '상급' not in d[1] and ('(영웅)' in d[1]) == hv and set(w) <= set(sq(x) for x in d[1].replace('(영웅)', '').replace(':', ' ').split())]
+    return min(c, key=lambda d: len(d[1])) if c else None
 raids = []
 for r in L('raids.json'):
-    d = uq.get(sq(r['name']))
-    raids.append([r['id'], clean(r['name']), r['kind'], EXN.get(r['exp'], ''), clean(r.get('tag')), clean(r.get('en')), d[4] if d else 0, d[6] if d else 0, dropn.get(r['id'], 0), boss.get(r['id'], [])[:6]])
+    d = udof(r)
+    raids.append([r['id'], clean(r['name']), r['kind'], EXN.get(r['exp'], ''), clean(r.get('tag')), clean(r.get('en')), d[4] if d else 0, d[6] if d else 0, dropn.get(r['id'], 0), boss.get(r['id'], [])[:6], d[0] if d else 0])
 rix = {r[0]: i for i, r in enumerate(raids)}
+uds = {}                                                     # 여는 방법 줄: 던전 · 토벌전 · 레이드 · 연합 · 절 + 보물찾기 · 딥던전 · 특수 필드 · 파생 던전 (이름이 같으면 하나)
+for d in un['D']:
+    if (d[2] < 5 or d[3] in (9, 21, 26, 29, 30, 37, 38)) and (d[6] or str(d[0]) in un['H']) and not re.search('[\u3040-\u30ff]', d[1]): uds.setdefault(d[1], d)
+uds = sorted(uds.values(), key=lambda d: d[0])
 
 # ---------- 직업 · 기술 ----------
 JB = [('PLD', '나이트'), ('WAR', '전사'), ('DRK', '암흑기사'), ('GNB', '건브레이커'), ('WHM', '백마도사'), ('SCH', '학자'), ('AST', '점성술사'), ('SGE', '현자'), ('MNK', '몽크'), ('DRG', '용기사'), ('NIN', '닌자'), ('SAM', '사무라이'),
@@ -288,6 +301,7 @@ a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'Z': [[n] + Z[n] for n in names],
      'it': pack(core),
      'q': {'i': delta(qs), 'k': '|'.join(q[i][0] for i in qs), 'l': delta([q[i][1] for i in qs]), 'c': [q[i][2] for i in qs], 'z': [zx(q[i][3]) for i in qs], 's': ''.join(str(q[i][4]) for i in qs), 't': ''.join(str(q[i][5]) for i in qs)}, 'C': CATN,
+     'ud': {'i': delta([d[0] for d in uds]), 'k': '|'.join(clean(d[1]) for d in uds), 'l': [d[4] for d in uds], 'x': ''.join(str(d[8]) for d in uds)},
      'ra': raids, 'm': cpack(coll['m']), 'c': cpack(coll['c']),
      'cd': {'i': delta([c[0] for c in cards['cards']]), 'k': '|'.join(clean(c[1]) for c in cards['cards']), 's': ''.join(str(c[2]) for c in cards['cards'])},
      'J': JB, 'jb': jobs, 'sk': {'i': delta([s[0] for s in sl]), 'k': '|'.join(s[1] for s in sl), 'c': delta([s[2] for s in sl]), 'l': [s[3] for s in sl], 'j': [s[4] for s in sl], 't': sum(1 for s in sl if s[5] == 0)},
