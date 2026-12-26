@@ -235,7 +235,7 @@
     if (!D) { data(); return `<div class="card"><div class="none">${err ? err + ' <button type="button" class="bt gh" data-rre>다시 받기</button>' : '초승달 자료 받는 중…'}</div></div>`; }
     const b = B(), z = zone(); if (b.s && !find(z, b.s)) b.s = '';
     return `<div class="crx"><div class="lecbar"><div><b class="nw">🌙 초승달 섬이 처음이라면</b><span class="sub">${LECT}</span></div><button type="button" class="lecgo" data-crlec="1">📖 강의 시작</button></div>
-      <div class="zbar crz" role="tablist" aria-label="초승달 구역">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${i === b.z}" class="zt${i === b.z ? ' on' : ''}" data-rz="${i}"><span class="nw">${E(x.name)}</span><i>레벨 ${x.lv}</i></button>`).join('')}</div>
+      <div class="zbar crz" role="tablist" aria-label="초승달 구역">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!b.bx && i === b.z}" class="zt${!b.bx && i === b.z ? ' on' : ''}" data-rz="${i}"><span class="nw">${E(x.name)}</span><i>레벨 ${x.lv}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!!b.bx}" class="zt${b.bx ? ' on' : ''}" data-rzx><span class="nw">상자 확률</span></button></div>${b.bx ? '<div data-bxx="cr"><div class="card"><div class="none">상자 확률 화면 받는 중…</div></div></div>' : `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
       <div class="row2"><div class="card"><h3 class="nw h3l">🧭 처음 가면 이 순서로${lz('first', '그림으로 보기')}</h3>${firstHtml()}</div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
@@ -244,7 +244,7 @@
       <div class="card ba" data-r="raid">${raidHtml()}</div>
       <div class="card ba">${shopHtml()}</div>
       <div class="card ba" data-r="note">${noteHtml()}</div>
-      <div class="card ba crrel"><div><h3 class="nw">🗡️ 팬텀 웨폰</h3><p>초승달 섬을 돌면 함께 만들 수 있는 유물 무기예요. 돌발 임무와 비상 조우에서 나오는 데미아트마가 재료예요. 단계마다 모을 것은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-rgq>유물 무기 보러 가기</button></div></div>`;
+      <div class="card ba crrel"><div><h3 class="nw">🗡️ 팬텀 웨폰</h3><p>초승달 섬을 돌면 함께 만들 수 있는 유물 무기예요. 돌발 임무와 비상 조우에서 나오는 데미아트마가 재료예요. 단계마다 모을 것은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-rgq>유물 무기 보러 가기</button></div>`}</div>`;
   }
   /* 📖 입문 강의 — field-crdeck.js 를 누를 때만 받아 옴 · data-crlec: 처음 열 장 또는 부 이름 */
   const LECT = '10부 57장 · 그림을 넘기면서 하나씩 따라가는 첫 탐사';
@@ -295,7 +295,8 @@
     const d = b.dataset, s = B();
     if (d.rre != null) { data(); C.draw(); return true; }
     if (!D) return false;
-    if (d.rz != null) { s.z = +d.rz; s.u = 0; s.s = ''; s.bd = -1; Q = ''; C.save(); C.draw(); return true; }
+    if (d.rzx != null) { s.bx = 1; s.s = ''; C.save(); C.draw(); return true; }
+    if (d.rz != null) { s.bx = 0; s.z = +d.rz; s.u = 0; s.s = ''; s.bd = -1; Q = ''; C.save(); C.draw(); return true; }
     if (d.ru != null) { s.u = +d.ru; const e = find(zone(), s.s); if (e && !!e.u !== !!s.u) s.s = ''; if (s.u) s.L.m = 1; C.save(); redo(); return true; }
     if (d.rs) { select(d.rs, b.classList.contains('nm') ? 'pin' : b.classList.contains('ib') ? 'list' : 'link'); return true; }
     if (d.rgo) { goKey(d.rgo); return true; }
@@ -329,7 +330,7 @@
 
   const X = '.jfd .crx ';
   const CSS = `
-@media(max-width:520px){.jfd .crx .zbar.crz.crz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.jfd .crx .zbar.crz.crz{grid-template-columns:repeat(3,auto)}}
 ${X}.card.ba{margin-top:16px}${X}.pl.pl{height:24px;line-height:24px;font-size:13px;padding:1px 9px 0}${X}.xy.xy{height:22px;line-height:22px;font-size:13px;padding:1px 7px 0}${X}.wt span,${X}.cl span,${X}.cap,${X}.wc small,${X}.mleg,${X}.lay em,${X}.zt i,${X}.mmsg{font-size:13px}${X}.wc b{font-size:14px}${X}.lvb.lvb{height:30px;line-height:30px;font-size:13.5px}${X}.ord.ord button{height:28px;line-height:28px;font-size:13px;padding:1px 10px 0}
 ${X}.lecbar .sub{font-size:14px}${X}.lecz{font-size:13.5px}${X}.card p,${X}.bd,${X}.phint,${X}.none,${X}.step p,${X}.mech,${X}.kv{font-size:14px;line-height:22px}${X}.tip,${X}.note.note{font-size:14px;line-height:22px}${X}.st{font-size:14px}${X}.fk .pl{margin-left:0}${X}.kv .pl{margin-top:-1px}${X}.bd h5{font-size:14px}${X}.phint{line-height:22px}
 ${X}.lvn.lvn{width:30px;height:24px;line-height:24px;font-size:13px;padding-top:1px}${X}.lvn.crlv{width:auto;min-width:30px;padding:1px 6px 0}${X}.r2{padding-left:0}${X}.nmn{font-size:14.5px}${X}.step .dot.dot{font-size:13px;line-height:24px;padding-top:2px}${X}.bt.bt{height:34px;line-height:34px;font-size:14px;padding-top:.5px}${X}.step h4{font-size:15px}

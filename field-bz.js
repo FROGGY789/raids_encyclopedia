@@ -220,7 +220,7 @@
   function html(now) {
     if (!D) { data(); return `<div class="card"><div class="none">${err ? err + ' <button type="button" class="bt gh" data-bre>다시 받기</button>' : '보즈야 자료 받는 중…'}</div></div>`; }
     const b = B(), z = zone(); if (b.s && !find(z, b.s)) b.s = '';
-    return `${LEC()}<div class="zbar bzz" role="tablist" aria-label="보즈야 구역">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${i === b.z}" class="zt${i === b.z ? ' on' : ''}" data-bz="${i}"><span class="nw">${E(x.name)}</span><i>랭크 ${x.rk}~</i></button>`).join('')}</div>
+    return `${LEC()}<div class="zbar bzz" role="tablist" aria-label="보즈야 구역">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!b.bx && i === b.z}" class="zt${!b.bx && i === b.z ? ' on' : ''}" data-bz="${i}"><span class="nw">${E(x.name)}</span><i>랭크 ${x.rk}~</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!!b.bx}" class="zt${b.bx ? ' on' : ''}" data-bzx><span class="nw">상자 확률</span></button></div>${b.bx ? '<div data-bxx="bz"><div class="card"><div class="none">상자 확률 화면 받는 중…</div></div></div>' : `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
       <div class="row2"><div class="card"><div data-r="rank">${RKH}${rankHtml()}</div></div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
@@ -228,7 +228,7 @@
       <div class="card ba" data-r="lost">${lostHtml()}</div>
       <div class="card ba" data-r="note">${noteHtml()}</div>
       <div class="card ba">${raidHtml()}</div>
-      <div class="card ba bzrel"><div><h3 class="nw">🗡️ 레지스탕스 웨폰</h3><p>보즈야를 돌면 함께 만들 수 있는 유물 무기예요. 단계마다 모을 재료와 모으는 곳은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-bgq>유물 무기 보러 가기</button></div>`;
+      <div class="card ba bzrel"><div><h3 class="nw">🗡️ 레지스탕스 웨폰</h3><p>보즈야를 돌면 함께 만들 수 있는 유물 무기예요. 단계마다 모을 재료와 모으는 곳은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-bgq>유물 무기 보러 가기</button></div>`}`;
   }
   /* 📖 입문 강의 PPT (47장) — field-bzdeck.js 를 누를 때만 받아 옴 · data-bzlec: 처음 열 장 */
   const LEC = () => `<div class="lecbar"><div><b class="nw">⚔️ 보즈야가 처음이라면</b><span class="sub">10부 47장 · 그림을 넘기면서 하나씩 따라가는 첫 전장</span></div><button type="button" class="lecgo" data-bzlec>📖 강의 시작</button></div>`;
@@ -276,7 +276,8 @@
     const d = b.dataset, s = B();
     if (d.bre != null) { data(); C.draw(); return true; }
     if (!D) return false;
-    if (d.bz != null) { s.z = +d.bz; s.s = ''; s.a = 0; Q = ''; C.save(); C.draw(); return true; }
+    if (d.bzx != null) { s.bx = 1; s.s = ''; C.save(); C.draw(); return true; }
+    if (d.bz != null) { s.bx = 0; s.z = +d.bz; s.s = ''; s.a = 0; Q = ''; C.save(); C.draw(); return true; }
     if (d.bs) { select(d.bs, b.classList.contains('nm') ? 'pin' : b.classList.contains('ib') ? 'list' : 'link'); return true; }
     if (d.bgo) { const e = D.ev[d.bgo]; if (e.z !== zone()) { s.z = D.zones.indexOf(e.z); s.a = 0; s.s = ''; C.draw(); } select(d.bgo, 'link'); return true; }
     if (d.bx != null) { s.s = ''; C.save(); redo(); return true; }
@@ -311,7 +312,7 @@
   }
 
   const CSS = `
-@media(max-width:520px){.jfd .zbar.bzz.bzz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.jfd .zbar.bzz.bzz{grid-template-columns:repeat(3,auto)}}
 .jfd .lvn.bzr,.jfd .lvn.bzc,.jfd .lvn.bzf{color:#fff}.jfd .bzc{background:#c0392b!important}.jfd .bzc.du{background:#6d3fc4!important}.jfd .bzf{background:#d9822b!important}.jfd .lvn.bzr{font-size:13px}.jfd .lvn.lvn.bzc,.jfd .lvn.lvn.bzf{padding-top:1px}
 .jfd .mk.nm.bzm{width:20px;height:20px;font-size:11px;z-index:1;border-width:1.5px;padding-top:0}.jfd .mk.nm.bzm.sel{width:26px;height:26px;z-index:3}.jfd .mk.nm.bzc{z-index:3;border-radius:8px}
 .jfd .mk.bzml{width:20px;height:20px;border-radius:6px;background:rgba(40,44,60,.82);color:#dfe6f5;font-size:13px;pointer-events:none}.jfd .mk.bzml.dim{opacity:.35}.jfd .mk.bzml.on{outline:3px solid var(--ac);outline-offset:1px;z-index:2}
