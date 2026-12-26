@@ -1,0 +1,171 @@
+{
+ "ba": {
+  "loot": {
+   "personal": true,
+   "fullRun": "끝까지 하면 에우레카의 파편 28개와 미감정 로고스 샤드: 봉인 15개, 지원으로 들어가면 보통 파편 16개",
+   "chests": [
+    {
+     "where": "아르트 · 오와인 (라이딘 앞 네모난 방 남쪽 벽)",
+     "tier": "silver",
+     "items": [
+      {
+       "id": 24816,
+       "ko": "다마스크 직물",
+       "en": "Damascene Cloth"
+      },
+      {
+       "id": 24815,
+       "ko": "수수께끼 인장",
+       "en": "Cryptic Seal"
+      },
+      {
+       "id": 24808,
+       "ko": "에우레카의 파편",
+       "en": "Eureka Fragment",
+       "qty": 3
+      }
+     ]
+    },
+    {
+     "where": "라이딘",
+     "tier": "silver",
+     "items": [
+      {
+       "id": 24997,
+       "ko": "진 참철검",
+       "en": "Shin-Zantetsuken"
+      },
+      {
+       "id": 24996,
+       "ko": "진 참철양손검",
+       "en": "Great Shin-Zantetsuken"
+      },
+      {
+       "id": 24816,
+       "ko": "다마스크 직물",
+       "en": "Damascene Cloth"
+      },
+      {
+       "id": 24815,
+       "ko": "수수께끼 인장",
+       "en": "Cryptic Seal"
+      },
+      {
+       "id": 24808,
+       "ko": "에우레카의 파편",
+       "en": "Eureka Fragment",
+       "qty": 6
+      }
+     ]
+    },
+    {
+     "where": "복도·속성 방 상자 3개 (그림자층 두 번째 방, 그림자층 속성 방 중 무작위 1곳, 별빛층 첫 방) — 라이딘 보상으로 취급",
+     "tier": "bronze",
+     "items": [
+      {
+       "id": 24816,
+       "ko": "다마스크 직물",
+       "en": "Damascene Cloth"
+      },
+      {
+       "id": 24815,
+       "ko": "수수께끼 인장",
+       "en": "Cryptic Seal"
+      },
+      {
+       "id": 24809,
+       "ko": "미감정 로고스 샤드: 봉인",
+       "en": "Obscure Logogram",
+       "qty": 5
+      },
+      {
+       "id": 24808,
+       "ko": "에우레카의 파편",
+       "en": "Eureka Fragment",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "where": "절대미덕",
+     "tier": "silver",
+     "items": [
+      {
+       "id": 24816,
+       "ko": "다마스크 직물",
+       "en": "Damascene Cloth"
+      },
+      {
+       "id": 24815,
+       "ko": "수수께끼 인장",
+       "en": "Cryptic Seal"
+      },
+      {
+       "id": 24635,
+       "ko": "조건부 미덕",
+       "en": "Conditional Virtue"
+      },
+      {
+       "id": 24808,
+       "ko": "에우레카의 파편",
+       "en": "Eureka Fragment",
+       "qty": 6
+      }
+     ]
+    },
+    {
+     "where": "프로토 오즈마",
+     "tier": "gold",
+     "items": [
+      {
+       "id": 25069,
+       "ko": "오케스트리온 악보: Turmoil",
+       "en": "Turmoil Orchestrion Roll"
+      },
+      {
+       "id": 24816,
+       "ko": "다마스크 직물",
+       "en": "Damascene Cloth"
+      },
+      {
+       "id": 24815,
+       "ko": "수수께끼 인장",
+       "en": "Cryptic Seal"
+      },
+      {
+       "id": 24808,
+       "ko": "에우레카의 파편",
+       "en": "Eureka Fragment",
+       "qty": 10
+      }
+     ],
+     "allFixed": true
+    }
+   ],
+   "uses": [
+    "에우레카의 파편: 피세오스 무기 · 엘리멘탈 방어구 +2",
+    "수수께끼 인장 · 다마스크 직물: 기린 오소데 방어구 (쿠가네 「어쩐지 낯익은 남자」 7.8, 14.2)"
+   ]
+  },
+  "achievements": [
+   {
+    "id": 2227,
+    "ko": "발데시온 무기고 제패: 1단계",
+    "desc": "발데시온 무기고 1회 완료",
+    "points": 5
+   },
+   {
+    "id": 2228,
+    "ko": "발데시온 무기고 제패: 2단계",
+    "desc": "발데시온 무기고 5회 완료",
+    "points": 5
+   },
+   {
+    "id": 2229,
+    "ko": "발데시온 무기고 제패: 3단계",
+    "desc": "발데시온 무기고 10회 완료",
+    "points": 5
+   }
+  ]
+ }
+}
