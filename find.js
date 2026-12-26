@@ -106,7 +106,7 @@
   const PG = () => [
     ['gath', '시간제', '채집 도우미', { tab: 'now' }, 'gath.timed', '시간제 채집 알람'], ['gath', '전체 목록', '채집 도우미', { tab: 'all' }, 'gath.timed', '채집'], ['gath', '채집 도감', '채집 도우미', { tab: 'log' }, 'gath.fish', '낚시 광부 원예가 어부'],
     ['gath', '크리스탈 루트', '채집 도우미', { tab: 'crystal' }, 'gath.crystal', ''], ['gath', '암흑물질', '채집 도우미', { tab: 'dmc' }, 'gath.dmc', ''], ['gath', '먼바다 낚시', '채집 도우미', { tab: 'ocean' }, 'gath.ocean', '배 출항'], ['gath', '직감 낚시', '채집 도우미', { tab: 'intu' }, 'gath.intu', ''],
-    ['gath', '보물지도', '채집 도우미', { tab: 'tmap' }, 'tmap', '상자 위치'], ['gath', '날씨', '채집 도우미', { tab: 'wx' }, 'gath.wx', '에오르제아 날씨'], ...(A.help ? [['craft', '제작 도우미', '제작 도우미', {}, 'gath.craft', '제작']] : []),
+    ['etc', '보물지도', '기타', { tab: 'tmap' }, 'tmap', '상자 위치'], ['etc', '초코보 염색', '기타', { tab: 'dye' }, 'etc.dye', '초코보 색 과일 먹이기'], ['etc', '날씨', '기타', { tab: 'wx' }, 'gath.wx', '에오르제아 날씨'], ...(A.help ? [['craft', '제작 도우미', '제작 도우미', {}, 'gath.craft', '제작']] : []),
     ['market', '시세 검색', '장터', { go: 'price' }, 'market.price', '장터 시세'], ['market', '제작 수익', '장터', { go: 'craft' }, 'market.craft', ''], ['market', '장바구니', '장터', { go: 'cart' }, 'market.favcart', ''], ['market', '재료 트래킹', '장터', { go: 'track' }, 'market.track', ''],
     ['mob', '마물 검색', '마물', { tab: 'find' }, 'mob.find', '마물사전'], ['mob', 'A·B급', '마물', { tab: 'ab' }, 'mob.find', 'a급 b급 현상수배'], ['mob', 'S급 소환', '마물', { tab: 's' }, 'mob.hunt', ''], ['mob', '돌발', '마물', { tab: 'fate' }, 'mob.zone', '돌발 임무'],
     ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
@@ -242,7 +242,7 @@
       case 'spot': o.push(['gath.fish', 'gath', { tab: 'log', job: 'fsh', q: e.n }, '채집 도우미에서 보기']); break;
       case 'fate': o.push(['mob.zone', 'mob', { tab: 'fate', zone: d.z, fate: e.id }, '돌발에서 보기']); break;
       case 'zone': { const z = B && B.mz[0][B.mz[1].indexOf(e.id)]; if (z) o.push(['mob.find', 'mob', { tab: 'ab', zone: z }, '지역 지도 보기']); break; }
-      case 'tmap': o.push(['tmap', 'gath', { tab: 'tmap', map: e.id }, '보물지도에서 보기']); break;
+      case 'tmap': o.push(['tmap', 'etc', { tab: 'tmap', map: e.id }, '보물지도에서 보기']); break;
       case 'relic': o.push(['quest.relic', 'quest', { tab: 'relic', ser: e.id }, '고대무기에서 보기']); break;
       case 'ultw': o.push(['quest.ult', 'quest', { tab: 'ult', ult: e.id }, '절 무기에서 보기']); break;
       case 'tribe': o.push(['quest.tribe', 'quest', { tab: 'tribe', tribe: e.id }, '우호부족에서 보기']); break;

@@ -37,7 +37,7 @@
     if (F.tab !== 'ocean') { setTab('ocean'); return; }
     if (GO && GO.setSub) GO.setSub(k);
   }
-  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['intu', '직감 낚시'], ['tmap', '보물지도'], ['wx', '날씨']];
+  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['intu', '직감 낚시']]; // 보물지도 · 날씨는 「기타」로 옮김 (etc.js)
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -409,7 +409,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   }
 
   /* ---------- 거르기 ---------- */
-  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu' || F.tab === 'tmap' || F.tab === 'wx';
+  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu';
   // 계정 모드: 숨긴 탭이면 볼 수 있는 첫 탭으로 (auth.js · 장터 market.js 와 같은 방식)
   const fixT = t => window.JamAuth && window.JamAuth.active && window.JamAuth.fixTab ? window.JamAuth.fixTab('gath', t) : t;
   // 채집터 + (받아 둔 경우) 시간 · 날씨 제한 물고기
@@ -746,8 +746,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'dmc') { drawDmc(anim); sig = ''; upd(now); return; }
     if (F.tab === 'ocean') { drawOce(anim); sig = ''; upd(now); return; }
     if (F.tab === 'intu') { drawIntu(anim); sig = ''; upd(now); return; }
-    if (F.tab === 'tmap') { drawTm(anim); sig = ''; return; }
-    if (F.tab === 'wx') { drawWx(anim); sig = ''; upd(now); return; }
     if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
     if (lgView()) {
       if (GL && GL.ready()) body.innerHTML = navWrap('gnz', logGHtml(now), lastGZ);
@@ -874,7 +872,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
     const r = root.querySelector('[data-rt]'); if (r) r.textContent = hm(now);
     root.style.setProperty('--now', ((now / EM) % 1440 / 14.4).toFixed(2) + '%');
-    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu' || F.tab === 'tmap' || F.tab === 'wx') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
+    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
     if (!D && F.tab !== 'log') return;
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
@@ -903,7 +901,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'crystal' && GC) GC.unmount();
     if (F.tab === 'dmc' && GD) GD.unmount();
     if (F.tab === 'ocean' && GO) GO.unmount();
-    if (F.tab === 'wx' && GW) GW.unmount();
     if (F.tab === 'intu' && GI) GI.unmount();
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -1091,8 +1088,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       if (t.closest('[data-goretry]')) { goErr = null; draw(); return; }
       if (t.closest('[data-giretry]')) { giErr = null; if (!GA) gaErr = null; draw(); return; }
       if (t.closest('[data-gdretry]')) { gdErr = null; draw(); return; }
-      if (t.closest('[data-gwretry]')) { gwErr = null; draw(); return; }
-      if (t.closest('[data-tmretry]')) { tmErr = null; draw(); return; }
       if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
       if (fb && fb.dataset.f === 'exp') {
@@ -1220,7 +1215,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (GC && GC.syncAlarm) GC.syncAlarm(); // 크리스탈 루트 버튼은 gath-crystal.js 가 맞춤
     if (GD && GD.syncAlarm) GD.syncAlarm(); // 암흑물질 버튼은 gath-dmc.js 가 맞춤
     if (GO && GO.syncAlarm) GO.syncAlarm(); // 먼바다 낚시 출항 알람 버튼은 gath-ocean.js 가 맞춤
-    if (GW) GW.syncAlarm(); // 날씨 알람 버튼은 gath-wx.js 가 맞춤
     if (GI) GI.syncAlarm(); // 직감 낚시 도착 알람 단추는 gath-intu.js 가 맞춤
     selBar();
     root.querySelectorAll('[data-gabell]').forEach(b => {
@@ -1336,47 +1330,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       .then(g => { GO = g; goErr = null; return g; }, e => { goErr = e; goP = null; throw e; }));
   }
   // 이미 붙어 있으면 그대로 둠 (고른 배 유지) · 알람 엔진이 막 왔으면 다시 붙여서 🔔 버튼이 나오게
-  // 🗺️ 보물지도: tmap.js 를 처음 열 때 받아서 .bd 안에 통째로 붙임 (보물지도 아이콘 → 채집 도우미 탭)
-  let TM = window.JamTmap || null, tmErr = null, tmP = null;
-  function loadTM() {
-    if (TM) return Promise.resolve(TM);
-    return tmP || (tmP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './tmap.js?v=' + VER; s.onload = () => window.JamTmap ? ok(window.JamTmap) : no(new Error('보물지도 코드를 못 받았어요')); s.onerror = () => no(new Error('보물지도 코드를 못 받았어요')); document.head.appendChild(s); })
-      .then(g => { TM = g; tmErr = null; return g; }, e => { tmErr = e; tmP = null; throw e; }));
-  }
-  function drawTm(anim) {
-    if (window.JamAuth && window.JamAuth.ready && window.JamAuth.can('tmap') === 'h') { body.innerHTML = '<div class="card emp"><b>보물지도를 볼 권한이 없어요</b></div>'; return; }
-    if (!TM) {
-      body.innerHTML = tmErr ? `<div class="card emp"><b>보물지도를 못 불러왔어요</b>${esc(tmErr.message)}<br><button type="button" class="more" data-tmretry>다시 시도</button></div>` : '<div class="card emp">보물지도 불러오는 중…</div>';
-      if (!tmErr) loadTM().then(() => { if (F.tab === 'tmap') draw(true); }, () => { if (F.tab === 'tmap') draw(false); });
-      return;
-    }
-    const el = body.firstElementChild;
-    if (!anim && el && el.classList.contains('jtm')) return;
-    TM.mount(body, { emb: 1 });
-    if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
-  }
-  /* ---------- 🌦️ 날씨 (gath-wx.js · weather.json) ---------- */
-  let GW = window.JamGathWx || null, gwErr = null, gwP = null, gwK = '';
-  function loadGW() {
-    if (GW) return Promise.resolve(GW);
-    return gwP || (gwP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-wx.js?v=' + VER; s.onload = () => window.JamGathWx ? ok(window.JamGathWx) : no(new Error('날씨 코드를 못 받았어요')); s.onerror = () => no(new Error('날씨 코드를 못 받았어요')); document.head.appendChild(s); })
-      .then(g => { GW = g; gwErr = null; return g; }, e => { gwErr = e; gwP = null; throw e; }));
-  }
-  // 이미 붙어 있으면 그대로 둠 (고른 조건 유지) · 알람 엔진(날씨 계산)이 막 왔으면 다시 붙임
-  function drawWx(anim) {
-    if (window.JamAuth && window.JamAuth.ready && window.JamAuth.can('gath.wx') === 'h') { body.innerHTML = '<div class="card emp"><b>날씨를 볼 권한이 없어요</b></div>'; return; }
-    if (!GW) {
-      body.innerHTML = gwErr ? `<div class="card emp"><b>날씨를 못 불러왔어요</b>${esc(gwErr.message)}<br><button type="button" class="more" data-gwretry>다시 시도</button></div>` : '<div class="card emp">날씨 불러오는 중…</div>';
-      if (!gwErr) loadGW().then(() => { if (F.tab === 'wx') draw(true); }, () => { if (F.tab === 'wx') draw(false); });
-      return;
-    }
-    const k = GA ? 'a' : 'n', el = body.firstElementChild;
-    if (!anim && gwK === k && el && el.classList.contains('jgw')) return;
-    gwK = k;
-    GW.mount(body, { ICO, ga: () => GA, mapUrl: MAPURL, toast });
-    const sg = root.querySelector('.seg'), so = sg && sg.querySelector('.on'); if (so && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = so.offsetLeft; // 다른 화면에서 바로 열면 맨 끝 탭이 가려지지 않게
-    if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
-  }
   addEventListener('jam:wxq', () => closeDlg()); // 물고기 상세에서 「날씨」로 넘어가면 상세 창을 닫음
   // 물고기 날씨 자료를 고쳤을 때: 이미 걸어 둔 알람도 새 조건으로
   const fixFish = () => { if (GA && GF && GF.ready()) GA.refreshFish(id => { const e = GF.byId(id); return e && e.gaSnap ? e.gaSnap() : null; }); };
@@ -1436,10 +1389,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (!(GF && GF.ready())) loadGF().then(() => { fixFish(); draw(false); openPend(); openAt(); }, () => { if (F.tab === 'log') draw(false); });
   }
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
-  // 보물지도(tmap)는 급까지 tmap.js 가 이어서 엶
   function openAt() {
     const o = window.JamOpenAt; if (!o || o.k !== 'gath' || !root || !root.isConnected || host.hidden) return;
-    if (o.tab === 'tmap' && o.map) { if (F.tab !== 'tmap') setTab('tmap'); return; }
     if ((o.q || o.id >= FID) && !(GF && GF.ready())) return; // 낚시 자료가 다 오면 다시 부름
     window.JamOpenAt = null;
     if (o.q) { Object.assign(F, { lj: 'fsh', lv: 'spot', lq: o.q, lx: [], ll: false, lb: false, lc: true, lo: false, lnz: '' }); saveF(); } // 낚시터 이름: 어부 도감에서 그 낚시터만

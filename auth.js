@@ -69,6 +69,7 @@
     if (k === 'gath.wx' && 'gath.timed' in P) return P['gath.timed']; // 워커를 다시 올리기 전에는 「시간제 채집」 권한을 따라가요
     if (k === 'gath.intu' && 'gath.fish' in P) return P['gath.fish']; // 워커를 다시 올리기 전에는 「도감 (낚시)」 권한을 따라가요
     if (k === 'gath.craft') return 'gath.timed' in P ? P['gath.timed'] : 'v'; // 워커를 다시 올리기 전에는 「시간제 채집」 권한을 따라가요
+    if (k === 'etc.sync') return 'h'; // 워커를 다시 올리기 전: 초코보 염색은 이 브라우저에만 저장
     if (k === 'gath.craftsync') return 'h'; // 워커를 다시 올리기 전: 제작 도우미 리스트는 이 브라우저에만 저장
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
@@ -129,7 +130,7 @@
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
   const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
-  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean', 'intu', 'wx'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean', intu: 'gath.intu', wx: 'gath.wx' };
+  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean', 'intu'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean', intu: 'gath.intu' };
   // 보물지도 탭 → 권한 칸
   const TM_ORDER = ['gath', 'spot', 'kind', 'reward', 'ach'];
   // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
@@ -182,7 +183,7 @@
     ['review', '.jh-card[data-go="review"],.jnav button[data-go="review"]'],
     ['market', '.jh-card[data-go="market"],.jnav button[data-go="market"]'],
     ['gath', '.jh-card[data-go="gath"],.jnav button[data-go="gath"]'],
-    ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jgt .seg [data-tab="tmap"]'],
+    ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jet .seg [data-et="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
     ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'],
@@ -193,7 +194,7 @@
     ['find', '.jh-card[data-go="find"],.jnav button[data-go="find"],.jh-find'],
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
-    ['etc', '.jh-card[data-go="etc"],.jnav button[data-go="etc"]'], ['etc.macro', '.jet .seg [data-et="macro"]'],
+    ['etc', '.jh-card[data-go="etc"],.jnav button[data-go="etc"]'], ['etc.macro', '.jet .seg [data-et="macro"]'], ['etc.dye', '.jet .seg [data-et="dye"]'],
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.make', '.jsb .seg [data-tab="make"]'], ['sub.alarm', '.jsb [data-a="al"]'],
@@ -219,7 +220,7 @@
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
-    ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm],[data-wxal]'], ['gath.wx', '.jgt .seg [data-tab="wx"],[data-wxgo]'],
+    ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm],[data-wxal]'], ['gath.wx', '.jet .seg [data-et="wx"],[data-wxgo]'],
     // 보기(v)면 막는 쓰기 버튼
     ['market.set', '.jmk .sets input,.jmk .sets select,.jmk .sets button,.jmk .sets [data-mini] button', 'w'],
     ['market.favcart', '[data-fav]:not(.jgt [data-fav]),[data-favit],[data-favr],[data-favn],[data-favi],[data-favadd],[data-favc],.jmk .addbar button', 'w'],
@@ -264,7 +265,7 @@
   const pend = () => !!(st.t && st.me && st.me.status === 'pending');
   const needHtml = t => ready() ? '' : `<button type="button" class="ja-need" data-need="${esc(t || NEED_FN)}">${esc(pend() ? '가입 수락을 기다리는 중이에요' : t || NEED_FN)}</button>`;
   // 「이 브라우저에만 저장」 표시 옆 (계정에 저장되는 화면만 · 보즈야 체크처럼 원래 이 브라우저에만 저장되는 곳은 빼고)
-  const NEED_AT = '[data-gsy],[data-sy],.jch .note,.jbk .svd,.jtt .znote,.jbk .hd>.loc,.jgr .hd .sv.pl,.jhw .hd .sv.pl,.jsb .pl.save,.jqs .hd>.sv,[data-sv].sv2,.jfd .pl.sv,.bf .where';
+  const NEED_AT = '[data-gsy],[data-sy],.jch .note,.jbk .svd,.jtt .znote,.jbk .hd>.loc,.jgr .hd .sv.pl,.jhw .hd .sv.pl,.jsb .pl.save,.jqs .hd>.sv,[data-sv].sv2,.jdy .dy-sv,.jfd .pl.sv,.bf .where';
   function needs(root) {
     within(root, NEED_AT).forEach(el => {
       const p = el.parentElement; if (!p || (el.nextElementSibling && el.nextElementSibling.matches('.ja-need'))) return;
@@ -1061,6 +1062,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 제작 도우미 리스트 (본인 것만 · 권한 gath.craftsync)
+    dyeGet: () => api('GET', '/api/dye'), dyeSave: d => api('PUT', '/api/dye', d),
     craftGet: () => api('GET', '/api/craftlist'), craftSave: d => api('PUT', '/api/craftlist', d),
     // 매크로 책 100칸 × 2 (본인 것만 · 권한 book.sync)
     macroGet: () => api('GET', '/api/macro'), macroSave: d => api('PUT', '/api/macro', d),

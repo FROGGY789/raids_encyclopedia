@@ -293,7 +293,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
-    { k: 'gath', no: '04', t: '채집 도우미', d: '채집물이 언제 어디서 뜨는지. 시간제 채집 · 낚시 · 크리스탈 루트 · 날씨.', to: '#f6f5f8' },
+    { k: 'gath', no: '04', t: '채집 도우미', d: '채집물이 언제 어디서 뜨는지. 시간제 채집 · 낚시 · 크리스탈 루트.', to: '#f6f5f8' },
     { k: 'craft', no: '05', t: '제작 도우미', d: '만들 물건을 담으면 재료를 캘지 살지 고르고, 들를 곳을 지도로 한 곳씩.', to: '#f6f5f8' },
     { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
     { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' },
@@ -304,7 +304,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 · 보즈야 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
     { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' },
     { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' },
-    { k: 'etc', no: '15', t: '기타', d: '직업별 매크로처럼 다른 곳에 안 들어가는 도우미 모음.', to: '#f6f5f8' }
+    { k: 'etc', no: '15', t: '기타', d: '직업별 매크로 · 초코보 염색 · 보물지도 · 날씨.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -329,17 +329,6 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   function loadGathAlarm() {
     if (window.JamGathAlarm) return Promise.resolve(window.JamGathAlarm);
     return gaLoad || (gaLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-alarm.js?v=' + VER; s.onload = () => ok(window.JamGathAlarm); s.onerror = () => { gaLoad = null; no(new Error('알람 코드를 못 받았어요')); }; document.head.appendChild(s); }));
-  }
-  // 보물지도도 처음 누를 때만 받음 (tmap.js · 데이터는 data/tmap/)
-  let tmap = null, tmLoad = null;
-  function loadTmap() {
-    if (window.JamTmap) return Promise.resolve(window.JamTmap);
-    return tmLoad || (tmLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './tmap.js?v=' + VER; s.onload = () => ok(window.JamTmap); s.onerror = () => { tmLoad = null; no(new Error('보물지도 코드를 못 받았어요')); }; document.head.appendChild(s); }));
-  }
-  function openTmap() {
-    if (!tmap) { tmap = document.createElement('div'); tmap.className = 'jb jtm-host'; document.body.appendChild(tmap); tmap.innerHTML = '<div class="jb-in"><div class="jb-empty">보물지도 여는 중…</div></div>'; }
-    tmap.hidden = false; tmap.classList.remove('in'); void tmap.offsetWidth; tmap.classList.add('in');
-    loadTmap().then(T => { if (cur === 'tmap' && T) T.mount(tmap); }).catch(e => { tmap.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   // 업적 백과도 처음 누를 때만 받음 (ach.js · 데이터는 data/ach.json)
   let ach = null, acLoad = null;
@@ -461,7 +450,6 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : VIS() ? '공격대 기록 보기' : '관리자 로그인 필요';
     if (k === 'board') return board && board._n != null ? `전략 ${board._n}개` : '레이드별 전략';
     if (k === 'market') return '시세 · 제작 수익';
-    if (k === 'tmap') return '보물지도 상자 위치';
     if (k === 'book') return '탐험수첩';
     if (k === 'mob') return '마물 검색 · S급 소환 · 돌발';
     if (k === 'sub') return '해역 · 루트 · 시세';
@@ -695,10 +683,9 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (window.JamLater && lateK(k) && !(k !== 'notes' && locked())) { later(k, () => show(k, push, keep)); return; }
     if (laterK) { laterK = null; laterEl.hidden = true; }
     if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
-    if (k === 'tmap') { if (tmapOff()) return; gTab = 'tmap'; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: 'tmap' }); gTab = null; return; } k = 'gath'; } // 보물지도는 채집 도우미 탭으로 옮김 (예전 링크도 그리로)
+    if (k === 'tmap') { if (tmapOff()) return; window.JamOpenAt = { k: 'etc', tab: 'tmap' }; if (cur === 'etc') { dispatchEvent(new CustomEvent('jam:openat')); return; } k = 'etc'; } // 보물지도는 「기타」 탭 (예전 링크도 그리로)
     if (k === cur) return;
     if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
-    if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
     if (k === 'book' && bookOff()) return;
     if (k === 'mob' && mobOff()) return;
@@ -711,7 +698,6 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (market) market.hidden = true;
       if (gath) gath.hidden = true;
-      if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
       hideBook(); hideMob(); hideSub(); for (const x in XP) hideX(x);
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden'; bellPlace();
@@ -722,7 +708,6 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       document.documentElement.style.overflow = '';
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
-      if (k === 'tmap') openTmap(); else if (tmap) tmap.hidden = true;
       if (k === 'ach') openAch(); else if (ach) ach.hidden = true;
       if (k === 'book') openBook(); else hideBook();
       if (k === 'mob') openMob(); else hideMob();
@@ -815,7 +800,7 @@ html.jgated body{overflow:hidden}`;
     const wait = Math.max(0, 140 - (performance.now() - t1));
     setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
       // 열린 페이지는 살짝 커지며 또렷해짐
-      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : k === 'gath' ? gath : k === 'tmap' ? tmap : null;
+      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : k === 'gath' ? gath : null;
       void page; // 열린 페이지 자체 애니메이션은 뺌 (페이지 전체를 크게 다시 그려서 버벅임)
       if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
         const d = document.querySelector('dialog.rv');
@@ -859,8 +844,8 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  // 「날씨 보기」 버튼 (낚시 상세 · 탐험수첩 · S급 · 특수필드): data-wxgo = 조건 열쇠 → 채집 도우미 날씨 탭을 그 조건으로 (gath-wx.js)
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wxgo]'); if (!b) return; e.stopPropagation(); window.JamWxQ = b.dataset.wxgo; window.JamHub.open('gath', { tab: 'wx' }); dispatchEvent(new CustomEvent('jam:wxq')); }, true);
+  // 「날씨 보기」 버튼 (낚시 상세 · 탐험수첩 · S급 · 특수필드): data-wxgo = 조건 열쇠 → 「기타」 날씨 탭을 그 조건으로 (gath-wx.js)
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wxgo]'); if (!b) return; e.stopPropagation(); window.JamWxQ = b.dataset.wxgo; window.JamHub.open('etc', { tab: 'wx' }); dispatchEvent(new CustomEvent('jam:wxq')); }, true);
   /* ---------- 바로 가기: 그 게시판의 그 항목까지 ----------
    * JamHub.open(화면, { 무엇 }) → window.JamOpenAt = { k: 화면, …무엇 } 를 두고 화면을 연 뒤 'jam:openat' 을 알림.
    * 받는 화면은 (1) 그려진 뒤 (2) 'jam:openat' 이 왔을 때 JamOpenAt 이 제 것이면 그 항목을 열고 null 로 지움.
@@ -868,7 +853,7 @@ html.jgated body{overflow:hidden}`;
   let oaT = 0;
   function openAt(k, o) {
     if (k === 'gath' && o && o.page === 'craft') { k = 'craft'; o = o.item ? { item: o.item } : null; } // 예전 연결 (채집 도우미 안에 있던 때)
-    if (k === 'gear' && o && o.tab === 'macro') k = 'etc'; // 예전 연결 (직업 화면 안에 있던 때)
+    if (o && (k === 'gear' && o.tab === 'macro' || k === 'gath' && (o.tab === 'tmap' || o.tab === 'wx'))) k = 'etc'; // 예전 연결 (직업 · 채집 도우미 안에 있던 때)
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
     if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid); }, 150); return; }

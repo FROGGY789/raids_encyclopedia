@@ -1,6 +1,6 @@
 /* tmap.js — 🗺️ 보물지도 (상자 위치 찾기 · 지도 종류 · 보상 · 시세 · 업적)
  *
- * 입구 다섯 번째 카드를 처음 누를 때만 받는 코드 (hub.js loadTmap).
+ * 「기타」 화면의 보물지도 탭을 처음 누를 때만 받는 코드 (etc.js).
  * 데이터: data/tmap/spots.json (등급 · 지역 · 상자 자리, 처음 열 때) · data/tmap/extra.json (얻는 곳 · 보상 · 업적, 그 탭을 처음 열 때)
  *   만드는 법은 tools/tmap-build.js. 좌표 → 그림 위 위치: (좌표 − 1) × (sf / 100) / 41 (gath.js 와 같음).
  * 저장(이 브라우저에만): jamkeon.tmap.f(탭 · 고른 지도 · 지역) · jamkeon.tmap.done(판 곳: "등급줄.지도줄.번호") · jamkeon.tmap.ach(내가 체크한 업적)
@@ -636,7 +636,7 @@
   }
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   function openAt() {
-    const o = window.JamOpenAt; if (!o || o.k !== 'gath' || o.tab !== 'tmap' || !o.map || !S || !root || !root.isConnected) return; window.JamOpenAt = null;
+    const o = window.JamOpenAt; if (!o || o.k !== 'etc' || o.tab !== 'tmap' || !o.map || !S || !root || !root.isConnected) return; window.JamOpenAt = null;
     const r = rankBy(o.map); if (r) { setTab('gath'); setRank(r.id); }
   }
   addEventListener('jam:openat', openAt);
