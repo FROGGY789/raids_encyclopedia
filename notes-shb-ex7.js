@@ -35,8 +35,8 @@
   const BOSS = (o = {}) => XB(EW, V, EC, Object.assign({ r: 16 }, o));
   const ARENA = { arena: 'rect', w: 100, h: 100, rail: false };
   // 1페이즈: 무너진 가장자리(그늘) — 20m(80) · 15m(60)
-  const FALL20 = (sq) => Object.assign({ z: 'donut', xy: V, r1: 80, r2: 100, k: 'shade' }, sq ? { sq } : {});
-  const FALL15 = (sq) => Object.assign({ z: 'donut', xy: V, r1: 60, r2: 80, k: 'shade' }, sq ? { sq } : {});
+  // 가장자리 5m 가 무너져 좁아진 둥근 바닥(r 80 = 20m · 60 = 15m): 장면을 적으면 그때 가장자리가 떨어져 나감
+  const DISC = (r, sq) => Object.assign({ arena: 'poly', pts: Array.from({ length: 72 }, (_, i) => PT(i * 5 + 2.5, r)), rail: false, sea: 0 }, sq ? { sq, dl: 0.35 } : {});
   const CLOCK = Object.fromEntries(['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'].map((r, i) => [r, i * 45]));
   const ON8 = (d, add = 0) => Object.fromEntries(R8.map(r => [r, PT(CLOCK[r] + add, d)]));
   const BASE1 = ON8(40);
@@ -88,7 +88,7 @@
     const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
     const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
-      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const DC = d.find(o => o && o.arena === 'poly' && !o.sq), RD = DC ? Math.hypot(...DC.pts[0]) : 100, out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - RD;
       const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
       const unit = k => U.find(u => u.n === k);
       const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
@@ -185,7 +185,7 @@
             d: [BOSS(),
               CQ(V, 0, 60, 100, 2, 'bad', 2, { rot: { from: 0, to: 60 } }), CQ(V, 180, 60, 100, 2, 'bad', 2, { rot: { from: 180, to: 240 } }), ZC(V, 48, 2, 'bad', 2),
               CQ(V, 60, 60, 100, 3, 'bad', 3, { rot: { from: 60, to: 120 } }), CQ(V, 240, 60, 100, 3, 'bad', 3, { rot: { from: 240, to: 300 } }), DQ(V, 40, 68, 3, 'bad', 3),
-              DQ(V, 64, 92, 4, 'bad', 4), FALL20(5)],
+              DQ(V, 64, 92, 4, 'bad', 4), DISC(80, 5)],
             cap: '에메랄드 광선 = 에메랄드 웨폰이 도는 방향을 보여 준 뒤 앞뒤로 60° 열광선을 쏘며 천천히 돎(예시: 시계 방향) · 같은 때 가운데에서 광자 레이저가 물결처럼 퍼짐: 12m 원 → 10~17m 도넛 → 16~23m 도넛 · 끝나면 가장자리 5m가 무너지고 벽이 없어짐(반지름 20m)',
             start: BASE1,
             steps: [
@@ -208,7 +208,7 @@
             kp: ['부채꼴 뒤를 따라 돌기', '원 밖 → 안쪽'] },
 
           { h: '마도 자석 + 광자 폭발(탱커 플레어) · 마도 자석(두 번째) · 에메랄드 광선(두 번째 · 15m)', en: 'Magitek Magnetism · Photon Burst · Emerald Beam', cast: '마도 자석',
-            d: [BOSS(), FALL20(),
+            d: [DISC(80), BOSS(),
               XB(MINE, [-24, -20], '#8a8aa0', { r: 6, sq: 1, gq: 3 }), XB(MINE + '#2', [24, -20], '#8a8aa0', { r: 6, sq: 1, gq: 3, nl: 1 }), XB(MINE + '#3', [0, 50], '#8a8aa0', { r: 6, sq: 1, gq: 3, nl: 1 }),
               { te: [[-24, -20], [24, -20]], teP: [MINE, MINE + '#2'], c: BLU, sq: 1, gq: 3 },
               ZC([-56, 0], 48, 3, 'bad', 3), ZC([56, 0], 48, 3, 'bad', 3), ZC([0, 50], 48, 3, 'bad', 3),
@@ -217,7 +217,7 @@
               ZC([0, -54], 48, 5, 'bad', 5), ZC([0, 54], 48, 5, 'bad', 5), ZC([50, 0], 48, 5, 'bad', 5),
               CQ(V, 0, 60, 80, 6, 'bad', 6, { rot: { from: 0, to: 60 } }), CQ(V, 180, 60, 80, 6, 'bad', 6, { rot: { from: 180, to: 240 } }), ZC(V, 48, 6, 'bad', 6),
               CQ(V, 60, 60, 80, 7, 'bad', 7, { rot: { from: 60, to: 120 } }), CQ(V, 240, 60, 80, 7, 'bad', 7, { rot: { from: 240, to: 300 } }), DQ(V, 40, 68, 7, 'bad', 7),
-              FALL15(8)],
+              DISC(60, 8)],
             cap: '마도 자석 = 자석 지뢰 셋이 생김 → 둘은 같은 극 줄(파랑)로 이어져 서로 밀려 벌어지고, 하나는 줄이 없음 → 셋 다 12m 원으로 터짐 → 안전한 곳은 같은 극 둘 사이 · 첫 번째는 광자 폭발(T1 · T2 플레어 겸 탱버)이 같이 옴 → 탱커는 줄 없는 지뢰 양옆 끝 · 지뢰 자리와 줄 없는 지뢰 방향은 예시 · 에메랄드 광선 두 번째는 첫 번째와 같고, 끝나면 반지름 15m',
             start: BASE1,
             steps: [
@@ -246,7 +246,7 @@
             kp: ['같은 극 둘 사이', '플레어 = 탱커 멀리'] },
 
           { h: '마도 알테마 · 암 비트: 원형 사격(핸드 비트 여섯 · 보스 밑) · 분할 통치 · 분리 · 에메랄드 대폭발(검은 원) · 분사 · 광자 고리', en: 'Bit Storm · Divide et Impera · Split · Expire · Photon Ring', cast: '암 비트: 원형 사격',
-            d: [BOSS(), FALL20(), FALL15(), ...HANDS(2, 7),
+            d: [DISC(60), BOSS(), ...HANDS(2, 7),
               DQ(V, 32, 100, 2, 'bad', 2),
               ON('T1', [-7, -44], 16, 3, 'warn'), ...NT.map(r => ON(r, DIV1[r], 16, 3, 'warn')),
               ZC([-36, 0], 24, 5, 'warn', 6), ZC(V, 48, 6, 'bad', 6), ZC([-36, 0], 24, 6, 'bad', 6),
@@ -277,7 +277,7 @@
             kp: ['핸드 비트 나옴 = 밑으로', '들어감 = 밖으로'] },
 
           { h: '마도 자석 + 파동 레이저(빨간 화살표 둘) · 마도 알테마 · 원형 사격 · 분할 통치 · 마도 알테마(마지막 기회)', en: 'Magitek Magnetism · Pulse Laser · Optimized Ultima', cast: '파동 레이저',
-            d: [BOSS(), FALL20(), FALL15(),
+            d: [DISC(60), BOSS(),
               XB(MINE, [-30, -12], '#8a8aa0', { r: 6, sq: 1, gq: 4 }), XB(MINE + '#2', [30, -12], '#8a8aa0', { r: 6, sq: 1, gq: 4, nl: 1 }),
               XB(MINE + '#3', [-24, 44], '#8a8aa0', { r: 6, sq: 1, gq: 4, nl: 1 }), XB(MINE + '#4', [24, 44], '#8a8aa0', { r: 6, sq: 1, gq: 4, nl: 1 }), XB(MINE + '#5', [0, 52], '#8a8aa0', { r: 6, sq: 1, gq: 4, nl: 1 }),
               { te: [[-30, -12], [30, -12]], teP: [MINE, MINE + '#2'], c: BLU, sq: 1, gq: 4 }, { te: [[-24, 44], [24, 44]], teP: [MINE + '#3', MINE + '#4'], c: RED, sq: 1, gq: 4 },
@@ -561,6 +561,6 @@
       + ' 크기: 1페이즈 반지름 25m(위키) → 100, 1m = 4 · 20m · 15m 로 줄어듦. 2페이즈 40m 네모 → 반 폭 100, 1m = 5. 원 크기는 게임 데이터 값(폭뢰 기폭 8m · 위키 10m, 분할 통치 원 4m · 위키 2.5m, 광자 고리 · 분사 12m · 위키 12.5m 는 게임 데이터 값으로 그림). 원형 사격 안쪽 8m 는 위키 값.'
       + ' 칼 선(파멸의 종착역 II · III): 게임 데이터 556A · 556D · 55CB · 55CE = 십자 · 한쪽 길이 25m · 폭 10m(BossMod 도 같음 · 위키는 20m · 5m) → 게임 데이터 값으로 그림. 구석 칼이 가운데에서 14m 쯤이면 가운데가 비어 피하는 법(첫째 자리 → 셋째 피하기)도 맞음.'
       + ' 확인 못 함: 칼이 + 인지 x 인지 · 정확한 칼 자리(공개 타임라인은 가운데 둘 · 네 구석만 알려 줌 · 가운데 둘은 가운데에서 10m 안 · 그림은 남북 7m · 구석은 동서 · 남북 14m 어림) · 마도 자석 지뢰 자리와 밀리는 거리(그림은 예시) · 다른 극 줄로 이어진 지뢰가 어떻게 움직이는지(그림은 서로 당겨 붙음 · 예시) · 에메랄드 분쇄 넉백 거리(게임 데이터에 없음 · 그림은 BossMod 값 18m) · 에메랄드 대폭발이 커져 터지는 때(그림은 셋째 칼과 같이 · 예시) · 1페이즈 에메랄드 대폭발 원 크기(게임 데이터 6m 로 그림) · 측면 소사가 덮는 범위(게임 데이터 폭 25m 를 빛나는 쪽 끝에서부터 그림) · 비공정 길 숫자 · 병사 빈 자리(예시) · 1페이즈 광선 회전 속도.'
-      + ' 엔진 바람: 1페이즈 경기장이 줄어드는 모습(지금은 무너진 곳을 그늘 도넛으로 그림) · 둥근 경기장 벽이 사라지는 표시 · 네모 경기장 바깥 푸른 불길(지금은 바다 위 갑판처럼 보임).'
+      + ' 엔진 바람: 둥근 경기장 벽이 사라지는 표시 · 네모 경기장 바깥 푸른 불길(지금은 바다 위 갑판처럼 보임).'
   });
 })();

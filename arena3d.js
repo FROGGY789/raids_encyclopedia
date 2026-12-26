@@ -1320,7 +1320,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     };
     // 여러 각 · 돌린 네모 · 둥근(때를 준 것) 전장 · 바닥 없는 전장
     const deckPoly = (A, sea0) => {
-      if (sea0) { const sea = new T.Mesh(track(new T.PlaneGeometry(900, 900)), track(new T.MeshStandardMaterial({ color: dark ? 0x173a5c : 0x8fc3e8, roughness: 0.6 }))); sea.rotation.x = -Math.PI / 2; sea.position.y = -8; sea.receiveShadow = true; FG.add(sea); }
+      if (sea0 && A.sea !== 0) { const sea = new T.Mesh(track(new T.PlaneGeometry(900, 900)), track(new T.MeshStandardMaterial({ color: dark ? 0x173a5c : 0x8fc3e8, roughness: 0.6 }))); sea.rotation.x = -Math.PI / 2; sea.position.y = -8; sea.receiveShadow = true; FG.add(sea); }
       const rm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9 })); let deck = null;
       if (A.pts) { const mk = (k, dep, y, m) => { const s = new T.Shape(); A.pts.forEach(([x, z], j) => { const L = Math.hypot(x, z) || 1, q = (L + k) / L; j ? s.lineTo(x * q, -z * q) : s.moveTo(x * q, -z * q); }); const g = new T.ExtrudeGeometry(s, { depth: dep, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y - dep, 0); const M = new T.Mesh(track(g), m); M.receiveShadow = true; M.userData.body = 1; FG.add(M); return M; };
         deck = mk(0, 4, 0, track(new T.MeshStandardMaterial({ color: A.c ? resolveColor(A.c).hex : pal.floor.hex, roughness: 0.95 }))); mk(1.2, 10, -4, rm);
