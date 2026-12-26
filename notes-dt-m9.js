@@ -37,8 +37,39 @@
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && !/박쥐/.test(o.b) && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
   /* ---- 바닥 · 보스 · 징 ---- */
@@ -48,6 +79,8 @@
   const D0 = (o = {}) => [SQ, Object.assign({ b: BB, xy: C0, r: 11, c: BBC }, o), ...MKS];
   // 좁은 무대(가운데 두 줄) · 둥근 무대(반지름 20m 밖은 죽음의 테두리)
   const N0 = (o = {}) => [NAR, Object.assign({ b: BB, xy: C0, r: 11, c: BBC }, o), ...MK4];
+  // 무대가 돌아오는 장면: 사라졌던 양 끝줄이 그 단계에 다시 놓임
+  const BACK = sq => [-75, 75].map(x => ({ plat: 'box', xy: [x, 0], w: 50, d: 200, h: 0, sq }));
   const RIM = (sq) => DN(C0, 100, 150, sq, 'bad', sq ? 99 : 0, Object.assign({ c: '#ff4a70' }, sq ? {} : { env: 1 }));
   const C1 = (o = {}) => [...D0(o), RIM()];
   const LINE4 = [-37.5, -12.5, 12.5, 37.5];
@@ -79,8 +112,8 @@
   // 분쇄 파동: 반지름 5m 원(자리는 무작위 → 시트 그림 예시)
   const PU6 = [[40, -40], [58, 2], [-26, 2], [0, 27], [-88, 0], [-66, 66]], PU8 = [[-60, -52], [60, -58], [-24, 6], [30, 14], [74, 26], [-78, 20], [-34, 70], [40, 74]];
   const PUL = (L, sq, k, gq) => L.map(p => ZC(p, 25, sq, k, gq, { clip: 1 }));
-  const PP6 = GO(R8, [[-4, -36], [8, -46], [-18, -46], [-30, -58], [-6, -60], [-42, -44], [8, -72], [-18, -74]]);
-  const PP8 = GO(R8, [[-9, -32], [9, -32], [-25, -40], [25, -40], [-9, -50], [9, -50], [-25, -60], [25, -60]]);
+  const PP6 = GO(R8, [[30, 45], [45, 36], [56, 60], [61, 44], [26, 60], [42, 52], [38, 68], [52, 74]]);
+  const PP8 = GO(R8, [[-13, -27], [13, -27], [-8, 42], [8, 42], [-4, 27], [6, 31], [-4, 57], [11, 56]]);
 
   const SRCS = (savage) => [
     ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 범위 · 몹 이름 · 디버프 이름 · 콘텐츠 이름'],
@@ -95,7 +128,7 @@
   /* =========================== 일반 =========================== */
   const NB1 = GO(R8, [[-56, 6], [56, 6], [-66, 36], [66, 36], [-58, -12], [58, -12], [-68, -34], [68, -34]]); // 짓밟기 밖
   const NB2 = GO(R8, [[-58, 0], [58, 0], [-72, 8], [72, 8], [-60, -12], [60, -12], [-70, -22], [70, -22]]); // 안쪽 둘(북 · 남)이 터질 때
-  const NB3 = GO(R8, [[-10, -26], [10, -26], [-26, 18], [26, 18], [-20, 6], [20, 6], [0, -36], [0, -50]]); // 가운데 셋이 터질 때 = 이미 터진 안쪽
+  const NB3 = GO(R8, [[-10, -26], [10, -26], [-27, 20], [27, 20], [-21, 5], [21, 5], [-9, 24], [9, 24]]); // 가운데 셋이 터질 때 = 이미 터진 안쪽
   const L13 = GO(R8, [[-44, -34], [18, -34], [-31, -34], [7, -34], [-44, -14], [18, -14], [-31, -14], [7, -14]]), L24 = MAP(L13, v => [-v[0], v[1]]);
   const SLIDE = (m, dy) => MAP(m, v => [v[0], v[1] + dy]);
   const SPR = GO(R8, [[-42, 18], [42, 18], [-42, 62], [42, 62], [-14, 18], [14, 18], [-14, 62], [14, 62]]);
@@ -245,7 +278,7 @@
             kp: ['저음 = 산개', '고음 = 넷씩'] },
 
           { h: '마지막 칸: 톱날 돌출 + 반달차기를 함께 보고 톱 파괴', en: 'Coffinfiller + Half Moon', cast: '톱날 돌출',
-            d: [...N0({ xy: [0, 92], uf: 0 }), ...BURN(3).map(z => S(z, { gq: 4 })), SAW(2, '빛24', { gq: 4, out: 'fade' }), ...TEETH(2, [2, 4], 1, 'warn'), HALF('E', 1, 'warn', 1, 0, 92), ...TEETH(2, [2, 4], 2), HALF('E', 2, 'bad', 2, 0, 92), ...TEETH(2, [1, 3], 3), HALF('W', 3, 'bad', 3, 0, 92)],
+            d: [...N0({ xy: [-80, 0], uf: 90 }), ...BACK(4), ...BURN(3).map(z => S(z, { gq: 4 })), SAW(2, '빛24', { gq: 4, out: 'fade' }), ...TEETH(2, [2, 4], 1, 'warn'), HALF('E', 1, 'warn', 1, 0, 92), ...TEETH(2, [2, 4], 2), HALF('E', 2, 'bad', 2, 0, 92), ...TEETH(2, [1, 3], 3), HALF('W', 3, 'bad', 3, 0, 92)],
             cap: '남은 한 칸에서 톱날 돌출과 반달차기가 함께 두 번 → 구체 반대쪽이면서 빛나지 않는 줄 → 바로 반대쪽의 나머지 줄 · 톱을 부술 때까지 되풀이하고, 끝까지 밀리면 전멸',
             start: 0,
             steps: [
@@ -255,7 +288,7 @@
               '[파탈 톱] 톱을 부수면 보스가 돌아옴: 가학적인 웃음(전체 피해)과 함께 무대가 원래대로.'
             ],
             seq: [
-              { s: '둘 다 확인', cast: '톱날 돌출', by: SA, mv: GO(R8, [[-44, 57], [-32, 57], [-44, 68], [-32, 68], [-44, 79], [-32, 79], [-44, 90], [-32, 90]]), form: { [BB]: '차기우' }, uface: { [BB]: 0 }, mk: [] },
+              { s: '둘 다 확인', cast: '톱날 돌출', by: SA, mv: GO(R8, [[-44, 57], [-32, 57], [-44, 68], [-32, 68], [-44, 79], [-32, 79], [-44, 90], [-32, 90]]), bm: { [BB]: { to: [0, 92], leap: 1 } }, form: { [BB]: '차기우' }, uface: { [BB]: 0 }, mk: [] },
               { s: '동쪽 + 두 줄', cast: '반달차기', by: BB, form: { [BB]: '차기우' }, uface: { [BB]: 0 }, tg: TGT(SA) },
               { s: '서쪽 + 두 줄', cast: '반달차기', by: BB, mv: GO(R8, [[44, 57], [32, 57], [44, 68], [32, 68], [44, 79], [32, 79], [44, 90], [32, 90]]), form: { [SA]: '빛13', [BB]: '차기좌' }, uface: { [BB]: 0 }, tg: TGT(SA) },
               { s: '톱 파괴', cast: '가학적인 웃음', by: BB, bm: { [BB]: { to: C0, leap: 1 } }, mv: SLIDE(HOME, 0), face: 0, tint: FLASH }
@@ -337,9 +370,9 @@
               '[뇌쇄적인 목소리] 철퇴를 부순 뒤 전체 피해: 같은 탑이 한 번 더 나옴.'
             ],
             seq: [
-              { s: '탑 둘', cast: '낙하', by: BB, mv: S(HOME, { T1: [25, -70], T2: [-27, 37], D1: [-8, -30], D3: [8, -42] }), bm: { [BB]: C0 }, face: 0, mk: [] },
+              { s: '탑 둘', cast: '낙하', by: BB, mv: S(HOME, { T1: [23, -74], T2: [-25, 35], D1: [-14, -22], D3: [17, -18], H1: [-7, 32], D4: [8, 40], H2: [22, 32], D2: [21, 14] }), bm: { [BB]: C0 }, face: 0, mk: [] },
               { s: '철퇴', cast: '낙하', by: FL, face: 0, hits: { n: 1, on: ['T1', 'T2'] } },
-              { s: '철퇴 공격', cast: '가시 발사', by: FL, mv: { T1: [10, -80], D1: [8, -64], D3: [-8, -54], H1: [-14, -40], T2: [-42, 28], D2: [-24, 45], D4: [8, 40], H2: [0, 54] }, bm: { [SA]: [-48, -49], [NM(SA, 1)]: [48, 50], [CH]: [39, 20], [NM(CH, 1)]: [-39, -30] }, face: 0, tg: { T1: FL, D1: FL, D3: FL, H1: FL, T2: NM(FL, 1), D2: NM(FL, 1), D4: NM(FL, 1), H2: NM(FL, 1) } },
+              { s: '철퇴 공격', cast: '가시 발사', by: FL, mv: { T1: [9, -88], D1: [10, -72], D3: [22, -31], H1: [-22, -28], T2: [-15, 33], D2: [-20, 11], D4: [1, 26], H2: [17, 24] }, bm: { [SA]: [-48, -49], [NM(SA, 1)]: [48, 50], [CH]: [39, 20], [NM(CH, 1)]: [-39, -30] }, face: 0, tg: { T1: FL, D1: FL, D3: FL, H1: FL, T2: NM(FL, 1), D2: NM(FL, 1), D4: NM(FL, 1), H2: NM(FL, 1) } },
               { s: '전체', cast: '뇌쇄적인 목소리', by: BB, bm: { [SA]: [75, -49], [NM(SA, 1)]: [-75, 50], [CH]: [39, 88], [NM(CH, 1)]: [-39, -88] }, face: 0, tint: FLASH }
             ],
             roles: [['북쪽 탑', '방어 기술'], ['남쪽 탑', '방어 기술'], ['광역 치유', ''], ['광역 치유', ''], ['북쪽 철퇴', ''], ['남쪽 철퇴', ''], ['북쪽 철퇴', ''], ['남쪽 철퇴', '']],
@@ -347,7 +380,7 @@
             kp: ['16초 안에 파괴'] },
 
           { h: '유린: 큰 톱은 동서 · 차크람은 남북으로 왕복', en: 'Gravegrazer', cast: '유린',
-            d: [...N0(), { b: SA, md: '작은', xy: [-75, -49], r: 9, c: SAC, gq: 3, out: 'fade' }, { b: NM(SA, 1), md: '작은', xy: [75, 50], r: 9, c: SAC, gq: 3, out: 'fade', nl: 1 }, { b: CH, xy: [39, -88], r: 8, c: CHC, gq: 3, out: 'fade' }, { b: NM(CH, 1), xy: [-39, 88], r: 8, c: CHC, gq: 3, out: 'fade', nl: 1 }, BQ([-100, -49], [100, -49], 25, 1, 'warn', 2), BQ([-100, 50], [100, 50], 25, 1, 'warn', 2), BQ([39, -100], [39, 100], 25, 2, 'warn', 3), BQ([-39, -100], [-39, 100], 25, 2, 'warn', 3)],
+            d: [...N0(), ...BACK(3), { b: SA, md: '작은', xy: [75, -49], r: 9, c: SAC, gq: 3, out: 'fade' }, { b: NM(SA, 1), md: '작은', xy: [-75, 50], r: 9, c: SAC, gq: 3, out: 'fade', nl: 1 }, { b: CH, xy: [39, 88], r: 8, c: CHC, gq: 3, out: 'fade' }, { b: NM(CH, 1), xy: [-39, -88], r: 8, c: CHC, gq: 3, out: 'fade', nl: 1 }, BQ([-100, -49], [100, -49], 25, 1, 'warn', 2), BQ([-100, 50], [100, 50], 25, 1, 'warn', 2), BQ([39, -100], [39, 100], 25, 2, 'warn', 3), BQ([-39, -100], [-39, 100], 25, 2, 'warn', 3)],
             cap: '큰 톱 둘 = 동서로 왕복(그림: 북쪽 줄 · 남쪽 줄) · 차크람 둘 = 남북으로 돌아다님 → 닿으면 물리 피해 + 절상(15초 지속 피해) · 마지막은 가학적인 웃음으로 무대가 원래대로',
             start: 0,
             steps: [
@@ -356,9 +389,9 @@
               '[가학적인 웃음] 전체 피해와 함께 톱과 차크람이 사라짐: 네모 무대로 돌아옴.'
             ],
             seq: [
-              { s: '큰 톱 길', cast: '유린', by: SA, mv: GO(R8, [[-12, -20], [12, -20], [-13, 24], [13, 24], [-20, 6], [20, 6], [-24, -14], [24, -14]]), bm: { [SA]: [30, -49], [NM(SA, 1)]: [-30, 50] }, face: 0, mk: [] },
-              { s: '차크람 길', cast: '유린', by: CH, bm: { [SA]: [75, -49], [NM(SA, 1)]: [-75, 50], [CH]: [39, 60], [NM(CH, 1)]: [-39, -60] }, face: 0 },
-              { s: '무대 복구', cast: '가학적인 웃음', by: BB, bm: { [SA]: [90, -49], [NM(SA, 1)]: [-90, 50], [CH]: [39, 96], [NM(CH, 1)]: [-39, -96] }, face: 0, tint: FLASH }
+              { s: '큰 톱 길', cast: '유린', by: SA, mv: GO(R8, [[-12, -20], [12, -20], [-13, 24], [13, 24], [-20, 6], [20, 6], [-24, -14], [24, -14]]), bm: { [SA]: [-30, -49], [NM(SA, 1)]: [30, 50] }, face: 0, mk: [] },
+              { s: '차크람 길', cast: '유린', by: CH, bm: { [SA]: [-75, -49], [NM(SA, 1)]: [75, 50], [CH]: [39, -60], [NM(CH, 1)]: [-39, 60] }, face: 0 },
+              { s: '무대 복구', cast: '가학적인 웃음', by: BB, face: 0, tint: FLASH }
             ],
             roles: RL(), kp: ['닿으면 절상 15초'] }
         ] },
@@ -413,7 +446,7 @@
               { s: '빈자리', cast: '요염한 짓밟기', by: BB, mv: GO(R8, [[-58, 4], [54, -10], [-71, 8], [68, -14], [-59, -9], [62, -27], [-66, 24], [50, -26]]), form: { [BB]: '큰' }, face: 0, mk: [] },
               { s: '첫 원 + 회전', cast: '분쇄 파동', by: BB, bm: SPIN(), form: { [BB]: '큰' }, face: 0 },
               { s: '안쪽 둘', cast: '공진파', by: BT, mv: GO(R8, [[-58, -4], [58, 4], [-70, -4], [70, 4], [-58, -16], [58, 16], [-72, -18], [72, 18]]), form: { [BB]: '큰' }, face: 0 },
-              { s: '가운데 셋', cast: '공진파', by: NM(BT, 2), mv: GO(R8, [[0, -28], [12, -28], [-6, -42], [8, -42], [15, -14], [-13, -26], [-6, -56], [8, -56]]), form: { [BB]: '큰' }, face: 0 },
+              { s: '가운데 셋', cast: '공진파', by: NM(BT, 2), mv: GO(R8, [[-11, -27], [12, -27], [-14, -42], [27, 0], [19, -12], [9, 20], [-3, 23], [15, -42]]), form: { [BB]: '큰' }, face: 0 },
               { s: '바깥 다섯', cast: '공진파', by: NM(BT, 5), form: { [BB]: '큰' }, face: 0 }
             ],
             roles: RL(), sw: { 3: '파동이 지나간 안쪽은 박쥐가 없어 안전 → 붉은 원만 보고 움직임.' },
@@ -647,7 +680,7 @@
         wake: '생명력 갈취 = 증강 네 겹. 실수로 쌓인 겹까지 여덟이면 이때부터 기술이 커짐.',
         cards: [
           { h: '갈취 → 파멸적 최후 → 분쇄 파동', en: 'Crowd Kill → Finale Fatale → Pulping Pulse', cast: '파멸적 최후',
-            d: [...D0(), RIM(2), ...PUL(PU6, 3, 'warn'), ...PUL(PU6, 4)],
+            d: [...D0({ xy: [0, 92] }), RIM(2), ...PUL(PU6, 3, 'warn'), ...PUL(PU6, 4)],
             cap: '가학적인 웃음으로 네모 무대가 돌아온 뒤 → 생명력 갈취 = 전체 피해 + 에테르 증강 네 겹 → 파멸적 최후 = 전체 피해 + 반지름 20m 원 밖이 위험 구역 → 분쇄 파동 = 반지름 5m 원 여섯 개 · 자리는 무작위',
             start: 0,
             steps: [
@@ -657,7 +690,7 @@
               '[분쇄 파동] 원이 한꺼번에 터짐: 끝나면 바로 에테르 해방 자리를 준비.'
             ],
             seq: [
-              { s: '갈취', cast: '생명력 갈취', by: BB, bm: { [BB]: C0 }, mv: HOME, face: 0, tint: FLASH, mk: [] },
+              { s: '갈취', cast: '생명력 갈취', by: BB, bm: { [BB]: { to: C0, leap: 1 } }, mv: HOME, face: 0, tint: FLASH, mk: [] },
               { s: '둥근 무대', cast: '파멸적 최후', by: BB, face: 0, tint: FLASH },
               { s: '빈자리', cast: '분쇄 파동', by: BB, mv: PP6, face: 0 },
               { s: '폭발', cast: '분쇄 파동', by: BB, face: 0 }
@@ -666,7 +699,7 @@
             kp: ['전체 피해 두 번'] },
 
           { h: '에테르 해방: 부채꼴 네 쌍을 피하며 내 징에 놓기', en: 'Aetherletting (Cones + Puddles)', cast: '에테르 해방',
-            d: [...C1(), ...CONE4(0, 1, 'warn'), ...CONE4(0, 2), ...CONE4(1, 2, 'warn'), ...CONE4(1, 3), ...CONE4(2, 3, 'warn'), ...CONE4(2, 4), ...CONE4(3, 4, 'warn'), ...CONE4(3, 5), ...PAIR.flatMap((L, i) => L.map(r => ON(r, AEP[r], 30, i + 3, 'bad', i + 3, { ok: [r], c: PUR })))],
+            d: [...C1(), ...CONE4(0, 1, 'warn'), ...CONE4(0, 2), ...CONE4(1, 2, 'warn'), ...CONE4(1, 3), ...CONE4(2, 3, 'warn'), ...CONE4(2, 4), ...CONE4(3, 4, 'warn'), ...CONE4(3, 5), ...PAIR.flatMap((L, i) => L.map(r => ON(r, AEP[r], 30, i + 3, 'bad', i + 3, { ok: [r], c: PUR, clip: 1 })))],
             cap: '마주 보는 45도 부채꼴 한 쌍씩 네 번 · 시계 또는 반시계 방향으로 돌며 2초마다 터짐 → 방금 터진 곳이 안전 · 동시에 탱커/힐러 한 명 + 딜러 한 명씩 차례로 표식(5초 뒤 반지름 6m) → 자기 징 위에 놓고 가운데로 · 순서는 예시(T1·D2 → T2·D4 → H1·D1 → H2·D3)',
             start: 0,
             steps: [
@@ -690,7 +723,7 @@
             kp: ['내 징에 놓기', '방금 터진 곳이 안전'] },
 
           { h: '+ · × 폭발: 모두 한가운데', en: 'Aetherletting (Crosses)', cast: '에테르 해방',
-            d: [...C1({ xy: [0, -38] }), ...[0, 1, 2, 3].flatMap(i => CRS2(i, 4, 1, 'shade', i < 2 ? 1 : 2, { c: '#ff5a90' })), ...CRS2(0, 50, 2), ...CRS2(1, 50, 2), ...CRS2(2, 50, 3), ...CRS2(3, 50, 3)],
+            d: [...C1(), ...[0, 1, 2, 3].flatMap(i => CRS2(i, 4, 1, 'shade', i < 2 ? 1 : 2, { c: '#ff5a90' })), ...CRS2(0, 50, 2), ...CRS2(1, 50, 2), ...CRS2(2, 50, 3), ...CRS2(3, 50, 3)],
             cap: '여덟 자국이 놓인 순서대로 폭 10m 의 + 또는 × 로 터짐(약 14초 뒤부터 2초 간격) → 징에 정확히 놓았다면 한가운데 반지름 2m 는 어떤 모양이 와도 안전 · + 와 × 는 무작위',
             start: 0,
             steps: [
@@ -699,7 +732,7 @@
               '[에테르 해방] 나중에 놓은 네 곳이 터짐: 끝까지 그대로 있다가 과격성 자리로.'
             ],
             seq: [
-              { s: '한가운데로', cast: '에테르 해방', by: BB, mv: CTR, face: 180, mk: [] },
+              { s: '한가운데로', cast: '에테르 해방', by: BB, bm: { [BB]: [0, -38] }, mv: CTR, face: 180, mk: [] },
               { s: '첫 네 곳', cast: '에테르 해방', by: BB, face: 180 },
               { s: '다음 네 곳', cast: '에테르 해방', by: BB, face: 180 }
             ],
@@ -751,7 +784,7 @@
             kp: ['홀수조 북 · 짝수조 남'] },
 
           { h: '낙하 첫 번째: 탱커 탑 둘 + 검은 원 → 철퇴 · 지팡이', en: 'Plummet (1) → Fatal Flail · Deadly Doornail', cast: '낙하',
-            d: [...N0(), ...TOOL(), ...TOW(T2W, 15, 1, 2), ZC([26, 25], 15, 1, 'warn', 1), ZC([26, 25], 15, 2, 'bad', 2, { c: PUR }), ZC([26, 25], 22, 3, 'bad', 5, { c: PUR }), ...T2W.map((p, i) => ({ b: NM(FL, i), xy: p, r: 8, c: FLC, sq: 2, gq: 5, out: 'fade', pop: 1, nl: i })), { b: ND, xy: [26, 25], r: 8, c: NDC, sq: 2, gq: 5, out: 'fade', pop: 1 }],
+            d: [...N0(), ...TOOL().map((o, i) => S(o, { xy: [[75, -49], [-75, 50], [39, 40], [-39, -40]][i] })), ...TOW(T2W, 15, 1, 2), ZC([26, 25], 15, 1, 'warn', 1), ZC([26, 25], 15, 2, 'bad', 2, { c: PUR }), ZC([26, 25], 22, 3, 'bad', 5, { c: PUR }), ...T2W.map((p, i) => ({ b: NM(FL, i), xy: p, r: 8, c: FLC, sq: 2, gq: 5, out: 'fade', pop: 1, nl: i })), { b: ND, xy: [26, 25], r: 8, c: NDC, sq: 2, gq: 5, out: 'fade', pop: 1 }],
             cap: '북쪽 · 남쪽에 탑 하나씩(반지름 3m · 탱커용 큰 피해) → 비면 전체 피해 + 지속 피해 → 탑 자리에 철퇴(16초 뒤 가시 발사) · 검은 원 자리에 지팡이(전기 장판이 점점 커짐, 철퇴에 닿으면 바로 폭발) → 탱커 · 근딜은 철퇴, 힐러 · 원딜은 지팡이',
             start: 0,
             steps: [
@@ -762,18 +795,18 @@
               '[가시 발사] 16초 안에 철퇴 둘과 지팡이를 모두 부숨: 다음 탑 자리로 이동.'
             ],
             seq: [
-              { s: '탑 둘', cast: '낙하', by: BB, mv: { T1: [25, -70], D1: [6, -62], D3: [-8, -30], H1: [-20, -12], T2: [-27, 37], D2: [-10, 34], H2: [-2, 62], D4: [14, 60] }, face: 0, mk: [] },
+              { s: '탑 둘', cast: '낙하', by: BB, mv: { T1: [23, -74], D1: [22, -16], D3: [-20, -26], H1: [-25, -6], T2: [-25, 35], D2: [-10, 16], H2: [-5, 33], D4: [8, 38] }, face: 0, mk: [] },
               { s: '철퇴 · 지팡이', cast: '낙하', by: FL, face: 0, hits: { n: 1, on: ['T1', 'T2'] } },
-              { s: '나눠 공격', cast: '가시 발사', by: FL, mv: { T1: [10, -82], D1: [12, -68], T2: [-42, 24], D2: [-24, 42], H1: [-14, -26], D3: [4, -27], H2: [-8, 44], D4: [6, 56] }, face: 0, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
-              { s: '전체', cast: '뇌쇄적인 목소리', by: BB, bm: { [SA]: [-44, -49], [NM(SA, 1)]: [58, 50], [CH]: [39, -30], [NM(CH, 1)]: [-39, 88] }, face: 0, tint: FLASH, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
-              { s: '모두 파괴', mv: { T1: [0, -72], D1: [10, -20], T2: [-10, 40], D2: [-12, 22], H1: [-18, -24], D3: [4, -28], H2: [8, 36], D4: [2, 62] }, bm: { [SA]: [-75, -49], [NM(SA, 1)]: [80, 50], [CH]: [39, 0] }, face: 0, tg: TGT(BB) }
+              { s: '나눠 공격', cast: '가시 발사', by: FL, mv: { T1: [9, -88], D1: [10, -72], T2: [-21, 9], D2: [-14, 32], H1: [-14, -26], D3: [18, -20], H2: [-6, 18], D4: [0, 32] }, face: 0, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
+              { s: '전체', cast: '뇌쇄적인 목소리', by: BB, bm: { [SA]: [44, -49], [NM(SA, 1)]: [-58, 50], [CH]: [39, -30], [NM(CH, 1)]: [-39, 88] }, face: 0, tint: FLASH, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
+              { s: '모두 파괴', mv: { T1: [12, -70], D1: [20, -12], T2: [2, 34], D2: [-12, 22], H1: [-22, -20], D3: [14, -28], H2: [-22, 8], D4: [-12, 36] }, bm: { [SA]: [75, -49], [NM(SA, 1)]: [-80, 50], [CH]: [39, 0] }, face: 0, tg: TGT(BB) }
             ],
             roles: [['북쪽 탑', '생존기'], ['남쪽 탑', '생존기'], ['지팡이', ''], ['지팡이', ''], ['북쪽 철퇴', ''], ['남쪽 철퇴', ''], ['지팡이', ''], ['지팡이', '']],
             sw: { 2: '지팡이를 먼저 부수면 장판이 커지지 않아 철퇴가 편해짐.' },
             kp: ['탱·근 철퇴 · 힐·원 지팡이'] },
 
           { h: '낙하 두 번째 · 세 번째: 자리만 바뀌어 되풀이', en: 'Plummet (2) (3)', cast: '낙하',
-            d: [...N0(), ...TOOL().map((o, i) => S(o, { xy: [[-75, -49], [75, 50], [39, 0], [-39, 88]][i] })), ...TOW(T3W, 15, 1, 2), ZC([-25, -23], 15, 1, 'warn', 1), ZC([-25, -23], 15, 2, 'bad', 2, { c: PUR }), ...T3W.map((p, i) => ({ b: NM(FL, i), xy: p, r: 8, c: FLC, sq: 2, gq: 3, out: 'fade', pop: 1, nl: i })), { b: ND, xy: [-25, -23], r: 8, c: NDC, sq: 2, gq: 3, out: 'fade', pop: 1 }, ...TOW(T4W, 15, 3, 4, '#ffc030'), ZC([26, -78], 15, 3, 'warn', 3), ZC([26, -78], 15, 4, 'bad', 9, { c: PUR }), ...T4W.map((p, i) => ({ b: NM(FL, i + 2), xy: p, r: 8, c: FLC, sq: 4, pop: 1, nl: 1 })), { b: NM(ND, 1), xy: [26, -78], r: 8, c: NDC, sq: 4, pop: 1, nl: 1 }],
+            d: [...N0(), ...TOOL().map((o, i) => S(o, { xy: [[75, -49], [-80, 50], [39, 0], [-39, 88]][i], gq: 5, out: 'fade' })), ...BACK(5), ...TOW(T3W, 15, 1, 2), ZC([-25, -23], 15, 1, 'warn', 1), ZC([-25, -23], 15, 2, 'bad', 2, { c: PUR }), ...T3W.map((p, i) => ({ b: NM(FL, i), xy: p, r: 8, c: FLC, sq: 2, gq: 3, out: 'fade', pop: 1, nl: i })), { b: ND, xy: [-25, -23], r: 8, c: NDC, sq: 2, gq: 3, out: 'fade', pop: 1 }, ...TOW(T4W, 15, 3, 4, '#ffc030'), ZC([26, -78], 15, 3, 'warn', 3), ZC([26, -78], 15, 4, 'bad', 4, { c: PUR }), ...T4W.map((p, i) => ({ b: NM(FL, i + 2), xy: p, r: 8, c: FLC, sq: 4, gq: 5, out: 'fade', pop: 1, nl: 1 })), { b: NM(ND, 1), xy: [26, -78], r: 8, c: NDC, sq: 4, gq: 5, out: 'fade', pop: 1, nl: 1 }],
             cap: '약 18초마다 한 번씩 모두 세 번 · 자리는 무작위(그림은 시트 예시) → 북쪽 탑 T1 · 남쪽 탑 T2와 나눠 공격하는 규칙은 그대로 · 마지막에 생명 9단계(원딜 리미트)를 겨누는 파티도 있음 · 가학적인 웃음(약 5분 57초)까지 지팡이가 남으면 큰 피해',
             start: 0,
             steps: [
@@ -784,11 +817,11 @@
               '[가학적인 웃음] 시전이 끝나기 전에 모두 부숨: 전체 피해 뒤 네모 무대로 돌아옴.'
             ],
             seq: [
-              { s: '두 번째 탑', cast: '낙하', by: BB, mv: { T1: [24, -37], T2: [26, 68], D1: [8, -42], H1: [0, -54], D3: [-12, -60], D2: [8, 76], H2: [-8, 56], D4: [-6, 40] }, face: 0, mk: [] },
-              { s: '나눠 공격', cast: '낙하', by: FL, bm: { [SA]: [-52, -49], [NM(SA, 1)]: [66, 50], [CH]: [39, 46], [NM(CH, 1)]: [-39, 40] }, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
-              { s: '세 번째 탑', cast: '낙하', by: BB, mv: { T1: [-24, -68], T2: [-24, 39], D1: [-8, -64], H1: [2, -50], D3: [14, -52], D2: [-10, 30], H2: [4, 48], D4: [14, 34] }, bm: { [SA]: [-75, -49], [NM(SA, 1)]: [78, 50], [CH]: [39, 88], [NM(CH, 1)]: [-39, 0] }, face: 0, tg: TGT(BB) },
-              { s: '나눠 공격', cast: '낙하', by: NM(FL, 2), mv: { H2: [10, -30], D4: [22, -34] }, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, tg: { T1: NM(FL, 2), D1: NM(FL, 2), T2: NM(FL, 3), D2: NM(FL, 3), H1: NM(ND, 1), H2: NM(ND, 1), D3: NM(ND, 1), D4: NM(ND, 1) } },
-              { s: '전체 + 복구', cast: '가학적인 웃음', by: BB, face: 0, tint: FLASH, tg: { T1: NM(FL, 2), D1: NM(FL, 2), T2: NM(FL, 3), D2: NM(FL, 3), H1: NM(ND, 1), H2: NM(ND, 1), D3: NM(ND, 1), D4: NM(ND, 1) } }
+              { s: '두 번째 탑', cast: '낙하', by: BB, mv: { T1: [24, -36], T2: [24, 70], D1: [19, -7], H1: [-25, 0], D3: [-6, -34], D2: [8, 76], H2: [-19, 15], D4: [-4, 27] }, face: 0, mk: [] },
+              { s: '나눠 공격', cast: '낙하', by: FL, bm: { [SA]: [68, -49], [NM(SA, 1)]: [-52, 50], [CH]: [39, 46], [NM(CH, 1)]: [-39, 40] }, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, tg: { T1: FL, D1: FL, T2: NM(FL, 1), D2: NM(FL, 1), H1: ND, H2: ND, D3: ND, D4: ND } },
+              { s: '세 번째 탑', cast: '낙하', by: BB, mv: { T1: [-24, -70], T2: [-24, 34], D1: [-7, -74], H1: [-16, -27], D3: [16, -30], D2: [-6, 26], H2: [22, 2], D4: [12, 24] }, bm: { [SA]: [75, -49], [NM(SA, 1)]: [-78, 50], [CH]: [39, 88], [NM(CH, 1)]: [-39, 0] }, face: 0, tg: TGT(BB) },
+              { s: '나눠 공격', cast: '낙하', by: NM(FL, 2), mv: { H2: [23, -8], D4: [23, -46] }, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, tg: { T1: NM(FL, 2), D1: NM(FL, 2), T2: NM(FL, 3), D2: NM(FL, 3), H1: NM(ND, 1), H2: NM(ND, 1), D3: NM(ND, 1), D4: NM(ND, 1) } },
+              { s: '전체 + 복구', cast: '가학적인 웃음', by: BB, mv: HOME, face: 0, tint: FLASH, tg: TGT(BB) }
             ],
             roles: [['북쪽 탑', '생존기'], ['남쪽 탑', '생존기'], ['지팡이', ''], ['지팡이', ''], ['북쪽 철퇴', ''], ['남쪽 철퇴', ''], ['지팡이', ''], ['지팡이', '']],
             sw: { 3: '한 탱커의 생존기가 비면 무적기를 이때 씀.' },
@@ -882,18 +915,18 @@
         wake: '박쥐와 이어진 사슬이 길어지면 피해 + 주는 피해 감소. 박쥐는 부채꼴 다섯 번 동안 반 바퀴를 돎.',
         cards: [
           { h: '분쇄 파동 두 번 → 박쥐 데스매치: 네 명씩 탑', en: 'Pulping Pulse ×2 → Undead Deathmatch', cast: '박쥐 데스매치',
-            d: [...C1({ md: '큰' }), ...PUL(PU8, 1), ...PUL(PU8.map(p => [-p[0], p[1]]).map(([x, y]) => [x, -y]), 2), ...TOW([[0, -60], [0, 60]], 30, 3, 4), { b: BT, xy: [0, -60], r: 9, c: BTC, sq: 4, pop: 1, look: C0 }, { b: NM(BT, 1), xy: [0, 60], r: 9, c: BTC, sq: 4, pop: 1, look: C0, nl: 1 }, ...TIE(ODD, EVE, 4)],
+            d: [...C1({ md: '큰' }), ...PUL(PU8, 1), ...PUL(PU8.map(([x, y]) => [-y, x]), 2), ...TOW([[0, -60], [0, 60]], 30, 3, 4), { b: BT, xy: [0, -60], r: 9, c: BTC, sq: 4, pop: 1, look: C0 }, { b: NM(BT, 1), xy: [0, 60], r: 9, c: BTC, sq: 4, pop: 1, look: C0, nl: 1 }, ...TIE(ODD, EVE, 4)],
             cap: '붉은 원 여덟 개가 두 번 → 4인 탑 둘(반지름 6m) = 남북이면 홀수조 북쪽 · 짝수조 남쪽 / 동서면 홀수조 서쪽 · 짝수조 동쪽 → 터진 자리에서 박쥐가 나와 밟은 네 명과 사슬로 이어짐',
             start: 0,
             steps: [
-              '[분쇄 파동] 붉은 원 여덟 개가 터짐: 보스 북쪽 빈자리에서 피함.',
-              '[분쇄 파동] 곧바로 한 번 더: 남쪽 빈자리로 옮겨 피함(자리는 예시).',
+              '[분쇄 파동] 붉은 원 여덟 개가 터짐: 보스 곁과 남쪽 빈자리에서 피함.',
+              '[분쇄 파동] 곧바로 한 번 더: 보스 동쪽 · 서쪽 빈자리로 옮겨 피함(자리는 예시).',
               '[박쥐 데스매치] 큰 탑 둘이 북 · 남에 나타남(예시): 홀수조 북쪽 · 짝수조 남쪽.',
               '[피의 결박] 탑이 터지며 박쥐가 나타나 네 명씩 사슬로 이어짐: 박쥐 곁을 떠나지 않음.'
             ],
             seq: [
               { s: '첫 원', cast: '분쇄 파동', by: BB, mv: PP8, form: { [BB]: '큰' }, face: 0, mk: [] },
-              { s: '둘째 원', cast: '분쇄 파동', by: BB, mv: MAP(PP8, v => [v[0], -v[1]]), form: { [BB]: '큰' }, face: 0 },
+              { s: '둘째 원', cast: '분쇄 파동', by: BB, mv: MAP(PP8, v => [-v[1], v[0]]), form: { [BB]: '큰' }, face: 0 },
               { s: '4인 탑', cast: '박쥐 데스매치', by: BB, mv: DM, form: { [BB]: '큰' }, face: 0 },
               { s: '사슬', cast: '피의 결박', by: BB, form: { [BB]: '큰' }, face: 0 }
             ],
@@ -994,7 +1027,7 @@
             steps: [
               '[과격성] 두 탱커에게 아주 큰 원: T1은 11시 끝 · T2는 1시 끝 · 나머지는 보스 남쪽.',
               '[과격성] 반지름 15m 폭발: 생존기로 버티고 바로 안쪽으로 돌아옴.',
-              '[분쇄 파동] 붉은 원 여덟 개: 보스 북쪽 빈자리로 모임(예시).',
+              '[분쇄 파동] 붉은 원 여덟 개: 보스 곁의 빈자리로 옮김(예시).',
               '[분쇄 파동] 원이 터짐: 곧바로 보스의 여덟 갈래를 봄.',
               '[붉은 생채기] 첫 여덟 갈래: 부채꼴 사이에 서서 피함.',
               '[붉은 생채기] 반 칸씩 엇갈려 다섯 번: 방금 터진 칸으로 옮기기를 되풀이.'
@@ -1004,8 +1037,8 @@
               { s: '큰 폭발', cast: '과격성', by: BB, form: { [BB]: '큰' }, face: 0, hits: { n: 1, on: ['T1', 'T2'] }, mk: ['T1', 'T2'], mkc: TBC },
               { s: '빈자리', cast: '분쇄 파동', by: BB, mv: PP8, form: { [BB]: '큰' }, face: 0, mk: [] },
               { s: '폭발', cast: '분쇄 파동', by: BB, form: { [BB]: '큰' }, face: 0 },
-              { s: '첫 갈래', cast: '붉은 생채기', by: BB, mv: S(RAY(337.5, ODD), RAY(22.5, EVE)), form: { [BB]: '큰' }, face: 0 },
-              { s: '엇갈리기', cast: '붉은 생채기', by: BB, mv: S(RAY(315, ODD), RAY(45, EVE)), form: { [BB]: '큰' }, face: 0 }
+              { s: '첫 갈래', cast: '붉은 생채기', by: BB, mv: S(RAY(202.5, ODD), RAY(157.5, EVE)), form: { [BB]: '큰' }, face: 0 },
+              { s: '엇갈리기', cast: '붉은 생채기', by: BB, mv: S(RAY(225, ODD), RAY(135, EVE)), form: { [BB]: '큰' }, face: 0 }
             ],
             roles: [['11시 끝', '생존기'], ['1시 끝', '생존기'], ['두 탱커 회복', ''], ['두 탱커 회복', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['탱커 = 무대 끝'] },

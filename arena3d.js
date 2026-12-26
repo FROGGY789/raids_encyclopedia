@@ -1270,7 +1270,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
       } else { disc = new T.Mesh(track(new T.CylinderGeometry(100, 100, 4, 128)), fm); disc.position.y = -2; disc.receiveShadow = true; G.floor.add(disc); }
       const rim = new T.Mesh(track(new T.TorusGeometry(100.5, 1.4, 12, 160)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 })));
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; G.floor.add(rim);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; rim.renderOrder = -2; G.floor.add(rim); // 맨 먼저 그림 → 무대보다 넓은 바닥 모델(이면)이 덮을 수 있음
       const skirt = new T.Mesh(track(new T.CylinderGeometry(101, 96, 22, 128, 1, true)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9, side: T.DoubleSide })));
       skirt.position.y = -13; G.floor.add(skirt);
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
