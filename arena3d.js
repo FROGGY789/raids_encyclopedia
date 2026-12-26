@@ -1208,7 +1208,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
     const PITS = PLATS.filter(p => p.o.plat === 'pit'); // pit = 움푹 파인 곳 {plat:'pit', at|xy, r, h(깊이)} · 바닥 r*0.55 안이 가장 깊고 둘레까지 비탈
     function pitAt(x, z) { let y = 0; PITS.forEach(p => { const d = Math.hypot(x - p.x, z - p.z), rb = p.r * 0.55; if (d >= p.r) return; const v = d <= rb ? -p.h : -p.h * (p.r - d) / (p.r - rb); if (v < y) y = v; }); return y; }
-    function heightAt(x, z) { let y = pitAt(x, z); PLATS.forEach(p => { const k = p.o.plat; if (k === 'pit') return; const inn = k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
+    function heightAt(x, z) { let y = pitAt(x, z); PLATS.forEach(p => { const k = p.o.plat; if (k === 'pit' || p.o.topple != null) return; const inn = k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
     const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
     const floorDisc = AR ? (function deck() {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
@@ -1286,9 +1286,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     })();
     // 지형 발판 그리기: 옆면은 테두리색, 윗면은 바닥색, 위 테두리에 밝은 선
     // sq 가 있는 발판(천지 붕괴 기둥 등): 그 단계에 하늘에서 떨어져 꽂힘 → 꿍
+    // sq + gq 발판: gq 장면에서 사라짐. topple:각도(0 = 북 · 90 = 동)면 그쪽으로 쓰러짐, 없으면 바닥으로 가라앉음
     const PDROP = [];
     PLATS.forEach(p => { if (p.o.plat === 'pit') return;
-      const PG = p.o.sq ? new T.Group() : G.floor; if (p.o.sq) { G.floor.add(PG); PDROP.push({ g: PG, sq: p.o.sq, x: p.x, z: p.z, r: p.r || 8 }); }
+      const PG = p.o.sq ? new T.Group() : G.floor; if (p.o.sq) { G.floor.add(PG); PDROP.push({ g: PG, sq: p.o.sq, gq: p.o.gq, tp: p.o.topple, h: Math.max(0.6, p.h), x: p.x, z: p.z, r: p.r || 8 }); }
       const top = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color('#ffffff'), 0.12), roughness: 0.9 }));
       const side = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.8 }));
       const H = Math.max(0.6, p.h), dep = H + 6; let geo;
@@ -1922,7 +1923,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.sq) o.step = o.sq + 2; if (o && o.gq != null && o.gq !== false && +o.gq >= 0) { o.gone = +o.gq + 2; if (+o.gq === 0) e.gq0 = 1; } }); // gq:0 = 배치(· 장판) 단계 끝에 사라짐
     ENT.forEach(e => { if (e.pass) e.pass.forEach(p => { p.at = Math.min(LAST, p.sq + 1); }); }); // 줄 넘겨받기 단계(sq 와 같은 셈)
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.step) { e.at = Math.min(LAST, Math.max(0, o.step - 1)); e.delay = 0; e.span = e.kind === 'zone' ? 0.6 : 1; } });
-    PDROP.forEach(d => { d.at = Math.min(LAST, d.sq + 1); }); // 떨어지는 발판도 sq → 단계 번호(장판 단계 빼기 · 강조 끼우기 때 같이 옮김)
+    PDROP.forEach(d => { d.at = Math.min(LAST, d.sq + 1); if (d.gq != null && d.gq !== false && +d.gq >= d.sq) d.goneAt = +d.gq + 1; }); // 떨어지는 발판도 sq → 단계 번호(장판 단계 빼기 · 강조 끼우기 때 같이 옮김)
     // 지형(env:1): 물·돌기둥처럼 처음부터 그대로 있음. 등장 애니메이션 없음, 연속 재생 때도 안 사라짐
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.dl != null && !o.env) { e.delay = Math.min(0.9, +o.dl); e.span = Math.max(0.1, Math.min(e.span, 1 - e.delay)); } }); // 개별 등장 지연
     // 장면(seq)이 있는 카드에서 때(sq · gq …)를 안 적은 장판은 처음부터 끝까지 있는 바닥(가장자리 벽 · 지형 무늬 · 앞 카드에서 남은 장판) → 배치부터 보임(빈 「장판」 단계가 안 생김)
@@ -1942,13 +1943,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
         unitsE.forEach(e => { e.upos.splice(idx, 0, e.upos[idx - 1]); if (e.upaths) e.upaths.splice(idx, 0, undefined); });
         ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; if (e.pass) e.pass.forEach(p => { if (p.at >= idx) p.at++; }); });
-        PDROP.forEach(d => { if (d.at >= idx) d.at++; });
+        PDROP.forEach(d => { if (d.at >= idx) d.at++; if (d.goneAt != null && d.goneAt >= idx) d.goneAt++; });
       } else {
         STEPS.splice(idx, 1);
         pawnsE.forEach(e => { e.pos.splice(idx, 1); e.paths.splice(idx, 1); });
         unitsE.forEach(e => { e.upos.splice(idx, 1); if (e.upaths) e.upaths.splice(idx, 1); });
         ENT.forEach(e => { if (e.at > idx) e.at--; if (e.goneAt != null && e.goneAt >= idx) e.goneAt = e.gq0 && e.goneAt === idx ? idx - 1 : Math.max(idx, e.goneAt - 1); if (e.pass) e.pass.forEach(p => { if (p.at > idx) p.at--; }); });
-        PDROP.forEach(d => { if (d.at > idx) d.at--; });
+        PDROP.forEach(d => { if (d.at > idx) d.at--; if (d.goneAt != null && d.goneAt > idx) d.goneAt--; });
       }
     };
     // 직접 짠 동선(seq)에서 '장판' 단계에 나오는 게 없으면 그 단계를 빼서 동작이 끊기지 않게
@@ -2393,7 +2394,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function renderStep(i, u) {
       PDROP.forEach(d => { const at = d.at, q = i > at ? 1 : i === at ? clamp01((u == null ? 1 : u) / 0.5) : 0;
         d.g.visible = q > 0; d.g.position.y = Math.pow(1 - q, 2) * 170;
-        if (i === at && q >= 1 && !d.hit) { d.hit = 1; boom(d.x, d.z, Math.max(14, d.r * 2.4), false); } if (i < at || (i === at && q < 1)) d.hit = 0; });
+        if (i === at && q >= 1 && !d.hit) { d.hit = 1; boom(d.x, d.z, Math.max(14, d.r * 2.4), false); } if (i < at || (i === at && q < 1)) d.hit = 0;
+        if (d.goneAt == null) return;
+        const f = i > d.goneAt ? 1 : i === d.goneAt && i > at ? clamp01(((u == null ? 1 : u) - 0.05) / 0.5) : 0, g = d.g; g.position.x = g.position.z = 0; g.quaternion.identity();
+        if (!f) return; if (i > d.goneAt) { g.visible = false; return; }
+        if (d.tp == null) { g.position.y = -(d.h + 7) * easeIO(f); return; }
+        const a = d.tp * Math.PI / 180, ax = new T.Vector3(-Math.cos(a), 0, -Math.sin(a)), px = d.x + Math.sin(a) * d.r, pz = d.z - Math.cos(a) * d.r; // 쓰러지는 쪽 밑동을 축으로 눕힘
+        g.quaternion.setFromAxisAngle(ax, f * f * Math.PI / 2); const o = new T.Vector3(-px, 0, -pz).applyQuaternion(g.quaternion); g.position.set(px + o.x, o.y, pz + o.z); });
       ENT.forEach(e => { if (e.fall && !e.fall.adj) { e.fall.adj = 1; if (e.delay < 0.24) e.delay += 0.24; } }); // 떨어지는 시간 확보
       { const a = tiltAt(i - 1), b = tiltAt(i), f = i > 0 ? easeIO(clamp01(u == null ? 1 : u)) : 1, D = Math.PI / 180;
         ROOT.rotation.z = -(a[0] + (b[0] - a[0]) * f) * D; ROOT.rotation.x = -(a[1] + (b[1] - a[1]) * f) * D; }
