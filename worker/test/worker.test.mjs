@@ -360,6 +360,17 @@ let MT = li.j.token;
   ok((await call('GET', '/api/craftlist', null, su.token)).s === 403 && (await call('PUT', '/api/craftlist', { l: [A], d: {}, s: 0 }, su.token)).s === 403, '제작 리스트: 권한을 끄면 403');
   await call('PUT', '/api/craftlist', { l: [], d: {}, s: g.t }, OT); }
 
+{ // 초코보 염색
+  const D = { c: 36, t: 71, go: 1, n: 12, at: 1000, u: 2000 }, g0 = (await call('GET', '/api/dye', null, OT)).j; ok(g0.t === 0 && g0.d === null, '초코보 염색: 처음엔 빔');
+  const r = await call('PUT', '/api/dye', { d: D, s: 0 }, OT), g = (await call('GET', '/api/dye', null, OT)).j; ok(r.s === 200 && g.t === r.j.t && JSON.stringify(g.d) === JSON.stringify(D), '초코보 염색: 저장하고 다시 받음');
+  const x = await call('PUT', '/api/dye', { d: { ...D, n: 0 }, s: 0 }, OT); ok(x.j.x === 1 && x.j.d.n === 12 && x.j.t === g.t, '초코보 염색: 다른 기기가 먼저 저장했으면 안 덮고 돌려줌');
+  const bad = [null, [], { ...D, c: 0 }, { ...D, t: 'a' }, { ...D, go: 2 }, { ...D, n: 501 }, { ...D, n: 1.5 }, { ...D, at: -1 }, { ...D, z: 1 }, { c: 1, t: 2 }]; let n = 0; for (const b of bad) if ((await call('PUT', '/api/dye', { d: b, s: g.t }, OT)).s === 400) n++; ok(n === bad.length, '초코보 염색: 이상한 모양은 안 받음 ' + n);
+  ok(!('dy' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/dye')).s === 401, '초코보 염색: 내 정보에 안 실림 · 로그인해야 받음');
+  const su = (await call('POST', '/api/signup', { nick: '염색시험', server: '모그리', password: '12345678' })).j; await call('POST', '/api/admin/approve', { id: su.user.id }, OT);
+  const mt = await call('GET', '/api/dye', null, su.token); ok(mt.s === 200 && mt.j.d === null, '초코보 염색: 내 것만 보임');
+  await call('PUT', '/api/admin/overrides', { id: su.user.id, overrides: { 'etc.sync': 'h' } }, OT);
+  ok((await call('GET', '/api/dye', null, su.token)).s === 403 && (await call('PUT', '/api/dye', { d: D, s: 0 }, su.token)).s === 403, '초코보 염색: 권한을 끄면 403'); }
+
 // 수첩 체크 (제작수첩 · 수집 도감 · 카드첩): 바뀐 번호만 보냄 · 합쳐서 돌려줌
 { const b0 = (await call('GET', '/api/book', null, OT)).j; ok(b0.t === 0 && !Object.keys(b0.b).length, '수첩 체크: 처음엔 빔');
   await call('PUT', '/api/book', { a: { cr: 'z,1,10', cd: '5' } }, OT);

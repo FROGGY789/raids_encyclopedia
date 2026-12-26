@@ -1,6 +1,6 @@
-/* gath-wx.js — 🌦️ 채집 도우미: 날씨 (「무엇을 찾나」 → 다음 시각 하나 · 14일 표 · 위치 · 함께 되는 것 · S급 날씨 셈)
+/* gath-wx.js — 🌦️ 기타: 날씨 (「무엇을 찾나」 → 다음 시각 하나 · 14일 표 · 위치 · 함께 되는 것 · S급 날씨 셈)
  *
- * gath.js 가 「날씨」 탭을 처음 열 때만 받음 (같은 ?v=). 데이터 data/gather/weather.json (tools/weather/build.py · up.js).
+ * etc.js 가 「날씨」 탭을 처음 열 때만 받음 (같은 ?v=). 데이터 data/gather/weather.json (tools/weather/build.py · up.js).
  *   { W[날씨] = [이름, 아이콘], R[날씨표] = [[날씨, 누적 확률]…], Z[] = 지역 { t 번호, p 지명 번호, ko, ex, k 종류, map, sf, wr }, U[] = 쓸모(물고기 · 탐험수첩 · S급 · 에우레카 · 날씨 마물 · 무인도 · 우주 임무) }
  * 계산은 전부 gath-alarm.js 것(wxAt · calcWins · fishWins)을 씀 → 화면의 「다음 시각」과 알람이 울리는 때가 늘 같음.
  *

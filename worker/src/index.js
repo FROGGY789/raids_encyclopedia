@@ -24,7 +24,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.bk; delete o.bkt; delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; delete o.cl; delete o.clt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.dy; delete o.dyt; delete o.bk; delete o.bkt; delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; delete o.cl; delete o.clt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -65,7 +65,7 @@ export const PERMS = [
   { k: 'gath.ocean', p: 'gath', t: '먼바다 낚시', d: ['v', 'v', 'v'] },
   { k: 'gath.oach', p: 'gath', t: '먼바다 업적 가이드', d: ['v', 'v', 'v'] },
   { k: 'gath.intu', p: 'gath', t: '직감 낚시', d: ['v', 'v', 'v'] },
-  { k: 'gath.wx', p: 'gath', t: '날씨', d: ['v', 'v', 'v'] },
+  { k: 'gath.wx', p: 'gath', t: '날씨 (기타 화면에 있음)', d: ['v', 'v', 'v'] },
   { k: 'gath.craft', p: 'gath', t: '제작 도우미', d: ['v', 'v', 'v'] },
   { k: 'gath.craftsync', p: 'gath', t: '제작 도우미 리스트 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'gath.sync', p: 'gath', t: '도감 체크 계정에 저장 (낚시 · 광부 · 원예)', d: ['w', 'w', 'w'] },
@@ -128,6 +128,7 @@ export const PERMS = [
   { k: 'etc', g: 1, t: '기타' },
   { k: 'etc.macro', p: 'etc', t: '매크로', d: ['v', 'v', 'v'] },
   { k: 'etc.dye', p: 'etc', t: '초코보 염색 도우미', d: ['v', 'v', 'v'] },
+  { k: 'etc.sync', p: 'etc', t: '초코보 염색 계정에 저장', d: ['w', 'w', 'w'] },
   // 숙제 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 고른 숙제·체크는 prefs.hp · prefs.hd (본인 것만 · /api/me 에는 안 실음)
   { k: 'hw', g: 1, t: '숙제' },
   { k: 'hw.view', p: 'hw', t: '숙제 보기 (이 브라우저에 체크)', d: ['v', 'v', 'v'] },
@@ -676,6 +677,21 @@ const routes = {
     if (!ok || JSON.stringify([j.l, j.d]).length > 120000) throw new HttpError(400, 'bad_input', '제작 리스트 모양이 이상해요');
     if ((j.s || 0) !== (p.clt || 0)) { const c = p.cl || {}; return { x: 1, l: c.l || [], d: c.d || {}, t: p.clt || 0 }; }
     p.cl = { l: j.l, d: j.d }; p.clt = Math.max(Date.now(), (p.clt || 0) + 1); await putPrefs(env, u, p); return { t: p.clt };
+  },
+  /* 초코보 염색 (본인 것만 · 권한 etc.sync = 쓰기) — prefs.dy = { c 지금 색, t 바꿀 색, go 먹이는 중 0|1, n 먹인 개수, at 첫 과일 먹인 때, u 고친 때 } · prefs.dyt = 저장한 때
+   *   s = 고치기 전에 알고 있던 저장한 때 — 그 사이 다른 기기가 저장했으면 안 덮고 지금 것을 돌려줌({ x: 1 }) → 화면이 나중에 고친 쪽을 남김 */
+  'GET /api/dye': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['etc.sync'] !== 'w' || P['etc.dye'] === 'h') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {}); return { d: p.dy || null, t: p.dyt || 0 };
+  },
+  'PUT /api/dye': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['etc.sync'] !== 'w' || P['etc.dye'] === 'h') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), d = j.d, int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, K = ['c', 't', 'go', 'n', 'at', 'u'];
+    if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).length !== K.length || !K.every(k => Object.hasOwn(d, k)) || !int(d.c, 1, 200) || !int(d.t, 1, 200) || !int(d.go, 0, 1) || !int(d.n, 0, 500) || !int(d.at, 0, 1e14) || !int(d.u, 0, 1e14)) throw new HttpError(400, 'bad_input', '염색 기록 모양이 이상해요');
+    if ((j.s || 0) !== (p.dyt || 0)) return { x: 1, d: p.dy || null, t: p.dyt || 0 };
+    p.dy = d; p.dyt = Math.max(Date.now(), (p.dyt || 0) + 1); await putPrefs(env, u, p); return { t: p.dyt };
   },
   /* 수첩 체크 (본인 것만 · 권한 book.sync = 쓰기) — prefs.bk = { 묶음: '번호,번호…' (36진수 · 작은 것부터) } · prefs.bkt = 저장한 때
    *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 · cg 탈것 「내 목표」 · cf 꼬마 친구 「내 목표」(둘 다 수집 도감을 볼 수 있어야 함) / cd 카드 / tr 우호부족 단계(부족 번호 × 16 + 단계)
