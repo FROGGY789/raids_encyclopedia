@@ -13,11 +13,11 @@
   const R8 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], TH = ['T1', 'T2', 'H1', 'H2'], DP = ['D1', 'D2', 'D3', 'D4'];
   const FLASH = { c: '#ff7a80', a: 0.17 }, TBC = '#e0503a', GRN = '#3fae5a', ORA = '#ffa030', PUR = '#a858d8', SKY = '#3a9ae8', RED = '#e8483a', WHT = '#ffffff';
   const M = 5; // 1m
-  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq, gq: gq || sq } : {}, o);
+  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k, clip: 1, sq, gq: gq || sq }, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, clip: 1, sq, gq: gq || sq, fall: 0 }, o);
   const AW = (a, b, sq, gq, c = ORA) => ({ z: 'arrow', a, b, w: 8, k: 'buf', c, sq, gq: gq || sq });
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const rad = a => a * Math.PI / 180, r1 = v => +v.toFixed(1);
@@ -31,7 +31,7 @@
   const MAP = (m, f) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, f(v).map(r1)]));
   // 장판을 쏘는 물체는 그 장판이 터지는 장면까지 남김(장판은 시전자에서)
   const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
-  const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || !o.gq || o.gq === o.sq) return;
+  const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || o.nh || !o.gq || o.gq === o.sq) return;
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
@@ -39,6 +39,26 @@
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
   // 여러 장면에 걸친 장판은 장면마다 하나씩(gq 장면 끝에 작아지며 사라지므로)
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d = c.d.flatMap(o => o && o.z && o.k !== 'warn' && !o.env && !o.hole && o.gq > o.sq && o.gq < 90 ? Array.from({ length: Math.min(o.gq, n) - o.sq + 1 }, (_, i) => Object.assign({}, o, { sq: o.sq + i, gq: o.sq + i })) : [o]); c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
+
+  // 사람이 보스 · 무기 · 돌 · 대소용돌이 몸을 뚫고 걷지 않게 돌아가는 길을 넣음 (LINK 뒤에 부름)
+  const SEG = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y, q = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / L)) : 0; return Math.hypot(p[0] - a[0] - x * q, p[1] - a[1] - y * q); };
+  const BY = (a, b, ob, W) => {
+    const clear = (p, q, o) => SEG(o.p, p, q) >= Math.min(o.r, Math.hypot(p[0] - o.p[0], p[1] - o.p[1]) - 0.5, Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - 0.5);
+    const arc = (p, q, o) => { const A = v => Math.atan2(v[0] - o.p[0], -(v[1] - o.p[1])), a0 = A(p); let da = A(q) - a0; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const mk = d => { const n = Math.max(2, Math.ceil(Math.abs(d) / 0.7)); return Array.from({ length: n - 1 }, (_, i) => { const g = a0 + d * (i + 1) / n; return [o.p[0] + Math.sin(g) * (o.r * 1.1 + 1), o.p[1] - Math.cos(g) * (o.r * 1.1 + 1)]; }); };
+      const one = mk(da); return one.every(v => Math.abs(v[0]) < W - 3 && Math.abs(v[1]) < 97) ? one : mk(da > 0 ? da - Math.PI * 2 : da + Math.PI * 2); };
+    let w = [a, b];
+    for (let it = 0; it < 6; it++) { let hit = 0; for (let j = 0; j + 1 < w.length && !hit; j++) { const o = ob.find(x => !clear(w[j], w[j + 1], x)); if (o) { w.splice(j + 1, 0, ...arc(w[j], w[j + 1], o)); hit = 1; } } if (!hit) break; }
+    for (let j = 1; j < w.length - 1;) { if (ob.every(o => clear(w[j - 1], w[j + 1], o))) w.splice(j, 1); else j++; }
+    return w.length > 2 ? w.slice(1).map(v => v.map(r1)) : b; };
+  const RND = PH => { PH.forEach(ph => ph.cards.forEach(c => { const U = {}, pos = S(c.start), W = (c.d.find(o => o && o.arena) || { w: 100 }).w;
+    c.d.forEach(o => { if (o && typeof o.b === 'string' && !U[o.b] && Array.isArray(o.xy) && o.r >= 7 && o.b !== FL && !o.b.startsWith(PT)) U[o.b] = { xy: o.xy, r: o.r, sq: o.sq || 0, gq: o.gq || 99 }; });
+    if (c.walkIn === undefined) c.walkIn = 'avoid';
+    c.seq.forEach((s, i) => { const n = i + 1, ob = [];
+      Object.entries(U).forEach(([k, u]) => { const v = s.bm && s.bm[k], q = v && LAST(v.to || v); if (Array.isArray(q)) u.xy = q; if (u.sq <= n && n < u.gq) ob.push({ p: u.xy, r: u.r + 5 }); });
+      if (s.mv) { const m2 = {}; Object.entries(s.mv).forEach(([r, v]) => { const a = pos[r]; m2[r] = !a || Array.isArray(v[0]) ? v : BY(a, v, ob, W); pos[r] = LAST(v); }); s.mv = m2; }
+      [].concat(s.kb || []).forEach(k => (k.who || R8).forEach(r => { const p = pos[r]; if (!p) return; const f = k.from, l = Math.hypot(p[0] - f[0], p[1] - f[1]) || 1; pos[r] = [p[0] + (p[0] - f[0]) / l * k.d, p[1] + (p[1] - f[1]) / l * k.d]; }));
+    }); })); return PH; };
 
   /* ---- 바닥 · 보스 · 징 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false }, SP = { arena: 'rect', w: 125, h: 100, rail: false };
@@ -52,11 +72,11 @@
 
   /* ---- 그림 도우미 ---- */
   const WCOLR = { [SW]: '#c8b070', [AX]: '#d0a040', [SC1]: '#a8b0c0' };
-  const WPN = (n, p, sq, gq, o = {}) => Object.assign({ b: n, xy: p, r: 10, c: WCOLR[n.split('#')[0]], md: '무기' }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {}, o);
+  const WPN = (n, p, sq, gq, o = {}) => Object.assign({ b: n, xy: p, r: 10, c: WCOLR[n.split('#')[0]], md: '무기' }, sq ? { sq } : {}, gq ? { gq, out: 'fade', nh: 1 } : {}, o);
   const PORT = (i, p, sq, gq, md = '불', o = {}) => Object.assign({ b: NM(PT, i), xy: p, r: 8, c: md === '불' ? '#ff7a2a' : '#c8d8ff', md, nl: i ? 1 : 0 }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {}, o);
   const ROCK = (i, p, sq, gq, o = {}) => Object.assign({ b: NM(CO, i), xy: p, r: 9, c: '#8a5a48', md: '돌', nl: i ? 1 : 0 }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {}, o);
   const WHL = (i, p, sq, gq) => Object.assign({ b: NM(WH, i), xy: p, r: 9, c: '#7ad0c0', md: '바람', nl: i ? 1 : 0, sq }, gq ? { gq, out: 'fade' } : {});
-  const WHZ = (p, sq, gq) => ZC(p, 23, sq, 'bad', gq, { c: '#40b0a0', fall: 0 });
+  const WHZ = (p, sq, gq, r = 20) => ZC(p, r, sq, 'bad', gq, { c: '#b8326a', fall: 0 }); // 닿으면 안 되는 바람(영웅 4m · 일반 5m)
   const HD = (a, b) => (Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI + 360) % 360; // a 에서 b 를 보는 방향
   // 십자(검): 한가운데 p · 보는 방향 h · 폭 10m
   const XR = (p, h, sq, k = 'bad', gq = sq) => [0, 90].map(q => BQ(P(h + q, 280, p), P(h + q + 180, 280, p), 50, sq, k, gq));
@@ -85,7 +105,7 @@
   const W3 = { [SW]: [-38, -45], [AX]: [50, -22], [SC1]: [-28, 43] };
   const W6 = [[SW, [-24, 50]], [SC1, [-56, -32]], [AX, [60, 0]], [SW + '#2', [0, 60]], [AX + '#2', [-60, 0]], [SC1 + '#2', [0, -60]]];
   // 아르카디아 파괴: 폭 40m 판이 비스듬히 내려침 → 한 모서리만 남음(서쪽 무대를 던질 때 남동쪽)
-  const AVL = [[-61, 38], [199, -112]], SAFE8 = { T1: [84, 93], D1: [97, 93], H1: [109, 93], D3: [120.5, 93], T2: [103, 82], D2: [115.5, 81], H2: [110, 69.5], D4: [121, 70] };
+  const AVL = [[-61, 38], [199, -112]], SAFE8 = { T1: [59, 94], D1: [73, 94], H1: [87, 94], D3: [101, 94], T2: [80, 82], D2: [94, 82], H2: [107, 82], D4: [101, 70] };
   const SRCS = savage => [
     ['한섭 게임 데이터 · Action / BNpcName / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 범위 · 몹 이름 · 콘텐츠 이름'],
     ['영문 위키(consolegameswiki) · AAC Heavyweight M3' + (savage ? ' (Savage)' : ''), 'https://ffxiv.consolegameswiki.com/wiki/AAC_Heavyweight_M3' + (savage ? '_(Savage)' : ''), savage ? '콘텐츠 정보' : '기술 설명 · 순서'],
@@ -101,7 +121,7 @@
   const KBS = S({ D3: P(256, 36), H1: P(284, 36), T1: P(310, 48), D1: P(230, 48) }, { D4: P(104, 36), H2: P(76, 36), T2: P(50, 48), D2: P(130, 48) });
   const TW4 = [[-78, -53], [78, -53], [78, 53], [-78, 53]];
 
-  const NR = { T1: [-6, -26], T2: [6, -26], D1: [-34, 8], D2: [34, 8], D3: [-72, 40], D4: [72, 40], H1: [-22, 72], H2: [22, 72] }, NR6 = Object.fromEntries(Object.entries(NR).filter(([k]) => k[0] !== 'T'));
+  const NR = { T1: [-11, -33], T2: [1, -32], D1: [-44, 14], D2: [44, 14], D3: [-90, 58], D4: [90, 58], H1: [-31, 76], H2: [31, 76] }, NR6 = Object.fromEntries(Object.entries(NR).filter(([k]) => k[0] !== 'T'));
   // 강풍(일반): 대소용돌이 둘에서 45도 부채꼴 넷씩 · t = 0 먼저, 1 나중
   const GUST = (t, sq, k = 'bad') => [0, 1, 2, 3].flatMap(i => [CN(W6[5][1], (t ? 67.5 : 22.5) + 90 * i, 45, sq, k), CN(W6[3][1], (t ? 22.5 : 67.5) + 90 * i, 45, sq, k)]);
   const GEAST = GO(['T1', 'D1', 'T2', 'D2', 'H1', 'D3', 'H2', 'D4'], [[18, -6], [16, -18], [18, 6], [16, 18], [30, -6], [28, -19], [30, 6], [28, 19]]);
@@ -122,7 +142,7 @@
       wipe: '무대 밖 · 부서지는 무대',
       text: '한 변 40m 네모 무대 · 밖으로 떨어지면 사망. 무기 강격 → 혜성우 → 무기 공습 → 지배의 검무 → 맹공습과 강풍 → 메테오 레인(탑 · 돌) → 절명격으로 무대가 둘로 갈라짐 → 넉백 탑과 아르카디아 파괴 → 무대 복구 뒤 심장파열격과 앞의 기술을 섞어 되풀이.',
       flow: [['무기', '강격 · 공습 · 맹공습', '낫 붙기 · 도끼 멀리', '#c8b070'], ['돌', '메테오 레인 · 쌍둥이별', '돌 뒤의 돌', '#8a5a48'], ['두 무대', '챔피언 메테오 · 넉백 탑', '포탈 없는 줄', TYC], ['마무리', '심장파열격 · 화염 기류', '모두 탑 안', ORA]] },
-    PH: LINK(FIX([
+    PH: RND(LINK(FIX([
       { id: 'ar11n0', name: '무기 생성', color: '#c8b070',
         wake: '한 변 40m 네모 무대 · 밖으로 떨어지면 사망.',
         cards: [
@@ -184,7 +204,7 @@
             kp: ['같은 방향으로 한 걸음', '검 = 대각선'] },
 
           { h: '무기 트로피 → 무기 공습: 줄로 이어진 순서대로 세 무기', en: 'Trophy Weapons · Assault Evolved', cast: '무기 공습',
-            d: [...D0(), WPN(SC1, W3[SC1], 1, 2), WPN(SW, W3[SW], 1, 3), WPN(AX, W3[AX], 1, 4), TE(TY, SC1, C0, W3[SC1], 2, 2), TE(SC1, SW, W3[SC1], W3[SW], 2, 2), TE(SW, AX, W3[SW], W3[AX], 2, 3),
+            d: [...D0(), WPN(SC1, W3[SC1], 1, 3), WPN(SW, W3[SW], 1, 4), WPN(AX, W3[AX], 1, 5), TE(TY, SC1, C0, W3[SC1], 2, 2), TE(SC1, SW, W3[SC1], W3[SW], 2, 2), TE(SW, AX, W3[SW], W3[AX], 2, 3),
               DNT(W3[SC1], 2, 'warn'), DNT(W3[SC1], 3), ...XR(W3[SW], HD(W3[SC1], W3[SW]), 3, 'warn'), ...XR(W3[SW], HD(W3[SC1], W3[SW]), 4), ZC(W3[AX], 40, 4, 'warn'), ZC(W3[AX], 40, 5)],
             cap: '무기 공습 = 보스와 줄로 이어진 무기부터 차례로 뛰어가 그 무기의 공격(약 4초 간격) · 검의 십자는 도착해서 보는 쪽이 기준 · 무기의 자리와 순서는 예시 · 두 번 이어짐',
             start: 0,
@@ -209,7 +229,7 @@
         wake: '2분 13초쯤부터 · 전체 피해 여덟 번이 이어짐.',
         cards: [
           { h: '지배의 검무 = 여덟 번 전체 피해 → 흰 선 사이 큰 세모', en: 'Dance of Domination · Explosion', cast: '지배의 검무',
-            d: [...D0(), ...EXW(2, 3), ...EXP(3, 'warn'), ...EXP(4)],
+            d: [...D0({ xy: W3[AX] }), ...EXW(2, 3), ...EXP(3, 'warn'), ...EXP(4)],
             cap: '무기 생성: 지배의 검 → 지배의 검무 = 전체 피해 여덟 번 · 바닥에 흰 선 여섯이 남고 폭 10m로 터짐(폭발) → 선이 비어 있는 큰 세모 가운데 · 선의 방향은 예시(빈 쪽이 남쪽)',
             start: 0,
             steps: [
@@ -244,7 +264,7 @@
             kp: ['탱커 = 같이', '나머지 = 따로'] },
 
           { h: '대소용돌이 = 체력 1 → 무기 여섯이 나온 순서대로', en: 'Charybdistopia · Ultimate Trophy Weapons · Assault Apex', cast: '무기 맹공습',
-            d: [...D0(), WPN(SW, W6[0][1], 2, 2, { dl: 0.1 }), WPN(SC1, W6[1][1], 2, 3, { dl: 0.3 }), WPN(AX, W6[2][1], 2, 4, { dl: 0.5 }),
+            d: [...D0(), WPN(SW, W6[0][1], 2, 3, { dl: 0.05 }), WPN(SC1, W6[1][1], 2, 4, { dl: 0.2 }), WPN(AX, W6[2][1], 2, 5, { dl: 0.35 }), ...[3, 4, 5].map(i => WPN(W6[i][0], W6[i][1], 2, 0, { dl: 0.05 + i * 0.15 })),
               ...XR(W6[0][1], HD(C0, W6[0][1]), 2, 'warn'), ...XR(W6[0][1], HD(C0, W6[0][1]), 3), DNT(W6[1][1], 3, 'warn'), DNT(W6[1][1], 4), ZC(W6[2][1], 40, 4, 'warn'), ZC(W6[2][1], 40, 5)],
             cap: '폭군의 대소용돌이 = 모두 체력 1 · 궁극의 무기 트로피 = 무기 여섯이 하나씩 나타남(줄 없음) → 무기 맹공습 = 나온 순서대로 뛰어감 · 자리와 순서는 예시',
             start: 0,
@@ -257,7 +277,7 @@
             ],
             seq: [
               { s: '체력 1', cast: '폭군의 대소용돌이', by: TY, form: FM(''), mv: HOME, face: 'T1', tint: FLASH, mk: [] },
-              { s: '순서 기억', cast: '궁극의 무기 트로피', by: TY, mv: SC(P(HD(C0, W6[0][1]) + 135, 62, W6[0][1]), 0.8), face: HD(C0, W6[0][1]) },
+              { s: '순서 기억', cast: '궁극의 무기 트로피', by: TY, mv: SC([-37, -12], 0.62), face: HD(C0, W6[0][1]) },
               { s: '검', cast: '무기 맹공습', by: TY, form: FM(SW), bm: LEAP(W6[0][1]), face: HD(C0, W6[0][1]) },
               { s: '낫', cast: '무기 맹공습', by: TY, form: FM(SC1), bm: LEAP(W6[1][1]), mv: CLK(18.5, 0, W6[1][1]), face: HD(W6[0][1], W6[1][1]) },
               { s: '도끼', cast: '무기 맹공습', by: TY, form: FM(AX), bm: LEAP(W6[2][1]), mv: SC([-10, -12], 0.8), face: HD(W6[1][1], W6[2][1]) }
@@ -267,8 +287,8 @@
             kp: ['나온 순서대로', '체력 1 → 회복'] },
 
           { h: '맹공습 뒤 셋 → 대소용돌이 둘의 강풍: 터진 칸으로', en: 'Assault Apex · Powerful Gust', cast: '무기 맹공습',
-            d: [...D0({ xy: W6[2][1] }), WPN(SW, W6[3][1], 1, 1), WPN(AX, W6[4][1], 1, 2), WPN(SC1, W6[5][1], 1, 3), ...XR(W6[3][1], HD(W6[2][1], W6[3][1]), 1, 'warn'), ...XR(W6[3][1], HD(W6[2][1], W6[3][1]), 2), ZC(W6[4][1], 40, 2, 'warn'), ZC(W6[4][1], 40, 3), DNT(W6[5][1], 3, 'warn'), DNT(W6[5][1], 4),
-              WHL(0, W6[3][1], 3, 7), WHL(1, W6[5][1], 5, 7), WHZ(W6[3][1], 3, 7), WHZ(W6[5][1], 5, 7),
+            d: [...D0({ xy: W6[2][1] }), ...[3, 4, 5].map(i => WPN(W6[i][0], W6[i][1], 0, i - 1)), ...XR(W6[3][1], HD(W6[2][1], W6[3][1]), 1, 'warn'), ...XR(W6[3][1], HD(W6[2][1], W6[3][1]), 2), ZC(W6[4][1], 40, 2, 'warn'), ZC(W6[4][1], 40, 3), DNT(W6[5][1], 3, 'warn'), DNT(W6[5][1], 4),
+              WHL(0, W6[3][1], 3, 7), WHL(1, W6[5][1], 5, 7), WHZ(W6[3][1], 3, 7, 25), WHZ(W6[5][1], 5, 7, 25),
               ...GUST(0, 5, 'warn'), ...GUST(0, 6), ...GUST(1, 6, 'warn'), ...GUST(1, 7)],
             cap: '바람이 감도는 무기 둘은 공격한 자리에 대소용돌이를 남김(닿으면 피해) → 강풍 = 대소용돌이마다 45도 부채꼴 넷씩, 두 번에 걸쳐 온 무대를 덮음 · 어느 무기에 바람이 도는지는 예시',
             start: 0,
@@ -312,7 +332,7 @@
         wake: '4분 21초쯤 메테오 레인 · 탑에 떨어진 혜성이 돌로 남음.',
         cards: [
           { h: '메테오 레인 = 탑 넷에 한 명씩 → 필멸선은 탱커가', en: 'Meteorain · Cosmic Kiss · Foregone Fatality · Massive Meteor', cast: '메테오 레인',
-            d: [...D0(YA), ...TWR(N4, 1, 2), ...N4.map((p, i) => ROCK(i, p, 3)), PORT(0, [0, -104], 3), PORT(1, [0, 104], 3), TE(PT, CO, [0, -104], N4[0], 3, 3, TBC), TE(PT + '#2', CO + '#2', [0, 104], N4[1], 3, 3, TBC), TE(PT, 'T1', [0, -104], [18, -66], 4, 4, TBC), TE(PT + '#2', 'T2', [0, 104], [-18, 66], 4, 4, TBC), ON('H1', [36, 26], 30, 4, 'buf', 4, { c: GRN })],
+            d: [...D0(YA), ...TWR(N4, 1, 2), ...N4.map((p, i) => ROCK(i, p, 3)), PORT(0, [0, -104], 3), PORT(1, [0, 104], 3), TE(PT, CO, [0, -104], N4[0], 3, 3, TBC), TE(PT + '#2', CO + '#2', [0, 104], N4[1], 3, 3, TBC), TE(PT, 'T1', [0, -104], [18, -66], 4, 4, TBC), TE(PT + '#2', 'T2', [0, 104], [-18, 66], 4, 4, TBC), ON('H1', [36, 32], 30, 4, 'buf', 4, { c: GRN })],
             cap: '착탄 = 반지름 4m 탑 넷(가까운 둘 · 먼 둘), 한 명 이상 → 혜성이 돌로 남음 · 필멸선 = 포탈이 돌에 잇는 탱커 줄, 가로채지 않으면 돌이 터져 전체 피해 · 거대 메테오 = 반지름 6m 쉐어 · 탑 자리는 예시',
             start: 0,
             steps: [
@@ -324,7 +344,7 @@
             seq: [
               { s: '탑 넷', cast: '메테오 레인', by: TY, mv: { H2: [50, -62], H1: [-50, 62], D3: [-48, -52], D4: [48, 52], T1: [0, -28], T2: [22, -14], D1: [-22, 12], D2: [22, 16] }, face: 'T1', mk: [] },
               { s: '한 명씩', cast: '착탄', by: TY, mv: { H2: N4[0], H1: N4[1], D3: N4[2], D4: N4[3] }, face: 'T1', mk: ['H1', 'H2', 'D3', 'D4'], mkc: ORA },
-              { s: '필멸선', cast: '필멸선', by: PT, mv: S({ T1: [18, -66], T2: [-18, 66] }, GO(['H1', 'H2', 'D1', 'D2', 'D3', 'D4'], [[30, 20], [42, 20], [24, 31], [48, 31], [36, 32], [36, 44]])), face: 0, mk: ['T1', 'T2'], mkc: TBC },
+              { s: '필멸선', cast: '필멸선', by: PT, mv: S({ T1: [18, -66], T2: [-18, 66] }, GO(['H1', 'H2', 'D1', 'D2', 'D3', 'D4'], [[36, 32], [42, 20], [24, 31], [48, 31], [30, 20], [36, 44]])), face: 0, mk: ['T1', 'T2'], mkc: TBC },
               { s: '줄 받기 · 쉐어', cast: '거대 메테오', by: TY, face: 0, hits: { n: 1 }, mk: ['H1'], mkc: GRN }
             ],
             roles: [['북쪽 줄', '방어 기술'], ['남쪽 줄', '방어 기술'], ['탑 · 쉐어', '광역 치유'], ['탑 · 쉐어', '광역 치유'], ['쉐어', ''], ['쉐어', ''], ['탑 · 쉐어', ''], ['탑 · 쉐어', '']],
@@ -357,7 +377,7 @@
           { h: '절명격 = 동서로 15m 넉백 · 무대가 둘로 갈라짐', en: 'Flatliner', cast: '절명격',
             d: [...DW('넓게'), BQ([0, -100], [0, 100], 60, 1, 'warn'), BQ([0, -100], [0, 100], 60, 2, 'bad', 2, { ok: R8 }), AW([-40, 0], [-90, 0], 1), AW([40, 0], [90, 0], 1)],
             cap: '절명격 = 가운데 세로 띠 + 한가운데에서 15m 넉백(넉백 방지 안 통함) → 무대가 20m씩 둘로 갈라지고 사이가 허공 · 네 명씩 나뉘어야 다음 기믹이 됨',
-            start: 0,
+            start: COR,
             steps: [
               '[절명격] 네 명씩 서쪽과 동쪽으로 나뉘어 섬: 북쪽이나 남쪽으로 날아가면 떨어짐.',
               '[절명격] 15m 밀려나고 가운데가 무너짐: 양쪽 무대에 네 명씩.'
@@ -392,7 +412,7 @@
             roles: RL(), kp: ['포탈 없는 줄'] },
 
           { h: '화염과 꼬리 + 초거대 메테오: 앞뒤 부채꼴과 두 모서리', en: 'Fire and Fury · Mammoth Meteor', cast: '화염과 꼬리',
-            d: [...DW(), CN(C0, 0, 90, 1, 'warn'), CN(C0, 180, 90, 1, 'warn'), CN(C0, 0, 90, 2), CN(C0, 180, 90, 2), ...[[120, -95], [-120, 95]].flatMap(p => [ZC(p, 110, 1, 'warn', 1, { falloff: 0.3 }), ZC(p, 110, 2, 'bad', 2, { falloff: 0.3 })])],
+            d: [...DW(), CN(C0, 0, 90, 1, 'warn'), CN(C0, 180, 90, 1, 'warn'), CN(C0, 0, 90, 2), CN(C0, 180, 90, 2), ...[[120, -95], [-120, 95]].flatMap(p => [ZC(p, 110, 1, 'warn', 1, { falloff: 0.3 }), ZC(p, 24, 1, 'warn'), ZC(p, 110, 2, 'bad', 2, { falloff: 0.3 })])],
             cap: '화염과 꼬리 = 보스 앞뒤로 90도 부채꼴 · 초거대 메테오 = 마주 보는 두 모서리에서 멀수록 약함(약 22m) · 방향과 모서리는 예시',
             start: 0,
             steps: [
@@ -467,9 +487,9 @@
             kp: ['모두 탑 안'] },
 
           { h: '화염 기류 = 탱커 직선 → 같은 자리 폭발 · 되풀이', en: 'Great Wall of Fire · Explosion', cast: '화염 기류',
-            d: [...D0(YA), RAY(C0, [0, -34], 30, 1, 'warn'), RAY(C0, [0, -34], 30, 2, 'bad', 2, { ok: ['T1', 'T2'] }), RAY(C0, [0, -34], 30, 3, 'warn'), RAY(C0, [0, -34], 30, 4)],
+            d: [...D0({ md: '야수', xy: [0, -40] }), RAY(C0, [0, -34], 30, 1, 'warn'), RAY(C0, [0, -34], 30, 2, 'bad', 2, { ok: ['T1', 'T2'] }), RAY(C0, [0, -34], 30, 3, 'warn'), RAY(C0, [0, -34], 30, 4)],
             cap: '화염 기류 = 적개심 2위 탱커에게 폭 6m 직선 · 탱커 둘이 나눠 맞음 → 같은 자리가 한 번 더 터짐(폭발) · 이후 챔피언 메테오 · 화염과 꼬리 · 혜성우 · 심장파열격이 섞여 나옴',
-            start: 0,
+            start: SC([0, 1], 0.88),
             steps: [
               '[화염 기류] 직선 예고: 탱커 둘이 북쪽에 앞뒤로 서고 나머지는 남쪽.',
               '[화염 기류] 폭 6m 직선을 둘이 나눠 받음: 다른 사람은 들어가지 않음.',
@@ -485,7 +505,7 @@
             roles: [['북쪽 뒤', '방어 기술'], ['북쪽 앞', '방어 기술'], ['', '단일 치유'], ['', '단일 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['맞고 옆으로'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['낫 · 도끼 · 검', '어디로 가?', '낫 = 붙기 · 도끼 = 8m 밖 · 검 = 대각선.'],
       ['무기 공습', '무슨 순서야?', '보스와 줄로 이어진 무기부터 줄을 따라.'],
@@ -537,13 +557,13 @@
   /* =========================== 영웅 =========================== */
   // 낫 · 도끼 맹격 자리
   const RSC = S({ T1: [-19, -25], T2: [22, -25] }, GO(['D1', 'D2', 'H1', 'H2', 'D3', 'D4'], [[-5, 27], [5, 27], [-6, 39], [6, 39], [-6, 51], [6, 51]]));
-  const RAX = { T1: [-6, -26], T2: [6, -26], D1: [-32, 6], D2: [33, 6], D3: [-70, 48], D4: [70, 48], H1: [-20, 90], H2: [22, 90] }, RAX6 = Object.fromEntries(Object.entries(RAX).filter(([k]) => k[0] !== 'T'));
+  const RAX = NR, RAX6 = Object.fromEntries(Object.entries(RAX).filter(([k]) => k[0] !== 'T'));
   // 낫 둘레 8방향(도착한 머리 기준) + 부채꼴 여덟
   const FAN = (p, h, sq) => { const q = CLK(18.5, h, p); return Object.keys(q).map(r => CN(p, HD(p, q[r]), 30, sq, 'bad', sq, { ok: [r], c: ORA })); };
   const HAY = (p, pos, sq, k = 'buf') => ['H1', 'H2'].map((h, i) => { const g = (i ? G2 : G1).map(r => pos[r]), m = [0, 1].map(j => g.reduce((a, q) => a + q[j] / 4, 0)); return RAY(p, m, 30, sq, k, sq, { c: GRN }); });
   // 혜성우: 원거리와 힐러는 꼭지점에서 시계 방향, 탱커와 근거리는 보스 둘레
   const RG = (k, o) => S({ D3: [[-88, -88], [-54, -88], [-19, -84]][k], D4: [[88, -88], [88, -54], [84, -19]][k], H2: [[88, 88], [54, 88], [19, 84]][k], H1: [[-88, 88], [-88, 54], [-84, 19]][k] }, G4(['T1', 'T2', 'D1', 'D2'], [[0, -34], [40, 4], [-4, 44]][k], 0.95));
-  const SPR8 = { D3: [0, -76], T1: [-26, -26], T2: [26, -26], H1: [-74, 0], D4: [74, 0], D1: [-26, 26], D2: [26, 26], H2: [0, 76] };
+  const SPR8 = { D3: [0, -85], T1: [-31, -31], T2: [31, -31], H1: [-88, -4], D4: [88, 0], D1: [-34, 28], D2: [31, 31], H2: [0, 85] };
   const RGO = S({ D3: [16, -78], D4: [78, 16], H2: [-24, 86], H1: [-78, -17] }, G4(['T1', 'T2', 'D1', 'D2'], [-38, -6], 0.95));
   const STK = c => SC(c, 0.8, ['T1', 'T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4']);
   const W6H = W6.map((w, i) => HD(i ? W6[i - 1][1] : C0, w[1]));
@@ -555,7 +575,7 @@
   // 메테오 레인: 돌 여섯(1차 힐러 · 2차 홀수 딜러 · 3차 짝수 딜러)
   const RK = { H1: [-27, -26], H2: [22, -22], D1: [22, 22], D3: [-52, -51], D2: [-22, 22], D4: [-76, -74] };
   const BHD = (list, q, d0 = 50) => { const u = [Math.sin(rad(q)), -Math.cos(rad(q))], n = [-u[1], u[0]]; return GO(list, [[0, -6], [0, 6], [12, -6], [12, 6]].map(([a, b]) => [r1(u[0] * (d0 + a) + n[0] * b), r1(u[1] * (d0 + a) + n[1] * b)])); };
-  const COR8 = GO(R8, [[-74, -93], [-74, -84.5], [-95, -93], [-95, -72], [-84.5, -72], [-84.5, -93], [-95, -82.5], [-84.5, -82.5]]);
+  const COR8 = GO(R8, [[-70, -95], [-79, -89], [-97, -96], [-97, -78], [-89, -77], [-88, -96], [-97, -87], [-88, -87]]);
   const SHB = (bl, sq, k = 'bad', gq = sq) => ({ z: 'shadow', xy: C0, block: bl, br: 20, len: 150, k, sq, gq });
   // 갈라진 무대: 포탈 넷(서 · 동) · 흰 선 줄 x
   const PW = [[-125, -24], [-125, 24], [125, -64], [125, 64]], LAN = [-55, 105];
@@ -576,17 +596,19 @@
   const AVS = { H2: P(80, 10, TW4[0]), D3: P(95, 22, TW4[0]), T2: P(100, 10, TW4[3]), D4: P(85, 22, TW4[3]), H1: [78, -43], D1: [78, -31], T1: [78, 43], D2: [78, 31] };
   // 메테오 쇄도: 융해 착탄 자국(서쪽 H1 · 동쪽 D4) · 탑 넷
   const AIW = [[-97, -50], [-97, -20], [-97, 10], [-97, 40], [-68, 36], [-66, 2]], AIE = AIW.map(p => [-p[0], -p[1]]);
+  const PUD = [...AIW, ...AIE].map(q => ZC(q, 25, 0, 'bad', 0, { fall: 0 })); // 융해 착탄 자국: 회전화염이 끝날 때까지 남음
   const SIX = c => GO(['T1', 'T2', 'D3', 'D1', 'D2', 'H2'], [[-11, -5.5], [0, -5.5], [11, -5.5], [-11, 5.5], [0, 5.5], [11, 5.5]].map(q => [c[0] + q[0], c[1] + q[1]]));
   const PQ = [[0, -24], [40, 20], [-20, 50]];
   const TWA = [[38, -47], [-38, -47], [38, 47], [-38, 47]];
   const CNR = { T1: [94, 94], D3: [94, -94], H2: [-94, -94], T2: [-94, 94] };
 
+  const CNP = { T1: [[32, -20], [38, 40], [62, 72], CNR.T1], T2: [[-36, -10], [-38, 40], [-60, 72], CNR.T2], H2: [[-36, 10], [-40, -40], [-62, -72], CNR.H2], D3: [[34, 10], [36, -38], [60, -74], CNR.D3] }; // 자국 사이로 가는 길
   const PC4 = [[0, -106], [106, 0], [0, 106], [-106, 0]], C4L = [[PC4[0], 'T1', CNR.T1], [PC4[3], 'D3', CNR.D3], [PC4[2], 'H2', CNR.H2], [PC4[1], 'T2', CNR.T2]];
   const INN = { H1: P(315, 16.5), D1: P(45, 16.5), D4: P(135, 16.5), D2: P(225, 16.5) };
   // 둘째 혜성우(보스가 낫 자리에 있을 때)
   const CV2 = [SC([6, -10], 0.9), ...[[48, 51], [85, 88]].map(d => S(TWO(['T1', 'T2'], [6, -10 - d[0]]), TWO(['D1', 'D2'], [6, -10 + d[0]]), TWOV(['D3', 'H1'], [6 - d[1], -10]), TWOV(['D4', 'H2'], [6 + d[1], -10])))];
   // 화염 기류
-  const GW2 = [-30, 22], GX2 = [28, -20], GWN = { T2: [6, 34], T1: [0, -30], D1: [-22, -24], D2: [22, -24], H1: [-36, -36], H2: [36, -36], D3: [-14, -46], D4: [14, -46] };
+  const GW2 = [-30, 22], GX2 = [28, -20], GX3 = [98, -70], GWN = { T2: [6, 34], T1: [0, -30], D1: [-22, -24], D2: [22, -24], H1: [-36, -36], H2: [36, -36], D3: [-14, -46], D4: [14, -46] };
   const MR0 = { H1: [-13, -13], H2: [13, -13], T1: [-6, 32], T2: [6, 32], D1: [-6, 44], D2: [6, 44], D3: [-6, 56], D4: [6, 56] };
   const PTS = { D1: [-26, -38], D2: [26, -38], D3: [-46, -22], D4: [46, -22], H1: [-38, 0], H2: [38, 0] };
 
@@ -598,7 +620,7 @@
       wipe: '삼형제별 · 넉백 탑 · 11분 2초',
       text: '무기 공습 두 번(혜성우와 함께) → 지배의 검 → 맹공습 여섯과 강풍 → 화염 기류와 궤도선 → 메테오 레인(돌 여섯) → 절명격으로 갈라진 무대(넉백 탑 · 챔피언 메테오) → 아르카디아 파괴 → 메테오 쇄도와 회전화염 → 심장파열격 세 번 → 심장파괴자(전멸).',
       flow: [['무기', '공습 · 혜성우 · 맹공습', '피하고 맞기', '#c8b070'], ['돌', '메테오 레인 · 삼형제별', '11시 돌 셋 뒤', '#8a5a48'], ['두 무대', '넉백 탑 · 숨결', '흰 선 없는 줄', TYC], ['쇄도', '탑 · 회전화염', '모서리 유도', ORA]] },
-    PH: LINK(FIX([
+    PH: RND(LINK(FIX([
       { id: 'ar11s0', name: '무기 공습', color: '#c8b070',
         wake: '한 변 40m 네모 무대 · 홀수조 = T1 · H1 · D1 · D3(서쪽), 짝수조 = T2 · H2 · D2 · D4(동쪽).',
         cards: [
@@ -618,7 +640,7 @@
             kp: ['홀수 서 · 짝수 동'] },
 
           { h: '무기 생성: 맹격 = 낫은 탱커 산개 · 도끼는 탱커 모임', en: 'Raw Steel Trophy (Scythe / Axe)', cast: '무기 생성: 맹격',
-            d: [...D0(), CN(C0, HD(C0, RSC.T1), 90, 1, 'warn'), CN(C0, HD(C0, RSC.T2), 90, 1, 'warn'), CN(C0, HD(C0, RSC.T1), 90, 2, 'bad', 2, { ok: ['T1'], c: RED }), CN(C0, HD(C0, RSC.T2), 90, 2, 'bad', 2, { ok: ['T2'], c: RED }), CN(C0, 180, 30, 2, 'buf', 2, { c: GRN }),
+            d: [...D0(), CN(C0, HD(C0, RSC.T1), 90, 1, 'warn'), CN(C0, HD(C0, RSC.T2), 90, 1, 'warn'), CN(C0, HD(C0, RSC.T1), 90, 2, 'bad', 2, { ok: ['T1'], c: RED }), CN(C0, HD(C0, RSC.T2), 90, 2, 'bad', 2, { ok: ['T2'], c: RED }), CN(C0, 180, 30, 1, 'warn'), CN(C0, 180, 30, 2, 'buf', 2, { c: GRN }),
               ON('T2', RAX.T2, 30, 3, 'warn'), ON('T2', RAX.T2, 30, 4, 'buf', 4, { c: GRN }), ...SPZ(RAX6, 30, 3, ORA, 'warn'), ...SPZ(RAX6, 30, 4)],
             cap: '낫 = 탱커 둘에게 90도 부채꼴 하나씩 + 나머지 여섯 명은 쉐어 부채꼴 · 도끼 = 탱커 둘이 반지름 6m 쉐어 + 나머지 여섯 명에게 반지름 6m · 둘 중 하나가 먼저, 2분 44초에 남은 하나',
             start: 0,
@@ -639,7 +661,7 @@
             kp: ['낫 = 탱커 따로', '도끼 = 탱커 같이'] },
 
           { h: '무기 공습: 검 = 넷씩 · 도끼 = 가운데 여덟 · 낫 = 둘레 8방향', en: 'Trophy Weapons · Assault Evolved', cast: '무기 공습',
-            d: [...D0(), WPN(SW, W3[SW], 1, 2), WPN(AX, W3[AX], 1, 3), WPN(SC1, W3[SC1], 1, 4),
+            d: [...D0(), WPN(SW, W3[SW], 1, 3), WPN(AX, W3[AX], 1, 4), WPN(SC1, W3[SC1], 1, 5),
               ...XR(W3[SW], HD(C0, W3[SW]), 2, 'warn'), ...XR(W3[SW], HD(C0, W3[SW]), 3), ...HAY(W3[SW], HLF(W3[SW], HD(C0, W3[SW])), 3),
               ZC(W3[AX], 40, 3, 'warn'), ZC(W3[AX], 40, 4), ON('H1', [-8, 10], 30, 4, 'buf', 4, { c: GRN }), DNT(W3[SC1], 4, 'warn'), DNT(W3[SC1], 5), ...FAN(W3[SC1], HD(W3[AX], W3[SC1]), 5)],
             cap: '무기 공습 = 보스가 보는 무기부터 시계 방향 · 검 = 십자 + 힐러에게 폭 6m 쉐어 둘(집중 참격파) · 도끼 = 8m 원 + 쉐어(집중 타격) · 낫 = 5m 밖 + 여덟 명에게 부채꼴(참격파) · 순서와 자리는 예시',
@@ -663,7 +685,7 @@
             kp: ['검 넷 · 도끼 여덟 · 낫 따로'] },
 
           { h: '혜성우 1: 꼭지점에서 시계 방향 세 번 → 산개나 쉐어', en: 'Void Stardust · Comet · Crushing Comet', cast: '혜성우',
-            d: [...D0(), WPN(SW, W3[SW], 1), WPN(AX, W3[AX], 1), WPN(SC1, W3[SC1], 1), ...CIR(VAL(RG(0)), 30, 1, 'warn'), ...CIR(VAL(RG(0)), 30, 2), ...CIR(VAL(RG(1)), 30, 2, 'warn'), ...CIR(VAL(RG(1)), 30, 3), ...CIR(VAL(RG(2)), 30, 3, 'warn'), ...CIR(VAL(RG(2)), 30, 4), ...SPZ(SPR8, 30, 5), ON('H1', [0, 0], 30, 6, 'buf', 6, { c: GRN })],
+            d: [...D0({ xy: W3[SC1] }), WPN(SW, W3[SW], 1), WPN(AX, W3[AX], 1), WPN(SC1, W3[SC1], 1), ...CIR(VAL(RG(0)), 30, 1, 'warn'), ...CIR(VAL(RG(0)), 30, 2), ...CIR(VAL(RG(1)), 30, 2, 'warn'), ...CIR(VAL(RG(1)), 30, 3), ...CIR(VAL(RG(2)), 30, 3, 'warn'), ...CIR(VAL(RG(2)), 30, 4), ...SPZ(SPR8, 30, 5), ON('H1', [0, 0], 30, 6, 'buf', 6, { c: GRN })],
             cap: '혜성우 = 발밑에 반지름 6m 원이 세 번(소혜성) → 혜성 = 모두에게 반지름 6m 산개, 또는 대혜성 = 반지름 6m 쉐어 · 무기 셋이 꽂힌 채 진행 · 둘째 혜성우에서는 남은 하나가 나옴',
             start: 0,
             steps: [
@@ -686,7 +708,7 @@
             kp: ['시계 방향 세 번', '산개 · 쉐어 확인'] },
 
           { h: '무기 공습 2 → 혜성우 2: 남은 하나가 나옴', en: 'Assault Evolved 2 · Void Stardust 2', cast: '무기 공습',
-            d: [...D0(), WPN(SC1, W3[SC1], 1, 1), DNT(W3[SC1], 1, 'warn'), DNT(W3[SC1], 2), ...FAN(W3[SC1], HD(W3[AX], W3[SC1]), 2), ...CIR(VAL(CV2[0]), 30, 3, 'warn'), ...CIR(VAL(CV2[0]), 30, 4), ...CIR(VAL(CV2[1]), 30, 4, 'warn'), ...CIR(VAL(CV2[1]), 30, 5), ...CIR(VAL(CV2[2]), 30, 5, 'warn'), ...CIR(VAL(CV2[2]), 30, 6), ON('H1', [0, 0], 30, 6, 'buf', 6, { c: GRN })],
+            d: [...D0({ xy: [0, -40] }), WPN(SW, W3[SW], 0, 1), WPN(AX, W3[AX], 0, 1), WPN(SC1, W3[SC1], 0, 2), DNT(W3[SC1], 1, 'warn'), DNT(W3[SC1], 2), ...FAN(W3[SC1], HD(W3[AX], W3[SC1]), 2), ...CIR(VAL(CV2[0]), 30, 3, 'warn'), ...CIR(VAL(CV2[0]), 30, 4), ...CIR(VAL(CV2[1]), 30, 4, 'warn'), ...CIR(VAL(CV2[1]), 30, 5), ...CIR(VAL(CV2[2]), 30, 5, 'warn'), ...CIR(VAL(CV2[2]), 30, 6), ON('H1', [0, 0], 30, 6, 'buf', 6, { c: GRN })],
             cap: '무기 셋을 앞 카드와 똑같이 처리(1분 35초부터 약 5초 간격) → 셋째 무기 바로 뒤에 소혜성 세 번 → 첫 혜성우가 산개였으면 이번에는 쉐어, 쉐어였으면 산개',
             start: 0,
             steps: [
@@ -713,7 +735,7 @@
         wake: '2분 21초쯤부터 · 전체 피해가 길게 이어짐.',
         cards: [
           { h: '지배의 검무 → 폭발 + 폭군의 허리케인: 선 사이에서 둘씩', en: 'Dance of Domination · Eye of the Hurricane', cast: '지배의 검무',
-            d: [...D0(), ...EXW(2, 3), ...EXP(3, 'warn'), ...EXP(4), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, EXS[r], 30, 4, 'buf', 4, { c: GRN }))],
+            d: [...D0({ xy: [0, -40] }), ...EXW(2, 3), ...EXP(3, 'warn'), ...EXP(4), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, EXS[r], 30, 4, 'buf', 4, { c: GRN }))],
             cap: '지배의 검무 = 전체 피해가 이어지고 흰 선 여섯이 남음 → 폭발(폭 10m)과 동시에 폭군의 허리케인 = 탱커와 힐러 또는 딜러 네 명에게 반지름 6m, 둘씩 나눠 맞음 · 선이 없는 쪽을 남쪽으로 놓고 셈',
             start: 0,
             steps: [
@@ -733,7 +755,7 @@
             kp: ['선 없는 쪽 = 남쪽', '둘씩'] },
 
           { h: '남은 맹격 → 대소용돌이 → 무기 여섯 가운데 셋', en: 'Charybdistopia · Ultimate Trophy Weapons · Assault Apex', cast: '무기 맹공습',
-            d: [...D0(), WPN(SW, W6[0][1], 2, 2, { dl: 0.1 }), WPN(SC1, W6[1][1], 2, 3, { dl: 0.3 }), WPN(AX, W6[2][1], 2, 4, { dl: 0.5 }),
+            d: [...D0(), WPN(SW, W6[0][1], 2, 3, { dl: 0.05 }), WPN(SC1, W6[1][1], 2, 4, { dl: 0.2 }), WPN(AX, W6[2][1], 2, 5, { dl: 0.35 }), ...[3, 4, 5].map(i => WPN(W6[i][0], W6[i][1], 2, 0, { dl: 0.05 + i * 0.15 })),
               ...XR(W6[0][1], W6H[0], 2, 'warn'), ...XR(W6[0][1], W6H[0], 3), ...HAY(W6[0][1], HLF(W6[0][1], W6H[0]), 3), DNT(W6[1][1], 3, 'warn'), DNT(W6[1][1], 4), ...FAN(W6[1][1], W6H[1], 4), ZC(W6[2][1], 40, 4, 'warn'), ZC(W6[2][1], 40, 5), ON('H1', [-10, -4], 30, 5, 'buf', 5, { c: GRN })],
             cap: '2분 44초 남은 맹격(낫이나 도끼) → 폭군의 대소용돌이 = 모두 체력 1 → 무기 여섯이 하나씩 나타남 · 둘째가 나온 방향(시계나 반시계)으로 끝까지 돎 · 공격 방식은 무기 공습과 같음 · 자리는 예시',
             start: 0,
@@ -756,9 +778,9 @@
             kp: ['첫째 7시 = 시계', '첫째 5시 = 반시계'] },
 
           { h: '맹공습 뒤 셋 → 대소용돌이 넷의 강풍: 둘씩 바깥으로', en: 'Assault Apex · Powerful Gust', cast: '무기 맹공습',
-            d: [...D0({ xy: W6[2][1] }), WPN(SW, W6[3][1], 1, 1), WPN(AX, W6[4][1], 1, 2), WPN(SC1, W6[5][1], 1, 3), WHL(0, W6[2][1], 1, 6), WHL(1, W6[3][1], 3, 6), WHL(2, W6[4][1], 4, 6), WHL(3, W6[5][1], 5, 6),
+            d: [...D0({ xy: W6[2][1] }), ...[3, 4, 5].map(i => WPN(W6[i][0], W6[i][1], 0, i - 1)), WHL(0, W6[2][1], 1, 6), WHL(1, W6[3][1], 3, 6), WHL(2, W6[4][1], 4, 6), WHL(3, W6[5][1], 5, 6),
               ...[[2, 1], [3, 3], [4, 4], [5, 5]].map(([i, a]) => WHZ(W6[i][1], a, 6)), ...XR(W6[3][1], W6H[3], 1, 'warn'), ...XR(W6[3][1], W6H[3], 2), ...HAY(W6[3][1], HLF(W6[3][1], W6H[3]), 2), ZC(W6[4][1], 40, 2, 'warn'), ZC(W6[4][1], 40, 3), ON('H1', [8, -6], 30, 3, 'buf', 3, { c: GRN }), DNT(W6[5][1], 3, 'warn'), DNT(W6[5][1], 4), ...FAN(W6[5][1], W6H[5], 4),
-              ...Object.keys(GST).map(r => CN(W6[GSW[r]][1], HD(W6[GSW[r]][1], GST[r]), 45, 6, 'bad', 6, { ok: [r], c: '#40b0a0' }))],
+              ...Object.keys(GST).map(r => CN(W6[GSW[r]][1], HD(W6[GSW[r]][1], GST[r]), 45, 6, 'bad', 6, { ok: [r], c: ORA }))],
             cap: '셋째부터 여섯째 무기 자리에 대소용돌이가 남음(닿으면 넉백과 디버프) · 여섯째는 늘 12시 → 강풍 = 대소용돌이마다 가장 가까운 두 명에게 부채꼴 → 둘씩 붙어 바깥으로',
             start: 0,
             steps: [
@@ -869,7 +891,7 @@
             kp: ['힐러 → 홀수 → 짝수'] },
 
           { h: '돌 2차 = D1 · D3: 1시 돌 뒤에서 직선 쉐어', en: 'Foregone Fatality · Fearsome Fireball', cast: '거대한 화염',
-            d: [...D0(YA), ROCK(0, RK.H1), ROCK(1, RK.H2, 0, 3), PORT(0, [-106, -30], 1, 3), PORT(1, [106, -10], 1, 3), TE(PT, 'T1', [-106, -30], [-58, -28], 1, 3, TBC), TE(PT + '#2', 'T2', [106, -10], [50, -8], 1, 3, TBC),
+            d: [...D0(YA), ROCK(0, RK.H1, 1), ROCK(1, RK.H2, 1, 4, { nh: 1 }), PORT(0, [-106, -30], 1, 3), PORT(1, [106, -10], 1, 3), TE(PT, 'T1', [-106, -30], [-58, -28], 1, 3, TBC), TE(PT + '#2', 'T2', [106, -10], [50, -8], 1, 3, TBC),
               ON('D1', RK.D1, 20, 2, 'bad', 2, { ok: ['D1'], c: ORA }), ON('D3', RK.D3, 20, 2, 'bad', 2, { ok: ['D3'], c: ORA }), RAY(C0, RK.H2, 30, 1, 'warn'), RAY(C0, RK.H2, 30, 2, 'buf', 2, { c: GRN }), ROCK(2, RK.D1, 3), ROCK(3, RK.D3, 3), ZC(RK.H2, 40, 3, 'warn'), ZC(RK.H2, 40, 4)],
             cap: '필멸선 = 포탈 둘이 돌에 잇는 탱커 줄(약 45만) · 끊지 못하면 돌이 부서짐 · T1은 11시 돌들, T2는 1시부터 7시까지의 돌 · 직선 쉐어를 맞은 돌은 반지름 8m로 터짐',
             start: 0,
@@ -889,8 +911,8 @@
             kp: ['돌이 앞 · 사람이 뒤', '맞은 돌 = 폭발'] },
 
           { h: '돌 3차 = D2 · D4: 5시 돌 뒤 → 7시 돌 뒤', en: 'Fearsome Fireball 3 · 4', cast: '거대한 화염',
-            d: [...D0(YA), ROCK(0, RK.H1), ROCK(1, RK.D3), ROCK(2, RK.D1, 0, 3), PORT(0, [-106, -56], 1, 5), PORT(1, [60, 106], 1, 5), TE(PT, 'T1', [-106, -56], [-78, -44], 1, 5, TBC), TE(PT + '#2', 'T2', [60, 106], [60, 40], 1, 5, TBC),
-              ON('D2', RK.D2, 20, 2, 'bad', 2, { ok: ['D2'], c: ORA }), ON('D4', RK.D4, 20, 2, 'bad', 2, { ok: ['D4'], c: ORA }), RAY(C0, RK.D1, 30, 1, 'warn'), RAY(C0, RK.D1, 30, 2, 'buf', 2, { c: GRN }), ROCK(3, RK.D2, 3, 5), ROCK(4, RK.D4, 3), ZC(RK.D1, 40, 3, 'warn'), ZC(RK.D1, 40, 4), RAY(C0, RK.D2, 30, 4, 'warn'), RAY(C0, RK.D2, 30, 5, 'buf', 5, { c: GRN }), ZC(RK.D2, 40, 6, 'bad', 6)],
+            d: [...D0(YA), ROCK(0, RK.H1), ROCK(3, RK.D3), ROCK(2, RK.D1, 0, 4, { nh: 1 }), PORT(0, [-106, -56], 1, 5), PORT(1, [60, 106], 1, 5), TE(PT, 'T1', [-106, -56], [-78, -44], 1, 5, TBC), TE(PT + '#2', 'T2', [60, 106], [60, 40], 1, 5, TBC),
+              ON('D2', RK.D2, 20, 2, 'bad', 2, { ok: ['D2'], c: ORA }), ON('D4', RK.D4, 20, 2, 'bad', 2, { ok: ['D4'], c: ORA }), RAY(C0, RK.D1, 30, 1, 'warn'), RAY(C0, RK.D1, 30, 2, 'buf', 2, { c: GRN }), ROCK(4, RK.D2, 3, 6, { nh: 1 }), ROCK(5, RK.D4, 3), ZC(RK.D1, 40, 3, 'warn'), ZC(RK.D1, 40, 4), RAY(C0, RK.D2, 30, 4, 'warn'), RAY(C0, RK.D2, 30, 5, 'buf', 5, { c: GRN }), ZC(RK.D2, 40, 6, 'bad', 6)],
             cap: '같은 순서를 두 번 더: 5시 돌 뒤에서 셋째 직선, 7시 돌 뒤에서 넷째 직선 · 맞은 돌은 차례로 터지고 11시의 돌 셋만 남음',
             start: 0,
             steps: [
@@ -907,13 +929,13 @@
               { s: '물러남', cast: '거대한 화염', by: TY, mv: { H1: [-36, 60], H2: [-24, 70], D1: [-48, 48], D3: [-36, 78], D2: [-60, 58], T2: [72, 60], D4: [-60, -80] }, face: 225, mk: [] },
               { s: '7시 돌 뒤', cast: '거대한 화염', by: TY, mv: S(BHD(['D2', 'D1', 'H1', 'H2'], 225), { D3: [-52, 52] }), face: 225, mk: ['T1', 'T2'], mkc: TBC },
               { s: '넷째 직선', cast: '거대한 화염', by: TY, face: 225, hits: { n: 1 }, mk: ['T1', 'T2'], mkc: TBC },
-              { s: '11시로', cast: '폭발', by: CO + '#4', mv: GO(['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], [[-78, -44], [-40, -76], [-84, -16], [-72, -8], [-88, -32], [-66, -20], [-96, -20], [-60, -80]]), face: 315, mk: [] }
+              { s: '11시로', cast: '폭발', by: CO + '#5', mv: GO(['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], [[-78, -44], [-40, -76], [-84, -16], [-72, -8], [-88, -32], [-66, -20], [-96, -20], [-60, -80]]), face: 315, mk: [] }
             ],
             roles: [['11시 돌 줄', '방어 기술'], ['1시~7시 돌 줄', '방어 기술'], ['5시 → 7시', '광역 치유'], ['5시 → 7시', '광역 치유'], ['5시 → 7시', ''], ['7시 돌', ''], ['5시 → 7시', ''], ['11시 셋째 돌', '']],
             kp: ['11시에 돌 셋 남기기'] },
 
           { h: '폭군 강하: 삼형제별 = 돌 셋이 한 줄인 11시 끝', en: 'Triple Tyrannhilation', cast: '폭군 강하: 삼형제별',
-            d: [...D0(YA), ROCK(0, RK.H1, 0, 2), ROCK(1, RK.D3, 0, 3), ROCK(2, RK.D4, 0, 4), SHB([RK.H1, RK.D3, RK.D4], 1, 'warn'), SHB([RK.H1, RK.D3, RK.D4], 2), SHB([RK.D3, RK.D4], 3), SHB([RK.D4], 4)],
+            d: [...D0(YA), ROCK(0, RK.H1, 0, 2), ROCK(3, RK.D3, 0, 3), ROCK(5, RK.D4, 0, 4), SHB([RK.H1, RK.D3, RK.D4], 1, 'warn'), SHB([RK.H1, RK.D3, RK.D4], 2), SHB([RK.D3, RK.D4], 3), SHB([RK.D4], 4)],
             cap: '폭군 강하: 삼형제별 = 온 무대 즉사 충격파 세 번 · 한 번마다 보스와 가까운 돌이 하나씩 부서짐 → 돌 셋 뒤인 11시 꼭지점 · 돌 뒤 그림자는 여덟 명이 보이게 넓게 그림',
             start: 0,
             steps: [
@@ -934,7 +956,7 @@
           { h: '절명격 = 홀수조 서쪽 · 짝수조 동쪽으로 15m 넉백', en: 'Flatliner', cast: '절명격',
             d: [...DW('넓게'), BQ([0, -100], [0, 100], 50, 1, 'warn'), BQ([0, -100], [0, 100], 50, 2, 'bad', 2, { ok: R8 }), AW([-40, 0], [-90, 0], 1), AW([40, 0], [90, 0], 1)],
             cap: '절명격 = 가운데 폭 10m 세로 띠 + 한가운데에서 15m 넉백(넉백 방지 안 통함) → 무대가 둘로 갈라짐 · 날아간 뒤 가볍게 흩어져 선 대상을 바로 확인',
-            start: 0,
+            start: COR8,
             steps: [
               '[절명격] 홀수조는 서쪽, 짝수조는 동쪽: 보스 바로 옆에 섬.',
               '[절명격] 15m 밀려나고 가운데가 무너짐: 무대마다 네 명.'
@@ -968,7 +990,7 @@
             kp: ['가까운 선 = 건너편', '먼 선 · 선 없음 = 같은 무대'] },
 
           { h: '화염 숨결 + 원 셋 → 흰 선 없는 줄에서 한 줄씩', en: 'Fire Breath · Majestic Meteowrath · Majestic Meteorain', cast: '화염 숨결',
-            d: [...DW(), ...PW.map((p, i) => PORT(i, p)), PORT(4, [LAN[0], -106], 0, 0, '틈'), PORT(5, [LAN[1], 106], 0, 0, '틈'), ...LAN.map(x => WLN([x, -100], [x, 100], 0, 4)), ...W1L.map(([p, r]) => TE(NM(PT, PW.indexOf(p)), r, p, C0, 0, 5, PUR)),
+            d: [...DW(), ...PW.map((p, i) => PORT(i, p)), PORT(4, [LAN[0], -106], 0, 0, '틈'), PORT(5, [LAN[1], 106], 0, 0, '틈'), ...LAN.map(x => WLN([x, -100], [x, 100], 0, 4)), ...W1L.map(([p, r]) => TE(NM(PT, PW.indexOf(p)), r, p, C0, 1, 5, PUR)),
               ...CIR(CPD[0], 30, 2, 'warn'), ...CIR(CPD[0], 30, 3), ...CIR(CPD[1], 30, 3, 'warn'), ...CIR(CPD[1], 30, 4), ...LANZ(LAN, 5), ...WRT(W1L, 5), ...BRL(['H1', 'T1', 'D4', 'H2'], B1, 5)],
             cap: '화염 숨결 = 보스와 가까운 네 명에게 폭 6m 직선 · 그사이 모두의 발밑에 반지름 6m 원이 세 번 · 분노의 챔피언 메테오 = 포탈에서 선 대상에게 폭 10m, 멀수록 약함 · 챔피언 메테오선 = 흰 선이 폭 10m',
             start: 0,
@@ -1038,7 +1060,7 @@
         wake: '8분 2초쯤 무대 복구 → 화염 기류와 궤도선 한 번 더 → 8분 57초 메테오 쇄도.',
         cards: [
           { h: '무대 복구 · 화염 기류 2 = T2 → T1 나눠 받기 · 궤도선 2', en: 'Crown of Arcadia · Great Wall of Fire 2', cast: '화염 기류',
-            d: [...DW('서붕괴'), RAY(C0, [0, -34], 30, 2, 'buf', 2, { c: RED }), RAY(C0, [0, -34], 30, 3, 'warn'), RAY(C0, [0, -34], 30, 4), RAY(C0, GX2, 30, 3, 'warn'), RAY(C0, GX2, 30, 4, 'buf', 4, { c: RED }), RAY(C0, GX2, 30, 5, 'warn')],
+            d: [...DW('서붕괴'), RAY(C0, [0, -34], 30, 2, 'buf', 2, { c: RED }), RAY(C0, [0, -34], 30, 3, 'warn'), RAY(C0, [0, -34], 30, 4), BQ(C0, GX3, 30, 3, 'warn'), BQ(C0, GX3, 30, 4, 'buf', 4, { c: RED }), BQ(C0, GX3, 30, 5, 'warn')],
             cap: '아르카디아의 제왕으로 무대가 돌아온 뒤 화염 기류 2: 첫 직선은 T2가 앞, 둘째는 T1이 앞에서 둘이 나눠 맞음 · 이어서 궤도선 2는 처음과 같은 방법 · 끝나면 다시 아르카디아의 제왕',
             start: 0,
             steps: [
@@ -1059,9 +1081,9 @@
             kp: ['T2 먼저 · T1 나중'] },
 
           { h: '메테오 쇄도: 표식 둘은 동서 변 · 여섯은 시계 방향', en: 'Ecliptic Stampede · Mammoth Meteor · Atomic Impact', cast: '메테오 쇄도',
-            d: [...D0(YA), ...[[78, -78], [-78, 78]].flatMap(p => [ZC(p, 110, 2, 'warn', 2, { falloff: 0.3 }), ZC(p, 110, 3, 'bad', 3, { falloff: 0.3 })]), ON('H1', AIW[0], 25, 3, 'bad', 3, { ok: ['H1'] }), ON('D4', AIE[0], 25, 3, 'bad', 3, { ok: ['D4'] }), ...CIR([AIW[0], AIE[0]], 25, 4, 'bad', 5), ...CIR([...AIW.slice(1, 4), ...AIE.slice(1, 4)], 25, 5, 'bad', 5), ...CIR(VAL(SIX(PQ[0])), 30, 3, 'warn'), ...CIR(VAL(SIX(PQ[0])), 30, 4), ...CIR(VAL(SIX(PQ[1])), 30, 4, 'warn'), ...CIR(VAL(SIX(PQ[1])), 30, 5)],
+            d: [...D0(YA), ...[[78, -78], [-78, 78]].flatMap(p => [ZC(p, 110, 2, 'warn', 2, { falloff: 0.3 }), ZC(p, 110, 3, 'bad', 3, { falloff: 0.3 })]), ON('H1', AIW[0], 25, 3, 'bad', 3, { ok: ['H1'] }), ON('D4', AIE[0], 25, 3, 'bad', 3, { ok: ['D4'] }), ...[0, 1, 2, 3, 4, 5].flatMap(i => [AIW[i], AIE[i]].map(q => ({ z: 'c', xy: q, r: 25, k: 'bad', clip: 1, fall: 0, sq: i ? i < 3 ? 4 : 5 : 4, gq: 90, ...(i ? { dl: [0, 0.3, 0.6, 0.1, 0.4, 0.75][i] } : {}) }))), ...CIR(VAL(SIX(PQ[0])), 30, 3, 'warn'), ...CIR(VAL(SIX(PQ[0])), 30, 4), ...CIR(VAL(SIX(PQ[1])), 30, 4, 'warn'), ...CIR(VAL(SIX(PQ[1])), 30, 5)],
             cap: '메테오 쇄도 = 보스와 먼 네 명 가운데 둘에게 표식 · 초거대 메테오 = 마주 보는 두 모서리(멀수록 약함) · 융해 착탄 = 표식 자리에 반지름 5m가 여섯 번, 바닥에 남음 · 나머지 여섯 발밑에는 반지름 6m 원이 여섯 번',
-            start: 0,
+            start: S(HOME, { T2: [-22, -20] }),
             steps: [
               '[메테오 쇄도] 탱커와 근거리는 보스에게 바짝, 힐러와 원거리는 6시에 옆으로 늘어섬: H1 · D3 · D4 · H2 순서.',
               '[초거대 메테오] 두 명에게 표식(예시 H1 · D4): 왼쪽 사람은 서쪽 변, 오른쪽 사람은 동쪽 변에서 메테오 반대편으로.',
@@ -1074,14 +1096,14 @@
               { s: '표식 = 반대편', cast: '초거대 메테오', by: TY, mv: { H1: [-93, -50], D4: [93, 50], D3: [-9, 20], H2: [9, 20] }, face: 0, mk: ['H1', 'D4'], mkc: RED },
               { s: '첫 자국', cast: '초거대 메테오', by: TY, mv: SIX(PQ[0]), face: 0, mk: ['H1', 'D4'], mkc: RED },
               { s: '변을 따라', cast: '융해 착탄', by: TY, mv: S({ H1: [-93, 40], D4: [93, -40] }, SIX(PQ[1])), face: 0, mk: ['H1', 'D4'], mkc: RED },
-              { s: '안으로', cast: '융해 착탄', by: TY, mv: S({ H1: [-66, 24], D4: [66, -24] }, SIX(PQ[2])), face: 0, mk: ['H1', 'D4'], mkc: RED }
+              { s: '안으로', cast: '융해 착탄', by: TY, mv: S({ H1: [[-68, 36], [-64, 4], [-36, 0]], D4: [[68, -36], [64, -4], [42, -24]] }, SIX(PQ[2])), face: 0, mk: ['H1', 'D4'], mkc: RED }
             ],
             roles: [['보스 곁', ''], ['보스 곁', ''], ['남쪽 줄 첫째', '광역 치유'], ['남쪽 줄 넷째', '광역 치유'], ['보스 곁', ''], ['보스 곁', ''], ['남쪽 줄 둘째', ''], ['남쪽 줄 셋째', '']],
             sw: { 3: '자국이 남아서 가운데에 놓으면 탑과 모서리로 갈 길이 막힘 → 끝까지 동서 변에 붙여 놓음.' },
             kp: ['표식 = 동서 변', '여섯 = 시계 방향'] },
 
           { h: '탑 넷 → 분노: 포탈 반대편 왼쪽 꼭지점', en: 'Cosmic Kiss · Weighty Impact · Majestic Meteowrath', cast: '착탄',
-            d: [...D0(YA), ...CIR([...AIW, ...AIE], 25, 1, 'bad', 4), ...TWR(TWA.slice(0, 2), 1, 2, '#ff9a60'), ...TWR(TWA.slice(2), 1, 2), ...PC4.map((p, i) => PORT(i, p, 3, 4)), ...C4L.map(([p, r]) => TE(NM(PT, PC4.indexOf(p)), r, p, C0, 3, 4, PUR)), ...C4L.map(([p, r, q]) => RAY(p, q, 50, 4, 'bad', 4, { ok: [r], c: RED }))],
+            d: [...D0(YA), ...PUD, ...TWR(TWA.slice(0, 2), 1, 2, '#ff9a60'), ...TWR(TWA.slice(2), 1, 2), ...PC4.map((p, i) => PORT(i, p, 3, 4)), ...C4L.map(([p, r]) => TE(NM(PT, PC4.indexOf(p)), r, p, C0, 3, 4, PUR)), ...C4L.map(([p, r, q]) => RAY(p, q, 50, 4, 'bad', 4, { ok: [r], c: RED }))],
             cap: '착탄 = 1인 탑 둘(탱커, 약 51만) · 겹착탄 = 2인 탑 둘 · 12시부터 시계 방향으로 T1 → T2, D1 → D2, 표식 없던 힐러와 원거리는 H1 → D3 → D4 → H2 → 탑 가운데와 가까웠던 네 명에게 포탈 선',
             start: 0,
             steps: [
@@ -1093,7 +1115,7 @@
             seq: [
               { s: '탑 나누기', cast: '착탄', by: TY, mv: { T1: [30, -36], T2: [-30, -36], D1: [24, 32], D3: [36, 42], D2: [-24, 32], H2: [-36, 42], H1: [-28, 0], D4: [28, 0] }, face: 0, mk: [] },
               { s: '탑 밟기', cast: '겹착탄', by: TY, mv: { T1: TWA[0], T2: TWA[1], D3: TWA[2], H2: TWA[3], D1: [27, 37], D2: [-27, 37] }, face: 0 },
-              { s: '선 → 꼭지점', cast: '분노의 챔피언 메테오', by: PT, mv: S(CNR, INN), face: 0, mk: ['T1', 'T2', 'H2', 'D3'], mkc: PUR },
+              { s: '선 → 꼭지점', cast: '분노의 챔피언 메테오', by: PT, mv: S(CNP, INN), face: 0, mk: ['T1', 'T2', 'H2', 'D3'], mkc: PUR },
               { s: '직선 넷', cast: '분노의 챔피언 메테오', by: PT, face: 0, hits: { n: 1 }, mk: ['T1', 'T2', 'H2', 'D3'], mkc: PUR }
             ],
             roles: [['1인 탑 첫째', '방어 기술'], ['1인 탑 둘째', '방어 기술'], ['2인 탑 · 표식', '광역 치유'], ['2인 탑 · 표식', '광역 치유'], ['2인 탑 첫째', ''], ['2인 탑 둘째', ''], ['2인 탑 · 표식', ''], ['2인 탑 · 표식', '']],
@@ -1101,7 +1123,7 @@
             kp: ['1인 = 탱커', '포탈 반대 왼쪽'] },
 
           { h: '회전화염: 네 갈래 = 둘씩 · 두 갈래 = 넷씩', en: 'Four-way / Two-way Fireball', cast: '네 갈래 회전화염',
-            d: [...D0(YA), ...CIR([...AIW, ...AIE], 25, 1, 'bad', 4), ...[45, 135, 225, 315].flatMap(a => [RAY(C0, P(a, 40), 30, 1, 'warn'), RAY(C0, P(a, 40), 30, 2, 'buf', 2, { c: GRN })]), ...[0, 180].flatMap(a => [RAY(C0, P(a, 40), 30, 3, 'warn'), RAY(C0, P(a, 40), 30, 4, 'buf', 4, { c: GRN })])],
+            d: [...D0(YA), ...PUD, ...[45, 135, 225, 315].flatMap(a => [RAY(C0, P(a, 40), 30, 1, 'warn'), RAY(C0, P(a, 40), 30, 2, 'buf', 2, { c: GRN })]), ...[0, 180].flatMap(a => [RAY(C0, P(a, 40), 30, 3, 'warn'), RAY(C0, P(a, 40), 30, 4, 'buf', 4, { c: GRN })])],
             cap: '네 갈래 회전화염 = 보스와 가까운 네 명에게 폭 6m 직선, 둘씩 나눠 맞음 · 두 갈래 회전화염 = 가까운 두 명에게, 넷씩 · 앞사람이 가장 아픔 · 선을 맞은 네 명은 화염 저항이 낮아져 있어 늘 뒤쪽',
             start: 0,
             steps: [
@@ -1112,7 +1134,7 @@
             ],
             seq: [
               { s: '앞자리 넷', cast: '네 갈래 회전화염', by: TY, mv: S(CNR, INN), face: 0, mk: [] },
-              { s: '둘씩', cast: '네 갈래 회전화염', by: TY, mv: S(INN, { H2: P(315, 34), D3: P(45, 34), T1: P(135, 34), T2: P(225, 34) }), face: 0, hits: { n: 1 } },
+              { s: '둘씩', cast: '네 갈래 회전화염', by: TY, mv: S(INN, { H2: P(315, 34), D3: [[62, -74], P(45, 34)], T1: P(135, 34), T2: [[-62, 74], P(225, 34)] }), face: 0, hits: { n: 1 } },
               { s: '두 갈래라면', cast: '두 갈래 회전화염', by: TY, mv: S({ D1: [0, -16], H1: [0, -28], D2: [0, 16], D4: [0, 28] }, { H2: [-30, -40], D3: [30, -40], T2: [-30, 40], T1: [30, 40] }), face: 0 },
               { s: '넷씩', cast: '두 갈래 회전화염', by: TY, mv: { H2: [-6, -40], D3: [6, -40], T2: [-6, 40], T1: [6, 40] }, face: 0, hits: { n: 1 } }
             ],
@@ -1145,7 +1167,7 @@
             roles: [['2회차 무적', '3회차 생존기'], ['1회차 무적', '3회차 생존기'], ['탱커 집중 치유', ''], ['탱커 집중 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['T2 → T1 → 둘이', '11분 2초 전멸'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['검 · 도끼 · 낫', '모여? 흩어져?', '검 = 넷씩 · 도끼 = 가운데 여덟 · 낫 = 8방향.'],
       ['맹공습', '어느 쪽으로 돌아?', '첫째가 7시면 시계, 5시면 시계 반대.'],
