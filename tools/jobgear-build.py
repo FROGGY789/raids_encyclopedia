@@ -43,7 +43,8 @@ def num(v):
     except Exception: return 0
 
 
-JOBS = ['PLD', 'WAR', 'DRK', 'GNB', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT', 'WHM', 'SCH', 'AST', 'SGE']
+JOBS = ['PLD', 'WAR', 'DRK', 'GNB', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT', 'WHM', 'SCH', 'AST', 'SGE', 'BLU']
+LIM = {'BLU'}  # 한정 직업: 혼자만 있는 옷이라 레벨 · 희귀도 · 8직업 조건을 안 봄 (청마도사 · 마수조련사는 한섭 데이터에 옷이 생기면 추가)
 SLOT = {3: 'head', 4: 'body', 5: 'hands', 7: 'legs', 8: 'feet', 15: 'body', 16: 'body', 19: 'body', 20: 'body', 21: 'body', 22: 'body', 23: 'body', 18: 'legs'}
 SLOT_ORD = ['head', 'body', 'hands', 'legs', 'feet']
 EXP = [(50, 'arr', '신생'), (60, 'hw', '창천'), (70, 'sb', '홍련'), (80, 'shb', '칠흑'), (90, 'ew', '효월'), (100, 'dt', '황금')]
@@ -80,9 +81,9 @@ if EN_ITEM:
 cand = {}
 for i, r in ITEM.items():
     cj, s = num(r[c['ClassJobCategory']]), num(r[c['EquipSlotCategory']])
-    if cj not in SINGLE or s not in SLOT or num(r[c['Rarity']]) != 3: continue
+    if cj not in SINGLE or s not in SLOT or (num(r[c['Rarity']]) != 3 and SINGLE[cj] not in LIM): continue
     lv, il = num(r[c['Level{Equip}']]), num(r[c['Level{Item}']])
-    if lv < 45 or il < 50 or not r[c['Name']]: continue
+    if not r[c['Name']] or ((lv < 45 or il < 50) and SINGLE[cj] not in LIM): continue
     cand[i] = dict(id=i, job=SINGLE[cj], slot=SLOT[s], lv=lv, il=il, ko=r[c['Name']], icon=num(r[c['Icon']]), model=r[c['Model{Main}']], dy=num(r[c['DyeCount']]))
 
 # ---------- 얻는 곳 ----------
@@ -160,8 +161,8 @@ for r in rows:
 def ilg(il): return 55 if il in (50, 55) else il
 def aug(n): return n.startswith('보강된 ')
 T = collections.defaultdict(lambda: collections.defaultdict(list))  # (ilg, aug) → job → [piece]
-for p in cand.values(): T[(ilg(p['il']), aug(p['ko']))][p['job']].append(p)
-tiers = {k: v for k, v in T.items() if sum(1 for L in v.values() if len(L) >= 4) >= 8}
+for p in cand.values(): T[(ilg(p['il']) + 10000, False) if p['job'] in LIM else (ilg(p['il']), aug(p['ko']))][p['job']].append(p)
+tiers = {k: v for k, v in T.items() if k[0] > 10000 or sum(1 for L in v.values() if len(L) >= 4) >= 8}
 dropped = {k: len(v) for k, v in T.items() if k not in tiers}
 
 

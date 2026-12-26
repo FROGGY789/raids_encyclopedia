@@ -3,7 +3,7 @@
 
   python3 -I tools/jobgear-webp.py <받은 사진 폴더> assets/jobgear <크기표.json>
 
-  폭 240px (카드에서 150px · 휴대폰 104px 로 보임) · webp 품질 72
+  폭 450px (카드에서 232px · 휴대폰 138px 로 보임) · webp 품질 72
   크기표 { key: [폭, 높이, 바탕색] } — 바탕색은 사진 네 귀퉁이 평균 (세로 비율이 다른 사진을 카드 칸에 맞출 때 남는 곳 색)
   → tools/jobgear-build.py 세 번째 인자로 넣으면 jobgear.json 카드에 ph 로 들어감
 """
@@ -11,7 +11,7 @@ import json, os, sys
 from PIL import Image
 
 SRC, OUT, DIMS = sys.argv[1], sys.argv[2], sys.argv[3]
-W = 240
+W = 450
 os.makedirs(OUT, exist_ok=True)
 res = {}
 for fn in sorted(os.listdir(SRC)):

@@ -63,7 +63,7 @@ def worn(images):
     return L
 
 
-def url_of(fn, w=360):
+def url_of(fn, w=600):
     d = api(action='query', titles='File:' + fn, prop='imageinfo', iiprop='url', iiurlwidth=w)
     for p in d['query']['pages'].values():
         ii = p.get('imageinfo')
