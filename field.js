@@ -412,7 +412,7 @@
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
-  //   style 은 건드리지 않음 (확대 · 이름표 · 말풍선 위치를 스크립트가 잡음) · 확대 버튼(pz-*)은 남김
+  //   style 은 건드리지 않음 (확대 · 이름표 · 말풍선 위치를 스크립트가 잡음) · 확대 버튼(pz-*)은 남김 (확대 중인 지도 틀도 pz-on 이라 data-pz 가 있으면 틀로 봄 — 안 그러면 지도가 하나 더 붙음)
   const PZK = /^pz-/;
   function morph(a, b, top) {
     if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
@@ -424,7 +424,7 @@
         if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
       }
     }
-    const A = [...a.childNodes].filter(n => !(n.nodeType === 1 && [...n.classList].some(c => PZK.test(c))) && n.nodeType !== 8), B = [...b.childNodes].filter(n => n.nodeType !== 8);
+    const A = [...a.childNodes].filter(n => !(n.nodeType === 1 && !n.hasAttribute('data-pz') && [...n.classList].some(c => PZK.test(c))) && n.nodeType !== 8), B = [...b.childNodes].filter(n => n.nodeType !== 8);
     for (let i = 0; i < B.length; i++) {
       const x = A[i], y = B[i];
       if (!x) { a.appendChild(y.cloneNode(true)); continue; }
