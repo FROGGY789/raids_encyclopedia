@@ -290,6 +290,7 @@
   let shown = null; // 직전에 그린 { k, i } → 단계를 마치면 다음 단계로 미끄러짐
   let carRO = null, swipe = null;
   function stageIdx(se, j) { const T = se.stages.length, v = SI[se.key + '|' + j]; return v != null && v >= 0 && v < T ? v : Math.min(done(se, j), T - 1); }
+  const undT = (i, n) => i === n - 1 ? '완료 취소' : `${i + 1}단계부터 완료 취소`; // 단계는 차례대로라 앞 단계를 풀면 뒤 단계도 같이 풀림
   function stageSlide(se, j, i, n, cur) {
     const st = se.stages[i], T = se.stages.length, q = questOf(st, j), wp = st.weapons && st.weapons[j], mats = matsOf(st, j), how = howOf(st, j);
     const cls = i < n ? 'ok' : i === n ? 'now' : 'lk';
@@ -306,7 +307,7 @@
         ${lostHtml(st, j)}
         ${i === n ? `<div class="bt"><button type="button" class="go" data-adv="1">✓ ${i + 1}단계 마쳤어요</button></div>` : ''}</div>${maps.length ? `<div class="bxm">${maps.join('')}</div>` : ''}</div>`;
     return `<section class="qsl ${cls}${i === cur ? ' qon' : ''}" data-si="${i}" role="group" aria-roledescription="단계" aria-label="${i + 1}단계 / ${T}단계"${i === cur ? '' : ' aria-hidden="true" inert'}>
-      <div class="slh"><span class="bn">${i < n ? '✓' : i + 1}</span><div class="slt"><h4><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}${i < n ? pill('p-ok', '완료') : i === n ? pill('p-now', '지금 할 것') : pill('p-lk', '다음')}</h4>${st.sum ? `<p>${esc(st.sum)}</p>` : ''}</div></div>${box}</section>`;
+      <div class="slh">${i < n ? `<button type="button" class="bn" data-und="${i}" title="${undT(i, n)}" aria-label="${undT(i, n)}">${CK}</button>` : `<span class="bn">${i + 1}</span>`}<div class="slt"><h4><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}${i < n ? pill('p-ok', '완료') + `<button type="button" class="pl p-un" data-und="${i}">${undT(i, n)}</button>` : i === n ? pill('p-now', '지금 할 것') : pill('p-lk', '다음')}</h4>${st.sum ? `<p>${esc(st.sum)}</p>` : ''}</div></div>${box}</section>`;
   }
   // 우주 도구: 이 단계까지 쌓아야 하는 연구 점수 (데이터 번호마다 한 줄)
   const rsNeed = (se, i) => (se.stages[i] && se.stages[i].rs) || [];
@@ -667,6 +668,7 @@
       if (st) for (const m of matsOf(st, jb)) { const v = (S.m[m.id] | 0) - (m.n || 0); if (v > 0) S.m[m.id] = v; else delete S.m[m.id]; }
       S.r[k] = Math.min(se.stages.length, i + 1); SI[k] = Math.min(se.stages.length - 1, i + 1); S.open = {}; save(); draw(); return;
     }
+    if (b.dataset.und && se) { const k = se.key + '|' + S[JK()], i = +b.dataset.und; S.r[k] = i; SI[k] = i; save(); redrawKeep('[data-adv]'); return; } // 완료 취소: 그 단계가 다시 「지금 할 것」
     if (b.dataset.gj && se) { const k = se.key + '|' + b.dataset.gj, i = +b.dataset.gi; S.r[k] = (S.r[k] || 0) === i + 1 ? i : i + 1; delete SI[k]; save(); draw(); return; }
   }
   const onResize = () => { if (root) placeInd(null); };
@@ -745,6 +747,8 @@
 .jqs .qsl .qm figcaption{font-size:12.5px;line-height:18px}
 .jqs .cbot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .jqs .cbn{all:unset;cursor:pointer;height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 16px 0;border-radius:999px;font:700 13.5px/1 ${F};white-space:nowrap;background:#f1eff6;color:var(--tx);transition:background .2s,opacity .2s}
+.jqs .p-un{cursor:pointer;border:0;margin:0;-webkit-appearance:none;appearance:none;background:transparent;box-shadow:inset 0 0 0 1px #cfcadd;color:var(--sub);letter-spacing:0}.jqs .p-un:hover{background:#efedf3;color:var(--tx)}.jqs .p-un:focus-visible{outline:2px solid var(--ac);outline-offset:2px}:root:not([data-theme="light"]) .jqs .p-un:hover{color:#1d1a2b}
+.jqs button.bn svg{width:24px;height:24px;display:block}.jqs button.bn.bn{padding:0}.jqs button.bn{border:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;font-family:inherit;transition:filter .15s}.jqs button.bn:hover{filter:brightness(1.1)}.jqs button.bn:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .jqs .cbn:hover:not(:disabled){background:#e4e0ee}.jqs .cbn:disabled{opacity:.35;cursor:default}
 .jqs .cpos{font-size:13px;color:var(--sub);font-weight:700}.jqs .cpos b{color:var(--tx);font-size:15px}
 @container (max-width:620px){.jqs .qsl .box.hm{grid-template-columns:1fr}.jqs .qsl .box.hm .bxm{display:grid;grid-template-columns:1fr;max-width:420px}.jqs .qsl .box.hr .bxm{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}}
