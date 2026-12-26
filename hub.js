@@ -122,7 +122,7 @@ html.jh-pad body{padding-top:0}
 /* 검색 막대는 위쪽 · 단축바는 맨 아래. 누르면 이 자리(.jh-fw)에서 아래로 펼쳐짐 (find.js 의 inl) */
 .jh-fw{position:relative;z-index:6;width:min(620px,100%);margin:clamp(40px,9vh,120px) auto 0;flex:none}.jh-in.jd>.jh-dock{margin-top:auto}
 @media(max-width:760px){.jh-fw{margin-top:46px}.jh-find{height:52px}.jh-find i{display:none}}
-@media(max-width:380px){.jd-ttl{font-size:30px}}
+@media(max-width:380px){.jd-ttl{font-size:30px}}@media(max-width:384px){.jnav.jnav .cn{display:none}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
 /* ---- 🔔 공용 알람 (오른쪽 위 늘 떠 있음) ---- */
@@ -335,6 +335,12 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   function loadAch() {
     if (window.JamAch && window.JamAch.mount) return Promise.resolve(window.JamAch);
     return acLoad || (acLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ach.js?v=' + VER; s.onload = () => ok(window.JamAch); s.onerror = () => { acLoad = null; no(new Error('업적 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  // 다른 화면에서 업적을 체크 → 로그인했으면 계정에 바로 (바꾼 때를 적기 전에 불러야 함: 아직 못 올린 것이 남아 있었는지 봄)
+  function achMark(id, on) {
+    const A = window.JamAuth, ok = A && A.active && A.ready && A.user && A.can('ach.sync') === 'w'; if (!ok && !window.JamAch) return;
+    let pend = false; try { const t = JSON.parse(localStorage.getItem('jamkeon.ach.t') || '0'), m = JSON.parse(localStorage.getItem('jamkeon.ach.sync') || '{}'); pend = t > (m.t || 0); } catch (e) {}
+    loadAch().then(a => a.mark(id, on, pend)).catch(() => {});
   }
   function openAch() {
     if (!ach) { ach = document.createElement('div'); ach.className = 'jb jac-host'; document.body.appendChild(ach); ach.innerHTML = '<div class="jb-in"><div class="jb-empty">업적 여는 중…</div></div>'; }
@@ -869,5 +875,5 @@ html.jgated body{overflow:hidden}`;
     if (!el) return; const tall = el.offsetHeight > innerHeight * .6; if (tall) el.style.scrollMarginTop = '84px'; el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: RM ? 'auto' : 'smooth' });
     if (el.animate) el.animate([{ boxShadow: '0 0 0 3px rgba(109,79,224,.95)' }, { boxShadow: '0 0 0 3px rgba(109,79,224,.95)', offset: .6 }, { boxShadow: '0 0 0 3px rgba(109,79,224,0)' }], { duration: 2200, easing: 'ease' });
   }
-  window.JamHub = { findName: FIND_NAME, findLoad: loadFind, go: k => go(k), show, open: openAt, flash, art: (k, x) => ART[k] ? navIc(k, x) : '', renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
+  window.JamHub = { achMark, findName: FIND_NAME, findLoad: loadFind, go: k => go(k), show, open: openAt, flash, art: (k, x) => ART[k] ? navIc(k, x) : '', renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
 })();

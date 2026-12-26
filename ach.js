@@ -562,5 +562,21 @@
     host = el;
     load().then(() => { shell(); draw(); pull(); openAt(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
-  window.JamAch = { mount, summary, load };
+  /* 다른 화면(돌발 · 먼바다)에서 업적 하나를 켜고 끔 → 업적 백과를 열지 않아도 계정에 바로 올림
+   * 다른 기기에서 바뀐 것이 있으면 계정 것을 먼저 받고 그 위에 바꾼 업적만 얹음 (덮어쓰지 않음) */
+  const MK = new Map(); let mkT = null, mkB = false, mkP = false;
+  async function mkSend() {
+    if (!MK.size || mkB) return; if (!canSync()) { DONE = new Set(rd(LS, [])); if (root && root.isConnected) draw(true); MK.clear(); return; }
+    mkB = true; const L = [...MK]; MK.clear(); const u = window.JamAuth.user, me = u ? (u.id || (u.nick + '@' + u.server)) : null;
+    try {
+      const r = await window.JamAuth.achGet(), m = rd(LSM, {}); let a = new Set(rd(LS, [])), f = new Set(rd(LSF, []));
+      if (r.t && m.u !== me) { const own = m.u ? [] : [a, f]; a = dec(r.d); f = dec(r.f); if (own.length) { own[0].forEach(x => a.add(x)); own[1].forEach(x => f.add(x)); } } else if (r.t > (m.t || 0)) { const o = mkP ? [a, f] : null; a = dec(r.d); f = dec(r.f); if (o) { o[0].forEach(x => a.add(x)); o[1].forEach(x => f.add(x)); } }
+      L.concat([...MK]).forEach(([i, on]) => { if (on) a.add(i); else a.delete(i); });
+      const z = await window.JamAuth.achSave({ d: enc(a), f: enc(f) }); syMe = me; DONE = a; FAV = f; wr(LS, [...a]); wr(LSF, [...f]); wr(LSM, { u: me, t: z.t }); wr(LST, 0); mkP = false; saveSum(); SY = 'ok'; syShow(); if (root && root.isConnected) draw(true);
+      dispatchEvent(new CustomEvent('jam:ach-saved', { detail: { ok: 1 } }));
+    } catch (e) { L.forEach(([i, on]) => { if (!MK.has(i)) MK.set(i, on); }); clearTimeout(mkT); mkT = setTimeout(() => { mkT = null; mkSend(); }, 15000); dispatchEvent(new CustomEvent('jam:ach-saved', { detail: { ok: 0 } })); }
+    mkB = false; if (MK.size && !mkT) mkT = setTimeout(() => { mkT = null; mkSend(); }, 900);
+  }
+  function mark(i, on, pend) { if (pend) mkP = true; MK.set(+i, !!on); clearTimeout(mkT); mkT = setTimeout(() => { mkT = null; mkSend(); }, 700); }
+  window.JamAch = { mount, summary, load, mark };
 })();

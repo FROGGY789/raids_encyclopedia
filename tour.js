@@ -37,7 +37,7 @@
   // 게시판별 둘러보기가 있는 곳 (체크리스트 아래 알약 · 이름은 hub.js 의 페이지 이름과 같게)
   const PGN = { find: FN, notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', craft: '제작 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제', etc: '기타' };
   let cur = 'hub', want = null, autoT = 0, lastC = null, hint = null, hintT = 0;
-  let A = null, S = rd(); let dr = null, toast = null, qb = null, onHub = false, open = false, away = false, dgT = 0;
+  let A = null, S = rd(); let dr = null, toast = null, qb = null, fb = null, onHub = false, open = false, away = false, dgT = 0;
 
   function css() {
     if (document.getElementById('jtour-css')) return;
@@ -77,7 +77,7 @@
 .jtr-q{position:fixed;top:14px;z-index:70;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;box-sizing:border-box;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);color:#2b2550;font:inherit;font-size:17px;font-weight:900;line-height:1;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .jtr-q:hover{background:rgba(255,255,255,.85)}.jtr-q:active{transform:scale(.94)}.jtr-q:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 .jh-card.jtr-hl{box-shadow:0 0 0 3px #8fd0ff,0 0 22px 6px rgba(143,208,255,.75)!important;border-radius:22px}
-body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt) .jtr-q{display:none!important}body:has(dialog.rv[open]) .jtr-q{top:12px!important;right:calc(clamp(12px,2vw,24px) + 132px)!important;width:36px;height:36px}body:has(dialog.rv[open]) .jtr-q.np{right:calc(clamp(12px,2vw,24px) + 88px)!important}
+body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt) .jtr-q{display:none!important}body:has(dialog.rv[open]) .jtr-q{top:12px!important;right:calc(clamp(12px,2vw,24px) + 132px)!important;width:36px;height:36px}body:has(dialog.rv[open]) .jtr-q.np{right:calc(clamp(12px,2vw,24px) + 88px)!important}body:has(dialog.rv[open]) .jtr-f{right:calc(clamp(12px,2vw,24px) + 176px)!important}body:has(dialog.rv[open]) .jtr-f.np{right:calc(clamp(12px,2vw,24px) + 132px)!important}.jtr-f{font-size:16px;font-weight:800}
 @media (prefers-color-scheme:dark){.jtr .more{border-top-color:#3a3848}.jtr .more b{color:#a9a6b8}.jtr .chs button{background:#34323f;color:#d6d3e4}.jtr{background:rgba(30,28,40,.95);color:#eceaf4}.jtr .sub,.jtr .tx small{color:#a9a6b8}.jtr .it{background:#2a2836}.jtr .x{background:#3a3848;color:#ddd}.jtr .bar{background:#3a3848}.jtr .it.ok .tx b{color:#7f7c90}.jtr .it.ok .go{background:#3a3848;color:#a9a6b8}.jtr .done{background:#1f3a2d;color:#8fe0b6}}
 .jtr-sim{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:72;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:#2b2550;color:#fff;font-weight:700;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .jtr-sim button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;background:#ffcf4a;color:#2b2550;cursor:pointer}
@@ -156,6 +156,7 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
       if (!onHub && PGN[cur]) { pageTour(cur, 'welcome'); return; } // 게시판 안: 그 게시판 둘러보기 (처음 창에서 목록도 열 수 있음)
       open = !open; drawDr(); vis(); });
     document.body.appendChild(qb);
+    if (window.JamFS) { fb = document.createElement('button'); fb.type = 'button'; fb.className = 'jtr-q jtr-f'; fb.textContent = '가'; fb.dataset.jtip = '글자 크기'; fb.setAttribute('aria-label', '글자 크기 고르기'); fb.setAttribute('aria-expanded', 'false'); fb.hidden = true; fb.addEventListener('click', e => { e.stopPropagation(); window.JamFS.toggle(fb); }); document.body.appendChild(fb); }
     drawDr(); vis();
   }
 
@@ -205,7 +206,7 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
   }
   function place(right, hubOn, noPip) {
     const was = onHub; onHub = !!hubOn;
-    if (qb) { qb.style.right = right + 'px'; qb.hidden = false; qb.classList.toggle('np', !!noPip); } // ❓ 는 어느 화면에서나 보임
+    if (qb) { qb.style.right = right + 'px'; qb.hidden = false; qb.classList.toggle('np', !!noPip); if (fb) { fb.style.right = right + 46 + 'px'; fb.hidden = false; fb.classList.toggle('np', !!noPip); } } // ❓ 는 어느 화면에서나 보임
     if (was !== onHub) { open = false; drawDr(); vis(); }
   }
   // 🧪 관리자 「처음 안내 체험」: 처음 온 사람처럼 ❓ 말풍선을 다시 띄움 · 끝내면 원래 기록으로 돌아감

@@ -840,6 +840,7 @@
   const achDone = () => { try { return new Set(JSON.parse(localStorage.getItem(ACK) || '[]')); } catch (e) { return new Set(); } };
   function achSetDone(id, on) {
     const s = achDone(); if (on) s.add(id); else s.delete(id);
+    if (window.JamHub && window.JamHub.achMark) window.JamHub.achMark(id, on);
     try { localStorage.setItem(ACK, JSON.stringify([...s])); localStorage.setItem(ACKT, String(Date.now())); } catch (e) {}
     dispatchEvent(new CustomEvent('jam:ach-done'));
   }
