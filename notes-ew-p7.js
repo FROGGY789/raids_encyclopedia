@@ -32,18 +32,18 @@
 
   /* ---- 지형 ---- */
   const NW = P(300, 62), NE = P(60, 62), SO = P(180, 62), PR = 37.5, PL3 = [NW, NE, SO];
-  const VOID = [{ z: 'donut', xy: C0, r1: 0.5, r2: 100, k: 'shade', env: 1, c: '#0a0812', flat: 1 }]; // 발판이 한가운데를 지나도 빈 곳은 바닥 높이
-  const BIG = [DN(C0, 75.5, 100, 0, 'shade', 0, { env: 1, c: '#0a0812' }), { plat: 'round', xy: C0, r: 75, h: 0.6, c: '#5a4488' }];
+  // 전장: WIDE = 넓은 둥근 바닥(반지름 20m) · GAP = 바닥 없이 발판만. 장면 번호를 주면 그 장면에 바뀜(넓은 바닥은 조각나 떨어지고, 돌아올 때는 솟음)
+  const LAY = { sea: 0, lay: 'round' }, WIDE = sq => Object.assign({ arena: 'poly', pts: Array.from({ length: 72 }, (_, i) => P(i * 5 + 2.5, 75)), rail: false, c: '#5a4488' }, LAY, sq ? { sq, dl: 0.1 } : {});
+  const GAP = sq => Object.assign({ arena: 'none', w: 88, h: 88 }, LAY, sq ? { sq, dl: 0.3, c: '#5a4488' } : {});
   const BRG = { N: [NW, NE], W: [NW, SO], E: [NE, SO], cw: [C0, NW], ce: [C0, NE], cs: [C0, SO] };
-  const BR = (ks, sq) => ks.map(k => Object.assign({ plat: 'path', from: BRG[k][0], to: BRG[k][1], w: 30, h: 0.36, c: '#8a5a9a' }, sq ? { sq } : {}));
-  // 엔진은 장판을 그린 차례대로 0.03씩 높이고, 한가운데가 빈 곳이면 바닥 높이에 둠 → 앞쪽 장판이 발판 밑에 깔리지 않게 빈 곳 끝에 안 보이는 점 여덟 개를 먼저 둠
-  const PAD = Array.from({ length: 8 }, () => ({ z: 'band', a: [86, 47], b: [86.1, 47], w: 0.1, k: 'shade', env: 1, c: '#0a0812' }));
-  const DSK = (sq) => [...PL3.map(xy => Object.assign({ plat: 'round', xy, r: PR, h: 0.42, c: '#5a4488' }, sq ? { sq } : {})), ...PAD];
+  const CUTB = (ks, gq) => o => o.plat === 'path' && ks.some(k => BRG[k][0] === o.from && BRG[k][1] === o.to) ? Object.assign({}, o, { gq, out: 'fall' }) : o; // 다리가 떨어져 나감
+  const BR = (ks, sq) => ks.map(k => Object.assign({ plat: 'path', from: BRG[k][0], to: BRG[k][1], w: 30, h: 0.36, c: '#8a5a9a' }, sq ? { sq, in: 'grow' } : {}));
+  const DSK = (sq) => [...PL3.map(xy => Object.assign({ plat: 'round', xy, r: PR, h: 0.42, c: '#5a4488' }, sq ? { sq } : {}))];
   const TRI = ['N', 'W', 'E'], YB = ['cw', 'ce', 'cs'];
-  const T3 = (ks = TRI, sq) => [...VOID, ...BR(ks, sq), ...DSK()];
+  const T3 = (ks = TRI, sq) => [GAP(), ...BR(ks, sq), ...DSK()];
   const BOSS = { b: AG, xy: [0, -92], r: 11, c: AGC };
   const MKS = [{ m: 'A', xy: P(300, 62) }, { m: 'B', xy: P(60, 62) }, { m: 'C', xy: P(180, 62) }];
-  const D0 = () => [...BIG, BOSS, ...MKS], DT = (ks, sq) => [...T3(ks, sq), BOSS, ...MKS];
+  const D0 = () => [WIDE(), BOSS, ...MKS], DT = (ks, sq) => [...T3(ks, sq), BOSS, ...MKS];
 
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {}); if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
 
@@ -63,8 +63,8 @@
       const M = N.filter((p, i) => i < 2 || (ins(p) && !obs.some(O => D(p, O.c) < O.r + 3))), g = M.map(() => 1e8), from = [], done = []; g[0] = 0;
       for (;;) { let i = -1; g.forEach((v, j) => { if (!done[j] && v < 1e8 && (i < 0 || v < g[i])) i = j; }); if (i < 0 || i === 1) break; done[i] = 1; M.forEach((q, j) => { if (done[j] || g[i] + D(M[i], q) >= g[j]) return; const w = g[i] + cost(M[i], q); if (w < g[j]) { g[j] = w; from[j] = i; } }); }
       if (g[1] >= d0 || g[1] >= 1e8) return [b]; const way = []; for (let j = 1; j; j = from[j]) way.unshift(M[j]); return way; };
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [], big = d.some(o => o && o.plat === 'round' && o.r === 75), lit = d.find(o => o && o.k === 'lit');
-      const wide = j => big || !!(lit && (lit.sq || 0) <= j && (lit.gq == null || lit.gq >= j)), brs = j => d.filter(o => o && o.plat === 'path' && (o.sq || 0) <= j).map(o => [o.from, o.to]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [], FL = d.filter(o => o && o.arena);
+      const wide = j => FL.filter(o => (o.sq || 0) <= j).sort((a, b) => (a.sq || 0) - (b.sq || 0)).pop().arena === 'poly', brs = j => d.filter(o => o && o.plat === 'path' && (o.sq || 0) <= j && (o.gq == null || o.gq > j)).map(o => [o.from, o.to]);
       const U = d.filter(o => o && o.b && o.b !== AG && (o.r || 11) >= 7 && o.xy).map(o => ({ c: o.xy, r: o.r, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
       Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
       (c.seq || []).forEach((f, j0) => { const j = j0 + 1, obs = U.filter(u => u.sq <= j && u.gq >= j), mv = {}; let ch = 0;
@@ -206,7 +206,7 @@
             kp: ['산개 → 가운데'] },
 
           { h: '생멸의 가지 = 초록 원 바깥 끝 → 바닥이 부서지고 발판 셋 + 다리 → 큰가지 앞 → 좌우', en: 'Immortal\'s Obol · Bough of Attis', cast: '생멸의 가지',
-            d: [...VOID, { z: 'c', xy: C0, r: 75, k: 'lit', env: 1, gq: 2 }, ...BR(TRI, 3), ...DSK(), BOSS, ...MKS, ...PL3.map(p => ZC(p, 36, 1, 'safe', 2)), ZC(C0, 58, 1, 'warn', 1, { falloff: 1 }), ZC(C0, 58, 2, 'bad', 2, { falloff: 1 }), ...FRT(4, 'warn'), ...FRT(5), ...ARM(1, 6, 'warn'), ...ARW(1, 6, 7), ...ARM(1, 7)],
+            d: [WIDE(), GAP(2), ...BR(TRI, 3), ...DSK(), BOSS, ...MKS, ...PL3.map(p => ZC(p, 36, 1, 'safe', 2)), ZC(C0, 58, 1, 'warn', 1, { falloff: 1 }), ZC(C0, 58, 2, 'bad', 2, { falloff: 1 }), ...FRT(4, 'warn'), ...FRT(5), ...ARM(1, 6, 'warn'), ...ARW(1, 6, 7), ...ARM(1, 7)],
             cap: '생멸의 가지 = 가운데에서 멀수록 피해가 줄어드는 폭발 + 바닥이 부서짐 → 북서 · 북동 · 남쪽 초록 원(반지름 10m) 안에서 바깥 끝에 섬(밖에 있으면 쓰러짐) → 발판 셋이 남고 잠시 뒤 다리(폭 8m)로 이어짐 → 바로 큰가지 앞(북서 · 북동 발판 전체) → 화살표 반대쪽 발판으로 다리를 건넘 · 그림은 남쪽 발판 예시',
             start: MID,
             steps: [
@@ -292,7 +292,7 @@
             kp: ['괴조 = 발판 옆 가장자리'] },
 
           { h: '헤미테오스 글레어가 → 바닥이 넓어진 뒤 가운데로 → 칼날잎 셋 → 두 번 터진 뒤 시작 자리로', en: 'Hemitheos\'s Glare III · Blades of Attis', cast: '헤미테오스 글레어가',
-            d: [...T3(), { z: 'c', xy: C0, r: 75, k: 'lit', sq: 2 }, BOSS, ...MKS, DN(C0, 18.75, 100, 1, 'warn', 2, { clip: 76 }), DN(C0, 18.75, 100, 3, 'bad', 3, { clip: 76 }), ...EXP.flatMap((p, i) => EXW(p, EXD[i], 4)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 0, 1, 5)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 2, 3, 6)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 4, 7, 7))],
+            d: [...T3(), WIDE(2), BOSS, ...MKS, DN(C0, 18.75, 100, 1, 'warn', 2, { clip: 76 }), DN(C0, 18.75, 100, 3, 'bad', 3, { clip: 76 }), ...EXP.flatMap((p, i) => EXW(p, EXD[i], 4)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 0, 1, 5)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 2, 3, 6)), ...EXP.flatMap((p, i) => EXA(p, EXD[i], 4, 7, 7))],
             cap: '발판이 셋인 채로 글레어가(가운데만 안전)가 시작됨 → 화면 알림과 함께 넓은 바닥이 돌아온 뒤에 가운데로(먼저 가면 떨어짐) → 바로 칼날잎 셋이 세 방향에서 안쪽으로 → 시작 원 옆에서 기다렸다가 두 번 터지면 처음 터진 자리로 · 시작 방향은 예시',
             start: N3,
             steps: [
@@ -443,7 +443,7 @@
     audit: '연옥편 3층 새로 씀(효월 레이드 · 최소 아이템 레벨 585). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 876 마의 전당 판데모니움: 연옥편 3 · 아그디스티스(BNpcName 11374) · 생명의 열매(11375~11377) · 덜 자란 이오(11378) · 덜 자란 스팀팔로스 괴조(11379) · 생멸의 가지(77F5 · 77F6 원 20m) · 헤미테오스 글레어가(77F7 · 77F8 · 79FA 도넛 5~30m) · 아티스의 큰가지(77F9~77FF 원 19m · 네모 50m × 25m · 원 25m) · 생명의 열매(7800 · 7801) · 정전기 달(7802 원 10m) · 괴조 충돌(7803 직선 폭 8m) · 아티스의 칼날잎(7804~7806 원 7m) · 헤미테오스 홀리(7807 · 7808 원 6m) · 헤미테오스 에어로라(7809 · 780A 원 8m) · 생명의 광망(780B) · 아티스의 빛방울(783C) · 폭발(783D 원 5m) · 대폭발(783E) · 헤미테오스 에어로쟈(7840 · 7841 넉백).'
       + ' 자료: 영문 위키(기술 설명 · 순서) · 공개 타임라인(cactbot p7n) · 공개 모듈(BossmodReborn P7NAgdistis 발판 · 다리 · 장판 크기 · 넉백 24~26m) · 일본 공략(기술 화면).'
       + ' 확인 못 함: 칼날잎이 시작하는 발판과 방향(때마다 다름 · 그림은 예시) · 넓은 바닥 칼날잎 셋의 정확한 각도(그림은 서 · 북동 · 남동에서 가운데로) · 큰가지 뒤와 함께 나오는 열매(글로는 괴조 둘 · 공개 타임라인에는 이오도 적혀 있음) · 에어로쟈 때 괴조가 보는 방향과 넉백 발판(예시) · 추천 징 자리(예시) · 바닥이 바뀔 때 화면 알림의 정확한 한글 문구.'
-      + ' 엔진 바람: 발판(plat)이 사라지는 장면(gq) · 보스 팔을 당기고 뻗는 모습.'
+      + ' 엔진 바람: 보스 팔을 당기고 뻗는 모습.'
   });
 
   /* =========================== 영웅 =========================== */
@@ -530,7 +530,7 @@
             kp: ['산개 = 떨어지기', '집합 = 둘이 쉐어'] },
 
           { h: '아티스의 칼날잎(세 방향) + 생멸의 가지 → 칼날 사이가 가장 넓은 쪽 발판의 바깥 끝', en: 'Blades of Attis · Immortal\'s Obol', cast: '생멸의 가지',
-            d: [...VOID, { z: 'c', xy: C0, r: 75, k: 'lit', env: 1, gq: 3 }, ...BR(TRI, 5), ...DSK(), BOSS, ...MKS, ...['A', 'B', 'C'].flatMap(x => EXW(RIM3[x], RIMD[x], 1, 3)), ...GRNC(2), ZC(C0, 58, 2, 'warn', 2, { falloff: 1 }), ZC(C0, 58, 3, 'bad', 3, { falloff: 1 }), ...EX3(0, 2, 4), ...EX3(3, 7, 5)],
+            d: [WIDE(), GAP(3), ...BR(TRI, 5), ...DSK(), BOSS, ...MKS, ...['A', 'B', 'C'].flatMap(x => EXW(RIM3[x], RIMD[x], 1, 3)), ...GRNC(2), ZC(C0, 58, 2, 'warn', 2, { falloff: 1 }), ZC(C0, 58, 3, 'bad', 3, { falloff: 1 }), ...EX3(0, 2, 4), ...EX3(3, 7, 5)],
             cap: '세 방향에서 화살표 달린 원(반지름 7m)이 생기고 약 7초 뒤부터 2초마다 7m씩 여덟 번 나아감 · 그 사이 생멸의 가지로 바닥이 부서짐 → 칼날과 칼날 사이가 가장 넓은 쪽의 발판(그림은 북서 예시)으로 가서 초록 원 바깥 끝에서 폭발을 받고, 그대로 있으면 칼날이 지나감 · 칼날이 발판에 걸치면 처음 터진 자리로 비켜섬',
             start: S(HOME, {}),
             steps: [
@@ -596,7 +596,7 @@
             kp: ['바람 Ⅰ = 산개 먼저', '나머지 = 앞 가운데'] },
 
           { h: '큰가지 옆 → 안전한 발판에서 Ⅱ 처리: 바람 Ⅱ 넷 산개 · 나머지 넷 쉐어 → 아티스의 뿌리(북쪽 다리)', en: 'Bough of Attis · Inviolate Bonds · Roots of Attis', cast: '헤미테오스 에어로가',
-            d: [...DT(), ...ARM(1, 1, 'warn'), ...ARW(1, 1, 2), ...ARM(1, 2), ...WON(DPS, W2, 4), SHR('H1', W2.H1, 4, 4, ORA), BQ([-20, -31], [20, -31], 30, 5, 'warn'), BQ([-18, -31], [18, -31], 30, 6, 'shade', 6, { c: '#0a0812', clip: 0 })],
+            d: [...DT().map(CUTB(['N'], 6)), ...ARM(1, 1, 'warn'), ...ARW(1, 1, 2), ...ARM(1, 2), ...WON(DPS, W2, 4), SHR('H1', W2.H1, 4, 4, ORA), BQ([-20, -31], [20, -31], 30, 5, 'warn')],
             cap: '큰가지 앞이 끝나면 화살표를 보고 안전한 북쪽 발판(그림은 북동)으로 다리를 건넘 → 도착하면 바로 바람 Ⅱ 넷은 발판 위쪽 양 끝 · 바깥 끝 · 북쪽 다리로 산개 · 나머지 넷은 건너온 다리 앞에서 쉐어 → 이어서 아티스의 뿌리로 북쪽 다리가 사라짐(다리에 있으면 쓰러짐) → 산개 에어로라 / 집합 에어로라',
             steps: [
               '[기술 전조] 서쪽 팔 앞에 화살표(예시): 화살표가 없는 북동 발판으로 다리를 건넘.',
@@ -619,7 +619,7 @@
             kp: ['Ⅱ = 산개와 쉐어 바꿈', '북쪽 다리 비우기'] },
 
           { h: '생명의 열매 ② 괴조 셋 + 다중 시전(에어로쟈 넉백 → 홀리 산개) → 아티스의 뿌리(모든 다리)', en: 'Forbidden Fruit · Multicast · Hemitheos\'s Aero IV · Hemitheos\'s Holy · Roots of Attis', cast: '다중 시전',
-            d: [...DT(['W', 'E']), ...EGG('비늘', F2B, 1), ...MANY(BD, F2B, 9, BDC, 2, 5), ...F2B.map((p, i) => LINEF(p, F2D[i], 4, 'warn')), ZC(SO, 8, 2, 'warn', 2), ...R8.map(r => ON(r, F2S[r], 22.5, 5, 'bad', 5, { c: PUR })), ...F2B.map((p, i) => LINEF(p, F2D[i], 5)), ...['W', 'E'].map(k => BQ(...OB(k, [[-20, 0], [20, 0]]), 30, 6, 'warn')), ...['W', 'E'].map(k => BQ(...OB(k, [[-18, 0], [18, 0]]), 30, 7, 'shade', 7, { c: '#0a0812', clip: 0 }))],
+            d: [...DT(['W', 'E']).map(CUTB(['W', 'E'], 7)), ...EGG('비늘', F2B, 1), ...MANY(BD, F2B, 9, BDC, 2, 5), ...F2B.map((p, i) => LINEF(p, F2D[i], 4, 'warn')), ZC(SO, 8, 2, 'warn', 2), ...R8.map(r => ON(r, F2S[r], 22.5, 5, 'bad', 5, { c: PUR })), ...F2B.map((p, i) => LINEF(p, F2D[i], 5)), ...['W', 'E'].map(k => BQ(...OB(k, [[-20, 0], [20, 0]]), 30, 6, 'warn'))],
             cap: '발판마다 괴조 하나가 다리 쪽을 봄 + 다중 시전: 남쪽 발판 가운데에서 넉백(16m) → 약 4초 뒤 모두에게 원(반지름 6m) → 약 1초 뒤 괴조 돌진 · 1조는 북서 · 2조는 북동으로 밀리고 힐러 둘은 넉백 저항으로 남쪽에 남음 → 북쪽 발판마다 위쪽 · 바깥 아래 · 안쪽 아래(좁은 자리)로 산개 → 바로 아티스의 뿌리로 모든 다리가 사라짐',
             steps: [
               '[생명의 열매] 비늘 달린 열매가 발판마다 하나: 남쪽 발판 가운데로 모임.',
@@ -801,7 +801,7 @@
             kp: ['북서 Ⅲ → 북동 Ⅳ → 북서', '두 번째 극광'] },
 
           { h: '생명의 열매 ⑦ 괴조 둘 + 아티스의 뿌리 + 헤미테오스 글레어(따라오는 원)', en: 'Forbidden Fruit · Roots of Attis · Hemitheos\'s Glare', cast: '헤미테오스 글레어',
-            d: [...VOID, ...BR(['N', 'W', 'E'], 4), ...DSK(), BOSS, ...MKS, ...EGG('비늘', [NE, SO], 1), ...MANY(BD, [NE, SO], 10, BDC, 2, 5), ...G7.slice(0, 1).map(p => ZC(p, 22.5, 2, 'warn')), ZC(G7[0], 22.5, 3), ...G7.slice(1, 3).map(p => ZC(p, 22.5, 4)), ...G7.slice(3).map(p => ZC(p, 22.5, 5)), LINEF(NE, 270, 5), LINEF(SO, 30, 5)],
+            d: [GAP(), ...BR(['N', 'W', 'E'], 4), ...DSK(), BOSS, ...MKS, ...EGG('비늘', [NE, SO], 1), ...MANY(BD, [NE, SO], 10, BDC, 2, 5), ...G7.slice(0, 1).map(p => ZC(p, 22.5, 2, 'warn')), ZC(G7[0], 22.5, 3), ...G7.slice(1, 3).map(p => ZC(p, 22.5, 4)), ...G7.slice(3).map(p => ZC(p, 22.5, 5)), LINEF(NE, 270, 5), LINEF(SO, 30, 5)],
             cap: '괴조 둘이 발판 둘에 나옴(그림은 북동 · 남) → 빈 발판(북서)의 바깥 끝에 뭉침 · 아티스의 뿌리로 다리가 모두 사라지고, 모두에게 따라오는 원(반지름 6m)이 생김 → 바깥 끝에 첫 원을 버린 뒤, 다리가 다시 생기면 괴조가 보지 않는 쪽 다리로 빠져나가 옆 발판까지 계속 걸음 · 괴조 방향은 예시',
             steps: [
               '[생명의 열매] 비늘 달린 열매 = 북동 · 남쪽(예시): 비어 있는 북서 발판으로 · 다리는 곧 사라짐.',
@@ -942,6 +942,6 @@
     audit: '연옥편 영웅 3층 새로 씀(효월 레이드 · 최소 아이템 레벨 610). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 877 마의 전당 판데모니움: 연옥편(영웅) 3 · 아그디스티스(BNpcName 11374) · 생명의 열매(11375~11377) · 덜 자란 이오(11378) · 덜 자란 스팀팔로스 괴조(11379) · 덜 자란 미노타우로스(11380) · 생멸의 가지(780C · 780D 원 20m) · 아티스의 뿌리(780E · 780F) · 생명의 열매(7810 · 7811) · 정전기 달(7812 원 10m) · 정전기 길(7813 · 7814 직선 폭 8m) · 괴조 충돌(7815 직선 폭 8m) · 돌풍 충돌(7816 직선 폭 8m) · 황소 매질(7817 부채꼴 45°) · 황소 후려치기(7818 · 7819 부채꼴 90°) · 마법각인 생성(781A) · 헤미테오스 에어로가(781B 원 7m) · 헤미테오스 홀리가(781C · 783A · 783B 원 6m) · 연옥의 마법각인 생성(781E) · 헤미테오스 토네이도(781F 원 25m) · 헤미테오스 글레어가(7820 도넛 5~30m) · 아티스의 큰가지(7821~7827) · 헤미테오스 글레어(7828~782A 원 6m) · 아티스의 빛방울(782B) · 폭발(782C 원 5m) · 대폭발(782D) · 아티스의 칼날잎(782E~7830 원 7m) · 헤미테오스 홀리(7831 · 7832 원 6m) · 헤미테오스 에어로쟈(7833 · 7834 · 7A0B 넉백 16m) · 산개 에어로라(7835 · 7837 원 8m) · 집합 에어로라(7836 · 7838 원 6m) · 생명의 광망(7839) · 생명의 극광(783F · 78E2) · 다중 시전(79F5) · 맹렬한 생명의 번성(7A4F) · 흉포한 생명의 번성(7A50) · 난폭한 생명의 번성(7A51) · 바람의 마법각인(Status 3308 · 3397) · 성스러운 마법각인(3309 · 3398) · 바람의 이중각인(3310 · 3391~3393) · 성스러운 이중각인(3311 · 3394~3396).'
       + ' 자료: 영문 위키(영웅 기술 설명 · 대처) · 공개 타임라인(cactbot p7s) · 공개 모듈(BossmodReborn P7SAgdistis 발판 · 다리 · 장판 크기 · 순서) · 일본 공략(자리 그림: 열매 1~7 · 각인 · 번성 셋).'
       + ' 확인 못 함: 한섭 파티가 쓰는 징 · 자리(그림 자리는 일본 공략 그림을 따른 예시) · 칼날잎 세 방향의 정확한 각도(때마다 다름) · 각인을 누가 먼저 받는지(예시) · 괴조와 이오 자리(때마다 다름) · 미노 줄이 보라색이 되는 정확한 거리 · 열매 7에서 다리가 다시 생기는 정확한 시각 · 넓은 바닥 넉백에 넉백 저항이 듣는지.'
-      + ' 엔진 바람: 발판 · 다리가 사라지는 장면(gq) · 보스 팔을 당기고 뻗는 모습 · 각인 숫자(Ⅰ~Ⅳ) 보이기.'
+      + ' 엔진 바람: 보스 팔을 당기고 뻗는 모습 · 각인 숫자(Ⅰ~Ⅳ) 보이기.'
   });
 })();

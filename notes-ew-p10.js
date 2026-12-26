@@ -22,7 +22,7 @@
   const NM = (n, i) => i ? n + '#' + (i + 1) : n;
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy: M(xy[0], xy[1]), r: r1(r * U), k }, sq ? { sq, gq: gq || sq } : {}, o);
   const ON = (r, xy, rd, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy: M(xy[0], xy[1]), r: r1(rd * U), k, sq, gq: gq || sq, fall: 0 }, o);
-  const DN = (xy, a, b, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy: M(xy[0], xy[1]), r1: r1(a * U), r2: r1(b * U), k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
+  const DN = (xy, a, b, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy: M(xy[0], xy[1]), r1: r1(a * U), r2: r1(b * U), k, clip: 'plat' }, sq ? { sq, gq: gq || sq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy: M(xy[0], xy[1]), dir, w, len: r1(len * U), k }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a: M(a[0], a[1]), b: M(b[0], b[1]), w: r1(w * U), k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
@@ -40,9 +40,9 @@
   const D0 = md => [...GND, BOSS(md), ...MARKS];
   const BR = (sq, gq, only) => [-16.9, 16.9].map((x, i) => Object.assign({ b: NM(BRN, i), xy: M(x, -7.5), r: 14.4, c: '#e8e4f8', nl: 1 }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {})).filter((o, i) => only == null || only === i);
   // 가운데 발판 밖으로 넘치는 원은 가장자리에서 자름 · 옆 발판 위의 원은 발판 모양대로 자름
-  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => ZC(xy, r, sq, k, gq, Object.assign({ clip: 1 }, o));
+  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => ZC(xy, r, sq, k, gq, Object.assign({ clip: 'plat' }, o));
   const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => (c.d || []).forEach(o => { if (!o || o.z !== 'c' || o.clip != null || !o.xy) return; if (Math.abs(o.xy[0]) > W) { o.clip = 'plat'; return; }
-    if (Math.abs(o.xy[0]) + o.r > W + 1 || Math.abs(o.xy[1]) + o.r > HH + 1) o.clip = 1; }))); return PH; };
+    if (Math.abs(o.xy[0]) + o.r > W + 1 || Math.abs(o.xy[1]) + o.r > HH + 1) o.clip = 'plat'; }))); return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
 
@@ -57,7 +57,7 @@
   const HALF = (s, sq, k = 'bad') => [BQ([s * 6.5, -15], [s * 6.5, 15], 13, sq, k), Object.assign(BQ([s * 25, -30], [s * 25, 0], 8, sq, k), { clip: 0 })];
   // 깃털 분리: 서로 마주 보는 20° 부채꼴이 시계 방향으로 이어짐 · 앞쪽 다섯 짝 → 뒤쪽 네 짝(예시 각도)
   const PA = [0, 20, 40, 60, 80], PB = [100, 120, 140, 160];
-  const PLU = (L, sq, k) => L.flatMap(a => [a, a + 180]).map(a => CQ([0, 0], a, 20, 50, sq, k, sq, { clip: 1 }));
+  const PLU = (L, sq, k) => L.flatMap(a => [a, a + 180]).map(a => CQ([0, 0], a, 20, 50, sq, k, sq, { clip: 'plat' }));
   const PL1 = MM({ T1: PM(105, 11.8), D1: PM(125, 13.6), H1: PM(144, 15.6), D3: PM(147, 10.6), T2: PM(285, 11.8), D2: PM(305, 13.6), H2: PM(324, 15.6), D4: PM(327, 10.6) });
   const PL2 = MM({ T1: PM(196, 14), D1: PM(218, 13), H1: PM(235, 13.6), D3: PM(253, 11), T2: PM(16, 14), D2: PM(38, 13), H2: PM(55, 13.6), D4: PM(73, 11) });
   const VOID = (sq, gq) => ZC([0, 0], 8, sq, 'bad', gq, { c: '#4a3a7a' });
@@ -338,7 +338,6 @@
     audit: '천옥편 2층 새로 씀(효월 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 938 마의 전당 판데모니움: 천옥편 2 · 판데모니움(BNpcName 12354) · 마의 전당 탑(12355) · 거미줄 뱉기(8259 · 825A 원 7m) · 거대 거미줄(8721 · 825B 원 10m · 825C 원 5m) · 판데모니움 기둥(825D) · 충격(825F 탑 2m) · 투옥(8262 원 4m) · 산탄포(8264 도넛 3~7m) · 판데모니움 광선(8265 · 8266 30m × 50m · 8267) · 착지(8268 · 8269) · 판데모니움 격돌(826A · 826F 넉백 25m) · 깃털 분리(8270 · 8271 부채꼴 20°) · 뾰족다리(8272~8274 원 4m) · 판데모니움 멜튼(8276 · 8277 폭 6m) · 영혼 장악(8278 · 8279 원 4m) · 알테마(827B).'
       + ' 자료: 영문 위키(기술 설명 · 순서) · 공개 타임라인(cactbot p10n) · 공개 모듈(BossmodReborn P10NPandaemonium: 가운데 발판 26 × 30m · 옆 발판 8 × 30m · 다리 폭 2m · 착지 20m · 깃털 분리 가운데 8m).'
       + ' 확인 못 함: 기둥 탑 여섯의 정확한 자리(그림은 영웅 자리에서 남쪽 둘을 뺀 예시) · 거미줄 뱉기와 거대 거미줄 표식 수(그림은 예시) · 깃털 분리의 시작 각도와 부채꼴 수(그림은 예시) · 착지 때 보스가 내려오는 모습(그림에서는 장판만 · 보스는 화면에 들어오게 실제보다 10m쯤 가깝게 그림) · 영상 내용(자막을 못 봐서 안 씀).'
-      + ' 엔진 바람: 옆 발판까지 함께 자르는 장판(지금은 가운데 발판 모양으로만 잘림).'
   });
   /* =========================== 영웅 =========================== */
   const HOLY = (sq, gq) => BIG([0, -35], 36, sq, 'bad', gq), RING = (sq, gq) => DN([0, -15], 12, 40, sq, 'bad', gq);
@@ -424,7 +423,7 @@
             kp: ['바닥 밖 = 낙사 · 독', '영혼 장악 = 탱커 둘'] },
 
           { h: '날개 분리 + 강력 거미줄 = 줄 대상은 바깥 · 왼쪽 탱힐 셋 · 오른쪽 딜러 셋 쉐어 → 거미줄 셋씩 끊기', en: 'Dividing Wings · Steel Web', cast: '날개 분리',
-            d: [...D0(), ...RODS(RD1, 1, 2), TE(RODN, 'T1', RD1[0], W1.T1, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D1', RD1[1], W1.D1, 1, 2, '#ffb020'), CQ(RD1[0], 206, 120, 50, 2, 'bad', 2, { ok: ['T1'], clip: 1 }), CQ(RD1[1], 154, 120, 50, 2, 'bad', 2, { ok: ['D1'], clip: 1 }), ON('H1', W1.H1, 6, 2, 'buf', 2, { c: ORA }), ON('D3', W1.D3, 6, 2, 'buf', 2, { c: ORA }), ...TRI('T2', 'H1', 'H2', W1, 3, 3), ...TRI('D2', 'D3', 'D4', W1, 3, 3), ...COC(['T2', 'H1', 'H2', 'D2', 'D3', 'D4'], W1, 3, 3)],
+            d: [...D0(), ...RODS(RD1, 1, 2), TE(RODN, 'T1', RD1[0], W1.T1, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D1', RD1[1], W1.D1, 1, 2, '#ffb020'), CQ(RD1[0], 206, 120, 50, 2, 'bad', 2, { ok: ['T1'], clip: 'plat' }), CQ(RD1[1], 154, 120, 50, 2, 'bad', 2, { ok: ['D1'], clip: 'plat' }), ON('H1', W1.H1, 6, 2, 'buf', 2, { c: ORA }), ON('D3', W1.D3, 6, 2, 'buf', 2, { c: ORA }), ...TRI('T2', 'H1', 'H2', W1, 3, 3), ...TRI('D2', 'D3', 'D4', W1, 3, 3), ...COC(['T2', 'H1', 'H2', 'D2', 'D3', 'D4'], W1, 3, 3)],
             cap: '가운데에 날개 지팡이 둘 → 탱커 · 힐러 한 명과 딜러 한 명에게 줄(등에 날개) = 그 사람 쪽으로 120° 부채꼴 + 고통 · 동시에 강력 거미줄(쉐어 6m)이 탱힐 한 명 · 딜러 한 명 → 줄이 없는 셋씩 나눠 맞음 · 셋은 서로 조금 떨어져야 거미줄을 끊을 수 있음 · 묶인 채로 두면 영혼 포획이 5중첩되어 전투불능 · 줄 하나를 끊을 때마다 과중력 1중첩, 4중첩이면 큰 피해 → 한 사람이 셋까지만',
             start: 0,
             steps: [
@@ -681,7 +680,7 @@
         wake: '남쪽에 거미줄 벽을 두 겹 쌓아야 격돌의 넉백을 버팀. 벽이 한 겹이면 부서지고 모두 떨어짐.',
         cards: [
           { h: '판데모니움 거미줄 = 원 셋으로 남쪽 벽 → 쉐어 셋이 풀려나 같은 자리에 한 겹 더', en: "Dividing Wings 3 · Pandæmoniac Web · Pandæmon's Holy", cast: '판데모니움 거미줄',
-            d: [...D0(), ...RODS(RD3, 1, 2), TE(RODN, 'T1', RD3[0], W3.T1, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D1', RD3[1], W3.D1, 1, 2, '#ffb020'), CQ(RD3[0], 270, 120, 50, 2, 'bad', 2, { ok: ['T1'], clip: 1 }), CQ(RD3[1], 90, 120, 50, 2, 'bad', 2, { ok: ['D1'], clip: 1 }), HOLY(2, 2), ON('H2', W3.H2, 6, 2, 'buf', 2, { c: ORA }), ...['H1', 'T2', 'D2'].map(r => ON(r, W3[r], 5, 1, 'warn', 2, { c: WEB })), ...TRI('H2', 'D3', 'D4', W3, 3, 3), ...COC(['H2', 'D3', 'D4'], W3, 3, 3), WALL(3), ...['H2', 'D3', 'D4'].map(r => ON(r, SW3[r], 5, 4, 'warn', 4, { c: WEB })), WALL(5, null, 1)],
+            d: [...D0(), ...RODS(RD3, 1, 2), TE(RODN, 'T1', RD3[0], W3.T1, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D1', RD3[1], W3.D1, 1, 2, '#ffb020'), CQ(RD3[0], 270, 120, 50, 2, 'bad', 2, { ok: ['T1'], clip: 'plat' }), CQ(RD3[1], 90, 120, 50, 2, 'bad', 2, { ok: ['D1'], clip: 'plat' }), HOLY(2, 2), ON('H2', W3.H2, 6, 2, 'buf', 2, { c: ORA }), ...['H1', 'T2', 'D2'].map(r => ON(r, W3[r], 5, 1, 'warn', 2, { c: WEB })), ...TRI('H2', 'D3', 'D4', W3, 3, 3), ...COC(['H2', 'D3', 'D4'], W3, 3, 3), WALL(3), ...['H2', 'D3', 'D4'].map(r => ON(r, SW3[r], 5, 4, 'warn', 4, { c: WEB })), WALL(5, null, 1)],
             cap: '지팡이 둘의 줄 대상(예시 T1 · D1)은 서 · 동으로 부채꼴을 뺌 · 셋(예시 H1 · T2 · D2)에게 거대 거미줄 원 → 남쪽 말뚝 둘과 서로를 이어 벽 · 남은 셋(예시 H2 · D3 · D4)은 가운데에서 강력 거미줄 쉐어 · 동시에 홀리라 모두 표적 원 선 남쪽 · 풀려난 셋에게 다시 거대 거미줄 → 벽 자리에 똑같이 겹쳐 놓으면 벽이 단단해짐(안내 글이 뜸)',
             start: 0,
             steps: [
@@ -814,7 +813,7 @@
     audit: '천옥편 영웅 2층 새로 씀(효월 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 939 마의 전당 판데모니움: 천옥편(영웅) 2 · 판데모니움(BNpcName 12354) · 마의 전당 탑(12355) · 입체마법진(12356) · 거미줄 뱉기(827C · 827D 원 7m) · 강력 거미줄(8723 · 827F 원 6m) · 거대 거미줄(8722 · 827E 원 5m) · 판데모니움 거미줄(8724) · 판데모니움 기둥(8280) · 충격(8282 탑 2m) · 투옥(8285 원 4m) · 산탄포(8287 도넛 3~8m) · 형벌 선포(8288 폭 5m · 넉백 17m) · 천벌 선포(87B0 폭 7m) · 판데모니움 포탑(87AF) · 판데모니움 광선(8289~828B) · 제이드 통로(828C 폭 2m) · 착지(828D) · 판데모니움 격돌(828F · 8294 넉백 25m) · 깃털 분리(8295 · 8296 부채꼴 20°) · 날개 분리(8297 · 8298 부채꼴 120°) · 뾰족다리(8299 · 원 4m · 넉백 36m) · 판데모니움 멜튼(829D 폭 6m · 87B1 폭 4m) · 영혼 장악(829F · 82A0 원 4m) · 판데모니움 결속(82A1 · 82A2 원 6m) · 이중 결속(82A3 원 4m) · 사중 결속(87AE 원 4m) · 알테마(82A5) · 판데모니움 홀리(82A6) · 판데모니움 고리(82A7).'
       + ' 자료: 영문 위키(영웅 기술 설명 · 순서) · 공개 타임라인(cactbot p10s) · 공개 모듈(BossmodReborn P10SPandaemonium: 바닥 크기 · 넉백 거리 · 결속 크기 · 포탑 순서 · 격돌은 북쪽에 가장 가까운 둘이 크게 맞음) · 한국어 공략표(기믹별 자리 그림) · 한국어 공략 글(기둥 · 산개 · 결속 · 포탑 자리).'
       + ' 확인 못 함: 판데모니움 고리의 정확한 중심(그림은 북쪽 끝 가운데에서 12m 안쪽 안전) · 제이드 통로 구체의 정확한 높이(그림은 4m 간격 예시) · 포탑 번호의 좌우 배치와 쉐어 앞사람 순서(파티마다 다름 · 그림은 예시) · 깃털 분리의 시작 각도와 부채꼴 수(예시) · 착지 때 보스가 내려오는 모습(그림에서는 장판만 · 보스는 화면에 들어오게 실제보다 10m쯤 가깝게 그림) · 영상 내용(자막을 못 봐서 안 씀) · 산개 · 쉐어 · 줄 대상은 예시.'
-      + ' 엔진 바람: 옆 발판까지 함께 자르는 장판 · 넉백이 거미줄 벽에 닿아 멈추는 표현 · 포탑 머리 위 번호.'
+      + ' 엔진 바람: 넉백이 거미줄 벽에 닿아 멈추는 표현 · 포탑 머리 위 번호.'
   });
   function RL() { return R8.map(() => ['', '']); }
 })();

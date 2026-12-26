@@ -22,13 +22,12 @@
   const PL = (a, b, w) => ({ plat: 'path', from: a, to: b, w, h: 0.4 });
   // 바닥: 넓은 땅 한 장 · 작은 땅(5m 칸 열여섯) + 보조 발판 넷(칼날 궤적이 지나는 줄 넷씩) · 두 발판(칸 열여섯씩)
   const G4 = [-7.5, -2.5, 2.5, 7.5];
-  const BIG = [SQ, PL(L(-20, 0), L(20, 0), 40 * KB)];
+  const BIG = [{ arena: 'rect', w: 20 * KB, h: 20 * KB, rot: 45, lay: 'rect:100x100' }]; // 45도 돌린 40m 정사각형
   const TILES = (c, k) => G4.flatMap(p => G4.map(q => PL(L(c[0] + p - 2.4, c[1] + q, k), L(c[0] + p + 2.4, c[1] + q, k), 4.8 * k)));
   const SIDES = { nw: [-30, 0], se: [30, 0], ne: [0, 30], sw: [0, -30] };
-  const PADS = Array.from({ length: 10 }, () => ({ z: 'c', xy: [0, 0], r: 0.2, k: 'shade', flat: 1, env: 1 })); // 뒤에 오는 장판이 발판 높이보다 위에 그려지게(발판 틈에 가운데가 걸린 장판이 발판 밑에 숨던 것)
   const VOID = { z: 'donut', xy: [0, 0], r1: 0.5, r2: 160, clip: 1, flat: 1, k: 'shade', env: 1 }; // 발판이 없는 허공(떨어지는 곳) = 어둡게
-  const SMALL = [SQ, VOID, ...PADS, ...TILES(V, KS), ...['nw', 'se'].flatMap(s => G4.map(q => PL(L(SIDES[s][0] - 10, q, KS), L(SIDES[s][0] + 10, q, KS), 4.8 * KS))), ...['ne', 'sw'].flatMap(s => G4.map(p => PL(L(p, SIDES[s][1] - 10, KS), L(p, SIDES[s][1] + 10, KS), 4.8 * KS)))];
-  const TWO = [SQ, VOID, ...PADS, ...[-15, 15].flatMap(c => G4.flatMap(a => G4.map(b => PL(T2(c + a - 2.4, b), T2(c + a + 2.4, b), 4.8 * KT))))];
+  const SMALL = [SQ, VOID, ...TILES(V, KS), ...['nw', 'se'].flatMap(s => G4.map(q => PL(L(SIDES[s][0] - 10, q, KS), L(SIDES[s][0] + 10, q, KS), 4.8 * KS))), ...['ne', 'sw'].flatMap(s => G4.map(p => PL(L(p, SIDES[s][1] - 10, KS), L(p, SIDES[s][1] + 10, KS), 4.8 * KS)))];
+  const TWO = [SQ, VOID, ...[-15, 15].flatMap(c => G4.flatMap(a => G4.map(b => PL(T2(c + a - 2.4, b), T2(c + a + 2.4, b), 4.8 * KT))))];
 
   const XB = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 10, c }, o);
   const ZC = (xy, r, sq, k = 'bad', gq = k === 'bad' ? sq : undefined, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
@@ -42,10 +41,9 @@
   const at = (L0, c) => Object.fromEntries(L0.map((r, i) => [r, c[i]]));
   const BOSS = (o = {}) => XB(BB, V, BC, Object.assign({ r: 13 }, o));
   const BS = (o = {}) => BOSS(Object.assign({ r: 6 }, o));
-  // 장판은 전장 모양대로 자름 · 넓은 땅은 돌린 정사각형 밖 네 귀퉁이를 맨 나중에 어둡게 덮음(떨어지는 곳) · 보스 방향은 장면마다 적은 값(기본 북쪽)
-  const EDGE = [[-60, 40, 60, 40], [-60, -40, 60, -40], [40, -60, 40, 60], [-40, -60, -40, 60]].map(([p, q, p2, q2]) => ({ z: 'band', a: L(p, q), b: L(p2, q2), w: 40 * KB, k: 'shade', clip: 1, flat: 1, env: 1 }));
+  // 장판은 전장 모양대로 자름 · 보스 방향은 장면마다 적은 값(기본 북쪽)
   const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || []; (c.seq || []).forEach(f => { if (f.face == null) f.face = ph.id === 'zor4' ? 225 : 0; });
-    d.forEach(o => { if (o && o.z && !o.clip && !o.on) o.clip = 1; }); if (d.includes(BIG[1])) d.push(...EDGE); })); return PH; };
+    d.forEach(o => { if (o && o.z && !o.clip && !o.on) o.clip = 1; }); })); return PH; };
 
   /* ── 칸 이름(p, q m) ── */
   const C = { N: [-7.5, 7.5], E: [7.5, 7.5], S: [7.5, -7.5], W: [-7.5, -7.5], NWn: [-7.5, 2.5], NWw: [-7.5, -2.5], NEn: [-2.5, 7.5], NEe: [2.5, 7.5], SWw: [-2.5, -7.5], SWs: [2.5, -7.5], SEe: [7.5, 2.5], SEs: [7.5, -2.5], iN: [-2.5, 2.5], iE: [2.5, 2.5], iS: [2.5, -2.5], iW: [-2.5, -2.5] };
@@ -575,6 +573,6 @@
       + ' 그림의 「보조 발판 · 개인 칸 · 원 줄 · 고리 줄」은 게임 안 이름이 아니라 알아보기 쉽게 부른 것.'
       + ' 자료가 갈린 곳: 폭발 투영 순서(한국: 힐러부터 · 영문: 탱커 둘이 먼저 혼자 맞고 근딜부터) → 한국 방식 / 칸 기믹 자리(한국어 글은 구석 네 칸 견주기 · 영문은 안쪽 칸 먼저) → 안전 칸 규칙은 같아서 그림은 남쪽 구석.'
       + ' 확인 못 함: 작은 땅의 개인 칸을 누가 어디에 서는지 정한 공개 약속(그림은 징에 맞춘 제안) · 추천 징(제안) · 불꽃 사슬이 끊어지는 정확한 거리 · 폭발 투영 줄이 내려오는 정확한 빠르기 · 쓰라린 바람 둘째 타의 정확한 대상 규칙. 영상은 자막을 못 봐서 글 · 그림 자료로만 확인함. 전투 기록 없음(다시보기 모양은 게임 데이터로만 맞춤).'
-      + ' 엔진 바람: 45도 돌린 네모 경기장(지금은 네모 바닥 위에 돌린 발판을 얹어 표현) · 빛나는 검 신호를 유닛 형태 바꾸기 없이 켜는 기능 · 움직이는 줄이 지나가는 순간에 맞춘 연쇄 폭발.'
+      + ' 엔진 바람: 빛나는 검 신호를 유닛 형태 바꾸기 없이 켜는 기능 · 움직이는 줄이 지나가는 순간에 맞춘 연쇄 폭발.'
   });
 })();
