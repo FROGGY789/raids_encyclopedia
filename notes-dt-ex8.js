@@ -46,9 +46,10 @@
   const VO = (a, sq, gq, i = 0, o = {}) => XB(VD + (i ? '#' + (i + 1) : ''), A(a, 26.5), '#3050c0', Object.assign({ r: 26, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}, o));
   const OUTC = (a, sq, k = 'bad', gq = sq) => DQ(A(a, 40), 2, 40 * U, sq, k, gq), OUTD = (a, sq, k = 'bad', gq = sq) => DQ(A(a, 40), 40 * U, 60 * U, sq, k, gq);
   const INC = (sq, k = 'bad', gq = sq) => ZC(V, 12 * U, sq, k, gq), IND = (sq, k = 'bad', gq = sq) => DQ(V, 6 * U, 40 * U, sq, k, gq);
-  const FLOW = (a, sq, rev) => ({ z: 'arrow', a: A(a, rev ? 17.5 : 6.5), b: A(a, rev ? 6.5 : 17.5), w: 14, k: 'buf', sq, gq: sq });
+  const FLOW = (a, sq, rev, side = 0) => ({ z: 'arrow', a: RT(a, rev ? 17.5 : 6.5, side), b: RT(a, rev ? 6.5 : 17.5, side), w: 14, k: 'buf', sq, gq: sq });
   const SIG = (xy, don, sq, gq = sq) => don ? { z: 'donut', xy, r1: 7, r2: 13, k: 'buf', sq, gq } : { z: 'c', xy, r: 12, k: 'buf', sq, gq };
   const BACK = (L, sq, gq, i0 = 0) => L.map((a, i) => XB(OR + (i + i0 ? '#' + (i + i0 + 1) : ''), A(a, 21.5), '#3050c0', Object.assign({ r: 8, sq, gq, out: 'fade' }, i + i0 || L.length < 2 ? { nl: 1 } : {})));
+  const RUSH = L => ({ bm: Object.fromEntries(L.map((a, i) => [OR + (i ? '#' + (i + 1) : ''), A(a, 5.6)])) }); // 힐러 등 뒤의 무가 보스 쪽으로 돌진
   const RET = (a, sq, k = 'safe') => BQ(A(a, 21), A(a, 4.4), 6 * U, sq, k, sq);
 
   /* ── 집적 파동: 폭 16m 직선. 둘씩 짝지은 무 = 양옆 15m · 큰 무 하나 = 한가운데 ── */
@@ -61,7 +62,8 @@
   const RING = (hot, sq, gq) => [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => XB(OR + (i ? '#' + (i + 1) : ''), A(a, 5), '#3050c0', Object.assign({ r: 6, sq, gq, out: 'fade' }, a === hot ? { md: '빛' } : {}, i ? { nl: 1 } : {})));
   const FANS = (L, sq) => L.map(a => CQ(a, 45, 100, sq));
   /* 구슬: [각도, 색(노랑 · 보라), 큰 구슬?] */
-  const ORBS = (L, sq, i0, gY, gP) => L.map(([a, c, big], i) => XB(OR + '#' + (i + i0), A(a, 16.6), c === '노랑' ? YEL : PUR, { r: big ? 10 : 7, md: (big ? '큰' : '') + c, nl: 1, sq, gq: c === '노랑' ? gY : gP, out: 'fade' }));
+  const ORBS = (L, sq, i0, gY, gP) => L.map(([a, c, big], i) => XB(OR + '#' + (i + i0), A(a, 21.5), c === '노랑' ? YEL : PUR, { r: big ? 10 : 7, md: (big ? '큰' : '') + c, nl: 1, sq, gq: c === '노랑' ? gY : gP, out: 'fade' }));
+  const INW = (L, i0) => Object.fromEntries(L.map(([a], i) => [OR + '#' + (i + i0), A(a, 16.6)])); // 구슬이 바닥 안쪽으로 들어옴
   const TIES = (L, sq, i0, gY, gP) => L.map(([a, c], i) => TE(BB, OR + '#' + (i + i0), c === '노랑' ? YEL : PUR, sq, c === '노랑' ? gY : gP));
   const POP = (L, c, sq) => L.filter(x => x[1] === c).map(([a, , big]) => ZC(A(a, 16.6), (big ? 6 : 5) * U, sq, 'safe', sq));
   const DU = o => Object.fromEntries(Object.entries(o).flatMap(([k, a]) => { const [x, y] = k.split(' '); return [[x, RT(a, 15.4, -1.6)], [y, RT(a, 15.4, 1.6)]]; }));
@@ -72,7 +74,17 @@
   const ARM = (a0, sq, k = 'bad') => ARMS(a0).flatMap(([a, h]) => { const n = h / 10; return Array.from({ length: n }, (_, i) => BQ(ARMP(a, h, i / n), ARMP(a, h, (i + 1) / n), 2 * U, sq, k, sq)); });
   const ENDS = (a0, sq, k = 'bad') => ARMS(a0).map(([a, h]) => ZC(ARMP(a, h, 1), 7 * U, sq, k, sq)), ENDO = (a0, sq, gq, i0) => ARMS(a0).map(([a, h], i) => XB(OR + '#' + (i + i0), ARMP(a, h, 1), '#3050c0', { r: 6, nl: 1, sq, gq, out: 'fade' }));
 
-  const CLN = { T1: RT(135, 5.1, -0.8), T2: RT(135, 5.1, 1.8), D1: RT(135, 4.6, 4.2), D2: RT(135, 7.4, -0.8), D3: RT(135, 7.4, 1.8), D4: RT(135, 7.2, 4.4), H1: RT(135, 9.6, 0.4), H2: RT(135, 9.4, 3) }; // 급류 + 용융: 짧은 물길(북서)의 반대쪽에 바짝
+  const CLS = a => ({ T1: RT(a, 5.1, -0.8), T2: RT(a, 5.1, 1.8), D1: RT(a, 4.6, 4.2), D2: RT(a, 7.4, -0.8), D3: RT(a, 7.4, 1.8), D4: RT(a, 7.2, 4.4), H1: RT(a, 9.6, 0.4), H2: RT(a, 9.4, 3) }), CLN = CLS(135); // 급류: 짧은 물길의 반대쪽에 바짝
+  /* 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 그림자 몸을 뚫으면 둘레를 돌아가는 경로점을 넣음(보스 둘레에 작은 무 여덟이 떠 있으면 그 바깥으로) ② 바닥 밖으로 넘치는 원은 clip:1 로 자름 */
+  const FIN = PH => { const pts = v => !v ? [] : Array.isArray(v[0]) ? v : [v], end = v => { const q = pts(v); return q[q.length - 1]; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, obs, dep) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (dep > 4 || L2 < 16) return [b]; let hit = null;
+      obs.forEach(O => { const R = Math.min(O.r + 5, D(a, O.c) - 0.5, D(b, O.c) - 0.5); if (R < O.r * 0.75) return; const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], d = D(q, O.c); if (t > 0.01 && t < 0.99 && d < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, d }; });
+      if (!hit) return [b]; const L = Math.sqrt(L2), n = hit.d < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.d, (hit.q[1] - hit.O.c[1]) / hit.d], w = [r1(hit.O.c[0] + n[0] * hit.R * 1.16), r1(hit.O.c[1] + n[1] * hit.R * 1.16)];
+      return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = []; Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = d.filter(o => o && o.b && (o.sq || 0) <= j && (o.gq == null || o.gq >= j)), ring = live.some(o => String(o.b).startsWith(OR) && Math.hypot(...o.xy) < 27), obs = live.filter(o => o.r >= 9 && !String(o.b).startsWith(OR) && !String(o.b).startsWith(VD)).map(o => ({ c: o.xy, r: ring && o.b === BB ? 30 : o.r }));
+        const mv = {}; let ch = 0; Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v), a = cur[r]; cur[r] = q[q.length - 1]; if (!a) return; const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length !== q.length) { ch = 1; mv[r] = way; } }); if (ch) f.mv = mv; AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || o.z !== 'c' || o.clip) return; const p = o.on ? AT[o.sq] && AT[o.sq][o.on] : o.xy; if (!p || Math.hypot(...p) + o.r <= 102) return; if (o.on) { if (o.gq !== o.sq) return; o.xy = p; } o.clip = 1; }); })); return PH; };
 
   /* ── 그림자 구간: 1m = 3.4 ── */
   const U3 = 3.4, G = (a, m) => P(a, U3 * m).map(r1), BIG = (o = {}) => XB(LS, V, '#3a3a90', Object.assign({ r: 24 }, o));
@@ -99,7 +111,7 @@
       lines: ['**무의 비대** = 보스에서 뻗은 화살표가 닿는 곳에서 원 · 고리가 터짐', '**회귀의 파동** = 줄이 힐러 둘이면 4:4, 한 명이면 8인 — 탱커가 맨 바깥', '**용융** = 멈췄다가 화염 족쇄가 풀리면 8방 산개', '**혼돈의 격류** = 큰 구슬은 탱커, 노랑 먼저 · 보라 나중', '**무의 추적** = 첫 대상은 시계, 다음 대상은 반시계'],
       wipe: '구슬 · 탑 실패 · 전멸 알마게스트', text: '무의 비대 → 용융 → 확산 · 집속 파동 → 혼돈의 격류 → 급류 → 극한 동결 → 그림자 구간(탑과 부채꼴 두 번) → 빛이 없는 세계 → 무의 비대 두 겹 · 집적 파동 · 0차원 → 무의 추적 두 번 → 마지막 되풀이 → 전멸 알마게스트.',
       flow: [['전반', '무의 비대 · 용융', '격류 · 급류', '#5a5ac8'], ['그림자', '탑과 부채꼴', '역할 그림자', '#3a3a7a'], ['후반 1', '비대 두 겹', '집적 파동 · 0차원', '#8a5ab0'], ['후반 2', '무의 추적', '전멸 알마게스트', '#a04a5a']] },
-    PH: chain([
+    PH: FIN(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'enu0', name: '준비 · 자리', color: '#b8a070',
         wake: '들어가기 전에: 8방 산개 · 2인 · 4:4 자리와 탑 순서를 정함.',
@@ -138,14 +150,14 @@
               { s: '전체 피해', cast: '메테오 레인', by: BB, form: F('시전'), tg: TGT(BB), tint: { c: '#f08040', a: 0.16 } },
               { s: '화살표 = 원', cast: '무의 비대', by: BB, form: F('') },
               { s: '줄 둘 = 4:4', cast: '무의 비대', by: BB, mv: HA(225, 6.6, 3.2), mk: ['H1', 'H2'], mkc: PUR },
-              { s: '탱커 맨 바깥', cast: '회귀의 파동', by: OR }
+              Object.assign({ s: '탱커 맨 바깥', cast: '회귀의 파동', by: OR }, RUSH([261, 189]))
             ],
             seqMap: [1, 2, 3, 4],
             roles: rl([['왼쪽 맨 바깥'], ['오른쪽 맨 바깥'], ['왼쪽 맨 안', '줄 표적'], ['오른쪽 맨 안', '줄 표적'], ['왼쪽 둘째'], ['오른쪽 둘째'], ['왼쪽 셋째'], ['오른쪽 셋째']]),
             kp: ['화살표 끝이 터지는 곳', '줄 둘 = 4:4 · 하나 = 8인'] },
 
           { h: '무의 활성 → 용융(화염 족쇄로 멈춤 → 8방 산개)', en: 'Naught Wakes → Meltdown', cast: '용융',
-            d: [...MKS(), BOSS(), VO(45, 1, 2), ...R8.map(r => ZC(C8[r], 5 * U, 2, 'warn', 2)), ...R8.map(r => ZC(C8[r], 5 * U, 3)), ...R8.map(r => ON(r, S8[r], 5 * U, 3))],
+            d: [...MKS(), BOSS(), VO(45, undefined, 2), ...R8.map(r => ZC(C8[r], 5 * U, 2, 'warn', 2)), ...R8.map(r => ZC(C8[r], 5 * U, 3)), ...R8.map(r => ON(r, S8[r], 5 * U, 3))],
             cap: '전반의 무의 활성은 바깥 무가 자리만 옮김 · 화염 족쇄 = 2초 동안 움직이면 피해(제자리에서 공격은 됨) · 발밑 원 5m와 산개 원 5m가 1초 차이로 이어짐',
             start: HA(225, 6.6, 3.2),
             steps: [
@@ -190,16 +202,16 @@
               '[회귀의 대파동] 앞의 두 명이 크게 맞음: 탱커는 경감을 하나씩 씀.'
             ],
             seq: [
-              { s: '화살표 = 고리', cast: '무의 비대', by: BB },
+              { s: '화살표 = 고리', cast: '무의 비대', by: BB, mv: { T1: RT(90, 11, -7.6), D1: RT(90, 7.6, -7.6), H1: RT(90, 5.4, -10), D3: RT(90, 9.4, -10), T2: RT(90, 11, 7.6), D2: RT(90, 7.6, 7.6), H2: RT(90, 5.4, 10), D4: RT(90, 9.4, 10) } },
               { s: '줄 하나 = 8인', cast: '무의 비대', by: BB, mv: COL(90), mk: ['H1'], mkc: PUR },
-              { s: '탱커 둘이 앞', cast: '회귀의 대파동', by: OR }
+              Object.assign({ s: '탱커 둘이 앞', cast: '회귀의 대파동', by: OR }, RUSH([90]))
             ],
             seqMap: [1, 2, 3],
             roles: rl([['맨 바깥', '경감'], ['맨 바깥', '경감'], ['맨 안', '줄 표적 예시'], ['맨 안'], ['둘째 줄'], ['둘째 줄'], ['셋째 줄'], ['셋째 줄']]),
             kp: ['고리 = 무 쪽으로', '8인은 탱커 둘이 앞'] },
 
           { h: '혼돈의 격류(앞): 돌아가는 부채꼴 10번', en: 'Gaze of the Void', cast: '혼돈의 격류',
-            d: [...MKS(), BOSS(), ...RING(0, 1, 2), XB(OR + '#21', A(0, 21.5), '#3050c0', { r: 7, nl: 1, sq: 3, gq: 3, out: 'fade' }), XB(OR + '#22', A(45, 21.5), '#3050c0', { r: 7, nl: 1, sq: 3, gq: 3, out: 'fade' }), CQ(0, 45, 100, 1, 'warn', 1), ...FANS([0, 45, 90, 135], 2), ...FANS([180, 225, 270, 315], 3), ...FANS([0, 45], 4), XB(OR + '#23', A(0, 21.5), '#3050c0', { r: 12, nl: 1, md: '큰', sq: 4, out: 'fade' }), XB(OR + '#24', A(45, 21.5), '#3050c0', { r: 12, nl: 1, md: '큰', sq: 4, out: 'fade' })],
+            d: [...MKS(), BOSS(), ...RING(0, 1, 2), XB(OR + '#21', A(0, 21.5), '#3050c0', { r: 7, nl: 1, sq: 3, gq: 3, out: 'fade' }), XB(OR + '#22', A(45, 21.5), '#3050c0', { r: 7, nl: 1, sq: 3, gq: 3, out: 'fade' }), CQ(0, 45, 100, 1, 'warn', 1), ...FANS([0, 45, 90, 135], 2).map((z, i) => Object.assign(z, { dl: i * 0.2, til: Math.min(1, 0.42 + i * 0.2) })), ...FANS([180, 225, 270, 315], 3).map((z, i) => Object.assign(z, { dl: i * 0.2 })), ...FANS([0, 45], 4), XB(OR + '#31', A(0, 21.5), '#3050c0', { r: 12, nl: 1, md: '큰', sq: 4, out: 'fade' }), XB(OR + '#32', A(45, 21.5), '#3050c0', { r: 12, nl: 1, md: '큰', sq: 4, out: 'fade' })],
             cap: '빛나는 작은 무부터 한 방향으로 45도씩 열 번 → 마지막 두 번은 처음 두 칸과 같은 자리 · 이 두 칸의 바깥 무가 크게 자라 탱커 몫이 됨 · 그림: 북쪽부터 시계 방향인 예시',
             start: COL(90),
             steps: [
@@ -210,8 +222,8 @@
             ],
             seq: [
               { s: '빛나는 무 뒤', cast: '혼돈의 격류', by: BB, form: F('시전'), mv: WED(315) },
-              { s: '첫 칸부터 시계', cast: '혼돈의 격류', by: BB, form: F('') },
-              { s: '첫 칸으로', cast: '혼돈의 격류', by: BB, mv: WED(45) },
+              { s: '첫 칸부터 시계', cast: '혼돈의 격류', by: BB, form: F(''), mv: WED(0), mvAfter: true },
+              { s: '첫 칸을 지나', cast: '혼돈의 격류', by: BB, mv: WED(45) },
               { s: '셋째 칸으로', cast: '혼돈의 격류', by: BB, mv: WED(90) }
             ],
             seqMap: [1, 2, 3, 4],
@@ -219,7 +231,7 @@
             kp: ['빛나는 무의 뒤 칸', '처음 두 칸 = 탱커 구슬'] },
 
           { h: '혼돈의 격류(뒤): 구슬 먹기 — 노랑 → 보라', en: 'Gaze of the Void · Burst · Violent Burst', cast: '혼돈의 격류',
-            d: [...MKS(), BOSS(), ...ORBS(O1, 1, 31, 3, 4), ...TIES(O1, 1, 31, 3, 4), ...POP(O1, '노랑', 3), ...POP(O1, '보라', 4)],
+            d: [...MKS(), BOSS(), ...ORBS(O1, 1, 31, 3, 4).map((o, i) => i < 2 ? Object.assign(o, { sq: undefined }) : o), ...TIES(O1, 1, 31, 3, 4), ...POP(O1, '노랑', 3), ...POP(O1, '보라', 4)],
             cap: '구슬 여덟 = 노랑 넷 + 보라 넷 · 줄 색으로 구별하고 노랑이 먼저 터짐 · 구슬마다 두 명 · 맞으면 받는 마법 피해가 커지는 디버프가 붙으니 풀린 뒤 보라로 · 하나라도 놓치면 대폭발로 전멸 · 그림: 색이 번갈아 놓인 예시',
             start: WED(90),
             steps: [
@@ -229,7 +241,7 @@
               '[보라] 디버프가 풀린 것을 보고 보라로: 이어서 맞으면 쓰러짐.'
             ],
             seq: [
-              { s: '노랑 · 보라 줄', by: BB, mv: PR(8) },
+              { s: '노랑 · 보라 줄', by: BB, bm: INW(O1, 31), mv: PR(8) },
               { s: '큰 구슬 = 탱커', by: BB, mv: { T1: RT(0, 10.4, -1.6), T2: RT(0, 10.4, 1.6), D1: RT(90, 10.4, -1.6), D2: RT(90, 10.4, 1.6), D3: RT(180, 10.4, -1.6), D4: RT(180, 10.4, 1.6), H1: RT(270, 10.4, -1.6), H2: RT(270, 10.4, 1.6) }, mk: ['T1', 'T2'], mkc: RED },
               { s: '노랑 먼저', cast: '폭발', by: OR + '#31', mv: DU({ 'T1 T2': 0, 'D1 D2': 90, 'D3 D4': 180, 'H1 H2': 270 }), mk: R8, mkc: YEL },
               { s: '보라 나중', cast: '강폭발', by: OR + '#32', mv: DU({ 'T1 T2': 45, 'D1 D2': 135, 'D3 D4': 225, 'H1 H2': 315 }), mk: R8, mkc: PUR }
@@ -250,7 +262,7 @@
               '[집속 파동 · 확산 파동] 앞에서 안 나온 쪽이 바로 이어짐: 이름을 보고 4:4 또는 2인.'
             ],
             seq: [
-              { s: '짧은 것의 반대', cast: '무의 소용돌이', by: BB, form: F('시전'), mv: WED(180) },
+              { s: '짧은 것의 반대', cast: '무의 소용돌이', by: BB, form: F('시전'), mv: CLS(180) },
               { s: '사이에서 대기', cast: '급류', by: BB, form: F('') },
               { s: '7m 원', cast: '무의 소용돌이', by: OR + '#41' },
               { s: '4:4 예시', cast: '집속 파동', by: BB, mv: WE(), mk: ['H1', 'H2'], mkc: PUR }
@@ -293,8 +305,8 @@
             ],
             seq: [
               { s: '어둠 속으로', cast: '무의 영역', by: BB, form: F('시전'), tint: { c: '#101040', a: 0.3 } },
-              { s: '원 밖에 벌림', cast: '공허한 대충격', by: LS, mv: { T1: G(30, 9.4), D1: G(58, 9.4), T2: G(122, 9.4), D2: G(150, 9.4), H1: G(210, 9.4), D3: G(238, 9.4), H2: G(302, 9.4), D4: G(330, 9.4) } },
-              { s: '20m 넉백', cast: '공허한 대충격', by: LS, kb: { from: V, d: 62, wall: false, arrow: true } }
+              { s: '원 밖에 벌림', cast: '공허한 대충격', by: LS, mv: { T1: G(30, 8.8), D1: G(58, 8.8), T2: G(122, 8.8), D2: G(150, 8.8), H1: G(210, 8.8), D3: G(238, 8.8), H2: G(302, 8.8), D4: G(330, 8.8) } },
+              { s: '20m 넉백', cast: '공허한 대충격', by: LS, kb: { from: V, d: 65.3, wall: false, arrow: true } }
             ],
             seqMap: [1, 2, 3],
             roles: rl([['북동'], ['남동'], ['남서'], ['북서'], ['북동'], ['남동'], ['남서'], ['북서']]),
@@ -303,7 +315,7 @@
           { h: '첫 번째: 공허한 충격(탑 4) + 무의 맴돌이(부채꼴 4)', en: 'Empty Shadow + Voidal Turbulence', cast: '무의 맴돌이',
             d: [...MK3, BIG(), ...TOWERS(1, 3), ...TCONE(2, 'warn'), ...TCONE(3)],
             cap: '부채꼴 징은 탱커 · 힐러 넷 또는 딜러 넷에게 함께 붙음 · 탑은 북쪽 기준 동쪽에 둘, 서쪽에 둘 · 탑과 부채꼴 자리는 8방 징의 사이 · 그림: 딜러에게 징이 붙은 예시(부채꼴 60도는 어림값)',
-            start: { T1: G(30, 27), D1: G(58, 27), T2: G(122, 27), D2: G(150, 27), H1: G(210, 27), D3: G(238, 27), H2: G(302, 27), D4: G(330, 27) },
+            start: { T1: G(30, 28), D1: G(58, 28), T2: G(122, 28), D2: G(150, 28), H1: G(210, 28), D3: G(238, 28), H2: G(302, 28), D4: G(330, 28) },
             steps: [
               '[징 확인] 머리 위에 징이 있으면 부채꼴, 없으면 탑: 탱커 · 힐러 넷과 딜러 넷으로 갈림.',
               '[자리 순서] 북쪽 A부터 시계 방향으로 T1D1 → T2D2 → H1D3 → H2D4: 탑끼리, 빈틈끼리 따로 셈.',
@@ -320,7 +332,7 @@
             kp: ['A부터 시계 방향', '부채꼴은 탑 없는 칸'] },
 
           { h: '탱커 · 힐러의 그림자: 질병의 저주 · 흡혈의 손길 · 고압 파동', en: 'Curse of the Flesh · Drain Touch · Weight of Nothing', cast: '고압 파동',
-            d: [...MK3, BIG({ nl: 1 }), XB(SG, G(22.5, 21), BLU, { r: 10, sq: 1 }), XB(SG + '#2', G(157.5, 21), BLU, { r: 10, nl: 1, sq: 1 }), XB(SH, G(202.5, 21), '#3aa060', { r: 10, nl: 1, sq: 1 }), XB(SH + '#2', G(292.5, 21), '#3aa060', { r: 10, nl: 1, sq: 1 }), ...[['T1', SG], ['T2', SG + '#2'], ['H1', SH], ['H2', SH + '#2']].map(([r, b]) => TE(r, b, r[0] === 'T' ? BLU : '#3aa060', 1)), SHOT(G(22.5, 21), 50, 4), SHOT(G(157.5, 21), 130, 4)],
+            d: [...MK3, BIG({ nl: 1 }), XB(SG, G(22.5, 21), BLU, { r: 10, sq: 1, gq: 5 }), XB(SG + '#2', G(157.5, 21), BLU, { r: 10, nl: 1, sq: 1, gq: 5 }), XB(SH, G(202.5, 21), '#3aa060', { r: 10, nl: 1, sq: 1, gq: 5 }), XB(SH + '#2', G(292.5, 21), '#3aa060', { r: 10, sq: 1, gq: 5 }), ...[['T1', SG], ['T2', SG + '#2'], ['H1', SH], ['H2', SH + '#2']].map(([r, b]) => TE(r, b, r[0] === 'T' ? BLU : '#3aa060', 1, 5)), SHOT(G(22.5, 21), 50, 4), SHOT(G(157.5, 21), 130, 4)],
             cap: '탑을 밟은 사람마다 자기 그림자가 하나씩 이어짐(공멸의 저주): 탱커 = 수호자 · 힐러 = 치유사 · 딜러 = 공격수 · 이어진 사람만 그 그림자를 때릴 수 있음 · 나온 뒤 약 25초 안에 못 잡으면 대폭발로 전멸 · 나머지 넷은 큰 그림자를 공격',
             start: SPOT(TH, DD),
             steps: [
@@ -335,14 +347,14 @@
               { s: '에스나', cast: '질병의 저주', by: SH, face: { [SG]: 'T1', [SG + '#2']: 'T2', [SH]: 'H1', [SH + '#2']: 'H2' }, mk: ['H1', 'H2'], mkc: '#3aa060', tint: { c: '#40a060', a: 0.1 } },
               { s: '침묵', cast: '흡혈의 손길', by: SG, face: { [SG]: 'T1', [SG + '#2']: 'T2', [SH]: 'H1', [SH + '#2']: 'H2' }, mk: ['T1', 'T2'], mkc: BLU },
               { s: '바깥으로', cast: '고압 파동', by: SG, face: { [SG]: 'T1', [SG + '#2']: 'T2', [SH]: 'H1', [SH + '#2']: 'H2' }, mv: { T1: G(38, 23.5), T2: G(142, 23.5) }, mk: ['T1', 'T2'], mkc: RED },
-              { s: '25초 안에', by: SG, face: { [SG]: 'T1', [SG + '#2']: 'T2', [SH]: 'H1', [SH + '#2']: 'H2' }, mk: [] }
+              { s: '25초 안에', by: SG, face: { [SG]: 'T1', [SG + '#2']: 'T2', [SH]: 'H1', [SH + '#2']: 'H2' }, tg: { T1: SG, T2: SG + '#2', H1: SH, H2: SH + '#2', D1: LS, D2: LS, D3: LS, D4: LS }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl([['침묵 → 강공격 경감'], ['침묵 → 강공격 경감'], ['에스나 → 처치'], ['에스나 → 처치'], ['큰 그림자 공격'], ['큰 그림자 공격'], ['큰 그림자 공격'], ['큰 그림자 공격']]),
             kp: ['자기 그림자만 때림', '강공격은 바깥으로'] },
 
           { h: '두 번째: 역할 바꿔 탑 + 부채꼴 → 딜러의 그림자(악마의 눈동자)', en: 'Empty Shadow + Voidal Turbulence → Demon Eye', cast: '악마의 눈동자',
-            d: [...MK3, BIG({ nl: 1 }), ...TOWERS(1, 2), ...TCONE(2), ...[['D1', 22.5], ['D2', 157.5], ['D3', 202.5], ['D4', 292.5]].flatMap(([r, a], i) => [XB(SA + (i ? '#' + (i + 1) : ''), G(a, 21), RED, Object.assign({ r: 10, sq: 3 }, i ? { nl: 1 } : {})), TE(r, SA + (i ? '#' + (i + 1) : ''), RED, 3)])],
+            d: [...MK3, BIG({ nl: 1 }), ...TOWERS(1, 2), ...TCONE(2), ...[['D1', 22.5], ['D2', 157.5], ['D3', 202.5], ['D4', 292.5]].flatMap(([r, a], i) => [XB(SA + (i ? '#' + (i + 1) : ''), G(a, 21), RED, Object.assign({ r: 10, sq: 3, gq: 4 }, i ? { nl: 1 } : {})), TE(r, SA + (i ? '#' + (i + 1) : ''), RED, 3, 4)])],
             cap: '첫 그림자 넷을 모두 잡으면 몇 초 뒤 두 번째 탑이 나옴 · 이번에는 첫 번째와 반대 · 악마의 눈동자 = 20m 안에서 바라보면 걸리는 응시 · 그림: 이번에는 딜러가 탑을 밟는 예시',
             start: Object.assign({ T1: G(38, 23.5), T2: G(142, 23.5), H1: G(216, 14.6), H2: G(279, 14.6) }, NEAR),
             steps: [
@@ -355,7 +367,7 @@
               { s: '첫 번째와 반대', cast: '공허한 충격', by: LS, mv: SPOT(DD, TH), mk: TH, mkc: ORA },
               { s: '탑 · 부채꼴', cast: '공허한 충격', by: LS },
               { s: '등 돌리기', cast: '악마의 눈동자', by: SA, mv: { D1: G(36, 13.6), D2: G(144, 13.6), D3: G(214, 13.6), D4: G(280, 13.6), T1: G(75, 9.6), T2: G(110, 9.6), H1: G(245, 9.6), H2: G(335, 9.6) }, pface: { D1: 'away:' + SA, D2: 'away:' + SA + '#2', D3: 'away:' + SA + '#3', D4: 'away:' + SA + '#4', T1: LS, T2: LS, H1: LS, H2: LS }, face: { [SA]: 'D1', [SA + '#2']: 'D2', [SA + '#3']: 'D3', [SA + '#4']: 'D4' }, tint: { c: '#d03050', a: 0.12 }, mk: [] },
-              { s: '25초 안에', by: SA, face: { [SA]: 'D1', [SA + '#2']: 'D2', [SA + '#3']: 'D3', [SA + '#4']: 'D4' }, tint: { c: '#fff0b0', a: 0.1 } }
+              { s: '25초 안에', by: SA, face: { [SA]: 'D1', [SA + '#2']: 'D2', [SA + '#3']: 'D3', [SA + '#4']: 'D4' }, tg: { D1: SA, D2: SA + '#2', D3: SA + '#3', D4: SA + '#4', T1: LS, T2: LS, H1: LS, H2: LS } }
             ],
             seqMap: [1, 2, 3, 4],
             roles: rl([['동쪽 첫 빈칸'], ['동쪽 둘째 빈칸'], ['서쪽 첫 빈칸'], ['서쪽 둘째 빈칸'], ['동쪽 첫 탑', '응시 등지기'], ['동쪽 둘째 탑', '응시 등지기'], ['서쪽 첫 탑', '응시 등지기'], ['서쪽 둘째 탑', '응시 등지기']]),
@@ -373,7 +385,7 @@
             ],
             seq: [
               { s: '함께 처치', by: LS, tg: TGT(LS) },
-              { s: '빛을 공격', cast: '무의 파동', by: SG + '#5', tg: TGT(LT), mv: { T1: G(330, 9), D1: G(345, 14), H1: G(310, 13), D3: G(325, 18), T2: G(150, 9), D2: G(157, 14.4), H2: G(130, 13), D4: G(145, 18) } },
+              { s: '빛을 공격', cast: '무의 파동', by: SG + '#5', tg: TGT(LT), mv: { T1: G(330, 9), D1: G(345, 14), H1: G(310, 13), D3: G(325, 18), T2: G(150, 9), D2: G(157, 14.4), H2: G(137, 14.6), D4: G(145, 18.4) } },
               { s: '직선 사이', cast: '무의 파동', by: SG + '#5', tg: TGT(LT) },
               { s: '원래 바닥으로', by: LT, tint: { c: '#fff0b0', a: 0.3 }, tg: {} }
             ],
@@ -418,7 +430,7 @@
               { s: '원은 바깥으로', cast: '무의 비대', by: BB, form: F('시전') },
               { s: '고리는 보스로', cast: '무의 비대', by: BB, form: F(''), mk: ['H1', 'H2'], mkc: PUR },
               { s: '보스 곁 반대쪽', cast: '무의 비대', by: BB, mv: { H1: A(249, 4.9), H2: A(201, 4.9), D1: A(273, 5), D2: A(177, 5), T1: A(297, 5), T2: A(153, 5), D3: A(313, 5.2), D4: A(137, 5.2) } },
-              { s: '4:4', cast: '회귀의 파동', by: OR, mv: HA(225, 6.6, 3.2) }
+              Object.assign({ s: '4:4', cast: '회귀의 파동', by: OR, mv: HA(225, 6.6, 3.2) }, RUSH([261, 189]))
             ],
             seqMap: [1, 2, 3, 4],
             roles: rl([['왼쪽 맨 바깥'], ['오른쪽 맨 바깥'], ['왼쪽 맨 안'], ['오른쪽 맨 안'], ['왼쪽 둘째'], ['오른쪽 둘째'], ['왼쪽 셋째'], ['오른쪽 셋째']]),
@@ -447,7 +459,7 @@
             kp: ['두 쌍 = 가운데', '큰 무 = 짝지은 쪽'] },
 
           { h: '무의 비대 두 겹(보스 = 원 · 바깥 = 고리) → 회귀의 대파동(8인) → 0차원 3번', en: 'Naught Grows x2 → Dimension Zero', cast: '무의 비대',
-            d: [...MKS(), BOSS(), VO(90, 1, 3), FLOW(90, 1), FLOW(90, 1, 1), SIG(A(90, 5.4), 1, 1, 1), SIG(A(90, 18), 0, 1, 1), ...BACK([90], 1, 3), TE('H1', BB, PUR, 1, 3), INC(2), OUTD(90, 2), RET(90, 3), BQ(V, A(90, 21), 8 * U, 4, 'safe')],
+            d: [...MKS(), BOSS(), VO(90, 1, 3), FLOW(90, 1, 0, -2.6), FLOW(90, 1, 1, 2.6), SIG(RT(90, 5.4, -2.6), 1, 1, 1), SIG(RT(90, 17.2, 2.6), 0, 1, 1), ...BACK([90], 1, 3), TE('H1', BB, PUR, 1, 3), INC(2), OUTD(90, 2), RET(90, 3), BQ(V, A(90, 21), 8 * U, 4, 'safe')],
             cap: '앞 카드와 반대 모양: 보스 12m 원을 벗어나 바깥 무 쪽으로 · 힐러 줄 수(둘 · 하나)는 모양과 따로 정해짐 · 0차원 = 보스에서 뻗는 폭 8m 직선 쉐어를 여덟 명이 함께 · 그림: 무가 동쪽인 예시',
             start: WE(7.6),
             steps: [
@@ -458,9 +470,9 @@
               '[3번 연속] 같은 자리에서 세 번 맞음: 끝날 때까지 흩어지지 않음.'
             ],
             seq: [
-              { s: '고리 · 원', cast: '무의 비대', by: BB, form: F('시전'), mk: ['H1'], mkc: PUR },
+              { s: '고리 · 원', cast: '무의 비대', by: BB, form: F('시전'), mv: { T1: RT(90, 14.6, -9), D1: RT(90, 11.6, -7.4), H1: RT(90, 8.6, -7.8), D3: RT(90, 11.4, -10.4), T2: RT(90, 14.6, 9), D2: RT(90, 11.6, 7.4), H2: RT(90, 8.6, 7.8), D4: RT(90, 11.4, 10.4) }, mk: ['H1'], mkc: PUR },
               { s: '바깥 무 쪽', cast: '무의 비대', by: BB, form: F(''), mv: { H1: RT(90, 13.4, -1.6), H2: RT(90, 13.4, 1.6), D1: RT(90, 14.6, -4.6), D2: RT(90, 14.6, 4.6), D3: RT(90, 16.6, -2.4), D4: RT(90, 16.6, 2.4), T1: RT(90, 18.6, -0.9), T2: RT(90, 18.6, 2) } },
-              { s: '8인 · 탱커 앞', cast: '회귀의 대파동', by: OR, mv: COL(90) },
+              Object.assign({ s: '8인 · 탱커 앞', cast: '회귀의 대파동', by: OR, mv: COL(90) }, RUSH([90])),
               { s: '한 줄로', cast: '0차원', by: BB, form: F('시전'), mv: { T1: RT(90, 6.4, -1.6), T2: RT(90, 6.4, 1.6), D1: RT(90, 9.2, -1.6), D2: RT(90, 9.2, 1.6), H1: RT(90, 12, -1.6), H2: RT(90, 12, 1.6), D3: RT(90, 14.8, -1.6), D4: RT(90, 14.8, 1.6) }, mk: ['D3'], mkc: CY },
               { s: '3번', cast: '0차원', by: BB, form: F(''), tint: { c: '#a060ff', a: 0.16 }, tg: { D3: BB } }
             ],
@@ -502,7 +514,7 @@
             seq: [
               { s: '뒤 칸에서', cast: '혼돈의 격류', by: BB, form: F('시전'), mv: WED(45), mk: [] },
               { s: '마지막 두 칸', cast: '혼돈의 격류', by: BB, form: F(''), mv: WED(180) },
-              { s: '노랑 먼저', cast: '폭발', by: OR + '#61', mv: DU({ 'T1 T2': 90, 'D1 D2': 225, 'D3 D4': 270, 'H1 H2': 0 }), mk: R8, mkc: YEL },
+              { s: '노랑 먼저', cast: '폭발', by: OR + '#61', bm: INW(O2, 61), mv: DU({ 'T1 T2': 90, 'D1 D2': 225, 'D3 D4': 270, 'H1 H2': 0 }), mk: R8, mkc: YEL },
               { s: '보라 나중', cast: '강폭발', by: OR + '#62', mv: DU({ 'T1 T2': 135, 'D1 D2': 180, 'D3 D4': 315, 'H1 H2': 45 }), mk: R8, mkc: PUR },
               { s: '전체 피해', cast: '알마게스트', by: BB, mv: CLK(8.4), mk: [], tint: { c: '#a050e0', a: 0.2 } }
             ],
@@ -516,7 +528,7 @@
         wake: '쫓아오는 무를 가운데로 끌고 오지 않는 것이 전부. 나머지는 앞에서 본 것의 되풀이.',
         cards: [
           { h: '무의 추적 1: 활성(가운데) → 첫 대상 시계 → 다음 대상 반시계', en: 'Naught Hunts → Endless Chase', cast: '무의 추적',
-            d: [...MKS(), BOSS(), ...V2(0, 1, 2, 0), ...V2(90, 1, 2, 2), ...TWO(0, 1, 'warn', 1), ...TWO(90, 1, 'warn', 1), ...TWO(0, 2), ...TWO(90, 2), XB(OR, A(270, 14.6), '#3050c0', { r: 9, md: '추적', sq: 1 }), XB(OR + '#2', A(90, 14.6), '#3050c0', { r: 9, md: '추적', nl: 1, sq: 1 }), TE('T1', OR, BLU, 1, 3), TE('D3', OR + '#2', BLU, 1, 3), ...RUN([300, 335, 120, 155], 3), TE('D2', OR, BLU, 4, 5), TE('T2', OR + '#2', BLU, 4, 5), ...RUN([340, 305, 160, 125], 5)],
+            d: [...MKS(), BOSS(), ...V2(0, 1, 2, 0), ...V2(90, 1, 2, 2), ...TWO(0, 1, 'warn', 1), ...TWO(90, 1, 'warn', 1), ...TWO(0, 2), ...TWO(90, 2), XB(OR, A(270, 14.6), '#3050c0', { r: 9, md: '추적', sq: 1, gq: 5, out: 'fade' }), XB(OR + '#2', A(90, 14.6), '#3050c0', { r: 9, md: '추적', nl: 1, sq: 1, gq: 5, out: 'fade' }), TE('T1', OR, BLU, 1, 3), TE('D3', OR + '#2', BLU, 1, 3), ...RUN([300, 335, 120, 155], 3), TE('D2', OR, BLU, 4, 5), TE('T2', OR + '#2', BLU, 4, 5), ...RUN([340, 305, 160, 125], 5)],
             cap: '작은 무 둘이 마주 보고 나타나 한 명씩 쫓아옴(추적 파동 6m · 대상마다 12번) · 두세 번 맞으면 쓰러짐 · 이때의 집적 파동은 언제나 가운데가 안전 · 두 번째 대상에게 줄이 옮겨 간 뒤 소리가 6~7번 나면 바뀜 · 그림: T1 · D3 → D2 · T2 예시',
             start: CLK(8.4),
             steps: [
@@ -539,7 +551,7 @@
             kp: ['첫 대상 시계 · 다음 반시계', '가운데로 끌고 오지 않기'] },
 
           { h: '무의 활성(엇갈린 X) → 확산 파동(또는 집속) → 무의 추적 2', en: 'Passage of Naught → Airy / Dense → Naught Hunts', cast: '집적 파동',
-            d: [...MKS(), BOSS(), XB(VD, A(45, 25), '#3050c0', { r: 20, sq: 1, gq: 1, out: 'fade' }), XB(VD + '#2', A(135, 25), '#3050c0', { r: 20, nl: 1, sq: 1, gq: 1, out: 'fade' }), LN(45, 0, 1), LN(135, 0, 1), ...DUO(2), ...V2(45, 3, 3, 2), ...V2(315, 3, 3, 4), ...TWO(45, 3), ...TWO(315, 3), XB(OR, A(0, 14.6), '#3050c0', { r: 9, md: '추적', sq: 3 }), XB(OR + '#2', A(180, 14.6), '#3050c0', { r: 9, md: '추적', nl: 1, sq: 3 }), TE('H1', OR, BLU, 3, 4), TE('D4', OR + '#2', BLU, 3, 4), ...RUN([30, 65, 210, 245], 4), TE('D1', OR, BLU, 5, 5), TE('H2', OR + '#2', BLU, 5, 5), ...RUN([70, 35, 250, 215], 5)],
+            d: [...MKS(), BOSS(), XB(VD, A(45, 25), '#3050c0', { r: 20, sq: 1, gq: 1, out: 'fade' }), XB(VD + '#2', A(135, 25), '#3050c0', { r: 20, nl: 1, sq: 1, gq: 1, out: 'fade' }), LN(45, 0, 1), LN(135, 0, 1), ...DUO(2), ...V2(45, 3, 3, 2), ...V2(315, 3, 3, 4), ...TWO(45, 3), ...TWO(315, 3), XB(OR, A(0, 14.6), '#3050c0', { r: 9, md: '추적', sq: 3, gq: 5, out: 'fade' }), XB(OR + '#2', A(180, 14.6), '#3050c0', { r: 9, md: '추적', nl: 1, sq: 3, gq: 5, out: 'fade' }), TE('H1', OR, BLU, 3, 4), TE('D4', OR + '#2', BLU, 3, 4), ...RUN([30, 65, 210, 245], 4), Object.assign(TE('D1', OR, BLU, 5, 5), { til: 0.7 }), Object.assign(TE('H2', OR + '#2', BLU, 5, 5), { til: 0.7 }), ...RUN([70, 35, 250, 215], 5)],
             cap: '추적이 끝날 때쯤 큰 무 둘이 엇갈린 직선(X 또는 십자)을 쏨 → 직선이 없는 네 방향 · 두 번째 추적은 첫 번째에 안 걸린 네 명 가운데서 · 그림: X 모양 · 마름모 안전 예시',
             start: { D2: A(246, 17), T2: A(66, 17), T1: A(30, 7.4), D3: A(210, 7.4), H1: A(285, 5.3), D4: A(15, 5.3), H2: A(60, 5.3), D1: A(240, 5.3) },
             steps: [
@@ -561,7 +573,7 @@
             kp: ['직선 없는 네 방향', '두 번째는 남은 네 명'] },
 
           { h: '무의 활성(십자) → 집속 파동(또는 확산) → 0차원 4번 → 알마게스트', en: 'Passage of Naught → Dimension Zero → Almagest', cast: '0차원',
-            d: [...MKS(), BOSS(), XB(VD, A(0, 25), '#3050c0', { r: 20, sq: 1, gq: 1, out: 'fade' }), XB(VD + '#2', A(90, 25), '#3050c0', { r: 20, nl: 1, sq: 1, gq: 1, out: 'fade' }), LN(0, 0, 1), LN(90, 0, 1), ...FOUR(2), BQ(V, A(180, 21), 8 * U, 3, 'safe', 3)],
+            d: [...MKS(), BOSS(), XB(VD, A(0, 25), '#3050c0', { r: 20, nl: 1, sq: 1, gq: 1, out: 'fade' }), XB(VD + '#2', A(90, 25), '#3050c0', { r: 20, sq: 1, gq: 1, out: 'fade' }), LN(0, 0, 1), LN(90, 0, 1), ...FOUR(2), BQ(V, A(180, 21), 8 * U, 3, 'safe', 3)],
             cap: '앞 카드와 같은 흐름이 한 번 더 · 0차원은 이번부터 네 번 · 그림: 십자 직선 · 집속 파동 예시',
             start: { T1: A(5, 5.2), D3: A(320, 5.2), T2: A(185, 5.2), D2: A(140, 5.2), D1: A(336, 17), H2: A(156, 17), H1: A(120, 7.4), D4: A(300, 7.4) },
             steps: [
@@ -606,7 +618,7 @@
             roles: rl([['동결 북서', '0차원 경감'], ['동결 북동', '0차원 경감'], ['메테오 회복'], ['메테오 보호막'], ['견제'], ['견제'], ['파티 경감'], ['파티 경감']]),
             kp: ['새 기믹 없음 · 다시 읽기', '알마게스트 시전 = 끝'] }
         ] }
-    ]),
+    ])),
     GL: [
       ['무', '바깥에 뜬 검푸른 구멍?', '바닥 밖에 뜬 「무의 큰 소용돌이」. 원 · 고리 · 직선이 모두 여기에서 나옴.'],
       ['화살표', '어디가 터짐?', '표시(원 · 고리)는 화살표가 시작하는 곳에 보이고, 화살표가 닿는 곳에서 터짐.'],
