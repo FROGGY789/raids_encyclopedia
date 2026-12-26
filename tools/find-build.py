@@ -46,8 +46,9 @@ mz = L('data/mob/zones.json')['Z']; ae = L('data/mob/ae.json')
 for z in mz: zid.setdefault(z['id'], zone(z['ko'], z['map'], z['sf'], ae.get(z['map'])))
 bq = L('data/bq/bq.json')
 for v in bq['Z']: zone(v[0], v[2], v[3])
-eur = L('data/field/eureka.json'); boz = L('data/field/bozja.json')
+eur = L('data/field/eureka.json'); boz = L('data/field/bozja.json'); cre = L('data/field/cres.json')
 for z in eur['zones']: zone(z['ko'], z['img'], z['sf'])
+for z in cre['zones']: zone(z['name'], z['map'], z['sf'], [[c[0], c[1], c[2]] for c in z['camps']])
 for z in boz['zones']: zone(z['name'], z['map'], z['sf'], [[c[0], c[1], c[2]] for c in z['camps']])
 cards = L('data/card/card.json')
 for n in cards['npcs']: zone(n[2], n[5], round(cards['sf'].get(n[5], 1) * 100))
@@ -124,6 +125,11 @@ for f in boz['frags']: add(f['id'], '미감정 로스트 샤드: ' + f['n'], f['
 for s in boz['shops']:
     for x in s['cur'] + [y[1] for y in s['l']]:
         if x.get('id') and x.get('n'): add(x['id'], x['n'], x.get('ic', 0), '보즈야')
+for s in cre['shops']:
+    add(s['cur']['id'], s['cur']['n'], s['cur']['ic'], '초승달 섬')
+    for g in s['g']:
+        for r in g[1]:
+            if not r[0]['n'].startswith('하이'): add(r[0]['id'], r[0]['n'], r[0]['ic'], '초승달 섬')
 for f in ls('data/hw'):
     if f.startswith('fc-items'):
         j = L('data/hw/' + f)
@@ -241,6 +247,14 @@ for zi, z in enumerate(boz['zones']):
     for i, m in enumerate(z['mobs']): bz.append(['m', i, clean(m['n']), zi, 0, ''])
 for n in boz['notes']: bz.append(['n', n['i'], clean(n['n']), -1, n['ic'], ''])
 for r in boz['raids']: bz.append(['r', r['k'], clean(r['n']), -1, 0, ' '.join(r.get('b', []))])
+cr = []                                                      # 초승달 섬 [갈래 j 서포트 잡 · c 비상 조우 · f 돌발 임무 · m 마물 · n 탐사기록 · r 포크 타워, 열쇠, 이름, 지역(0/1/-1), 아이콘, 찾는 말]
+for j in cre['jobs']: cr.append(['j', j['i'], '서포트 ' + clean(j['n']), -1, j['ic'], ' '.join(clean(x[1]) for x in j['a'])])
+for zi, z in enumerate(cre['zones']):
+    for c in z['ces']: cr.append(['c', c['id'], clean(c['n']), zi, 0, clean(c.get('b'))])
+    for f in z['fates']: cr.append(['f', f['id'], clean(f['n']), zi, 0, clean(f.get('b'))])
+    for m in z['mobs']: cr.append(['m', m['b'], clean(m['n']), zi, 0, ''])
+for n in cre['lore']: cr.append(['n', n['i'], clean(n['n']), -1, n['ic'], ''])
+for r in cre['raids']: cr.append(['r', r['k'], clean(r['n']), -1, 0, ' '.join(b['n'] for b in r['b'])])
 dd = []; ddk = []                                            # 딥던전 [던전, 갈래 b 보스 · d 조심할 마물, 층, 이름, 사진]
 for f in ls('data/field/dd'):
     if f == 'common.json': continue
@@ -306,7 +320,7 @@ a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'ra': raids, 'm': cpack(coll['m']), 'c': cpack(coll['c']),
      'cd': {'i': delta([c[0] for c in cards['cards']]), 'k': '|'.join(clean(c[1]) for c in cards['cards']), 's': ''.join(str(c[2]) for c in cards['cards'])},
      'J': JB, 'jb': jobs, 'sk': {'i': delta([s[0] for s in sl]), 'k': '|'.join(s[1] for s in sl), 'c': delta([s[2] for s in sl]), 'l': [s[3] for s in sl], 'j': [s[4] for s in sl], 't': sum(1 for s in sl if s[5] == 0)},
-     'eu': eu, 'ez': [zx(z['ko']) for z in eur['zones']], 'bz': bz, 'bn': [zx(z['name']) for z in boz['zones']], 'dd': dd, 'dk': ddk,
+     'eu': eu, 'ez': [zx(z['ko']) for z in eur['zones']], 'bz': bz, 'bn': [zx(z['name']) for z in boz['zones']], 'cr': cr, 'cn': [zx(z['name']) for z in cre['zones']], 'dd': dd, 'dk': ddk,
      'tm': [[t['id'], t['ko'], t['ic'], t['lv']] for t in L('data/tmap/spots.json')['ranks']],
      'rl': [[s['key'], s['ko'], s['exp'], clean(s['about'])] for s in rel], 'ul': [[u['key'], u['ko'], u['exp'], u['lv'], next((r[0] for r in raids if r[2] == 'ult' and sq(r[1]) == sq(u['ko'])), '')] for u in ult],
      'tr': [[t['id'], clean(t['n']), t['first']['n'], t['first']['lv'], t['ic'], t['first']['id']] for t in tr['T']],

@@ -20,6 +20,7 @@
   const KIND = { item: '아이템', mob: '마물', quest: '퀘스트', raid: '공략', open: '여는 방법', coll: '수집', job: '직업', ach: '업적', etc: '그 외' };
   const RK = { ult: '절', ex: '토벌전', raid: '레이드', ally: '연합 레이드', dun: '던전' };
   const CK = { m: '탈것', c: '꼬마 친구', o: '오케스트리온' }, CF = { m: 'mount', c: 'minion', o: 'orch' };
+  const CRK = { j: '서포트 잡', c: '비상 조우', f: '돌발 임무', m: '마물', n: '탐사기록', r: '포크 타워' };
   const BZK = { a: '로스트 기술', f: '돌발 교전', c: '비상 교전', m: '마물', n: '전과기록', r: '공성전' };
 
   /* ---------- 권한 ---------- */
@@ -111,7 +112,7 @@
     ['mob', '마물 검색', '마물', { tab: 'find' }, 'mob.find', '마물사전'], ['mob', 'A·B급', '마물', { tab: 'ab' }, 'mob.find', 'a급 b급 현상수배'], ['mob', 'S급 소환', '마물', { tab: 's' }, 'mob.hunt', ''], ['mob', '돌발', '마물', { tab: 'fate' }, 'mob.zone', '돌발 임무'],
     ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
     ['book', '탐험수첩', '수첩', { tab: 'sslog' }, 'book.sslog', ''], ['book', '토벌수첩', '수첩', { tab: 'hunt' }, 'book.hunt', ''], ['book', '제작수첩', '수첩', { tab: 'craft' }, 'book.craft', ''], ['book', '수집 도감', '수첩', { tab: 'coll' }, 'book.coll', '탈것 꼬마 친구 오케스트리온'], ['book', '카드첩', '수첩', { tab: 'card' }, 'book.card', '트리플 트라이어드'], ['etc', '매크로', '기타', { tab: 'macro' }, 'etc.macro', ''],
-    ['field', '딥던전', '특수필드', { tab: 'dd' }, 'field.dd', ''], ['field', '에우레카', '특수필드', { tab: 'eureka' }, 'field.eureka', ''], ['field', '발데시온 무기고', '특수필드', { tab: 'eureka', arm: 1 }, 'field.eureka', '무기고 아르트 오와인 라이딘 절대미덕 프로토 오즈마'], ['field', '보즈야', '특수필드', { tab: 'bz' }, 'field.bz', '세이브 더 퀸'],
+    ['field', '딥던전', '특수필드', { tab: 'dd' }, 'field.dd', ''], ['field', '에우레카', '특수필드', { tab: 'eureka' }, 'field.eureka', ''], ['field', '발데시온 무기고', '특수필드', { tab: 'eureka', arm: 1 }, 'field.eureka', '무기고 아르트 오와인 라이딘 절대미덕 프로토 오즈마'], ['field', '초승달 섬', '특수필드', { tab: 'cr' }, 'field.cr', '포크 타워 서포트 잡 비상 조우 지식 레벨 탐사기록 은화 금화 팬텀'], ['field', '보즈야', '특수필드', { tab: 'bz' }, 'field.bz', '세이브 더 퀸'],
     ['gear', '직업 가이드', '직업', { tab: 'guide' }, 'gear', '스킬 사이클'], ['gear', 'BiS', '직업', { tab: 'bis' }, 'gear', '추천 장비'], ['gear', '장비 계산표', '직업', { tab: 'calc' }, 'gear', '능력치'], ['gear', '장비 강의', '직업', { tab: 'lect' }, 'gear', ''],
     ['sub', '잠수함 해역 정보', '잠수함', { tab: 'sea' }, 'sub.route', ''], ['sub', '잠수함 루트', '잠수함', { tab: 'route' }, 'sub.route', ''], ['sub', '잠수함 제작', '잠수함', { tab: 'make' }, 'sub', ''],
     ['hw', '숙제', '숙제', { tab: 'mine' }, 'hw.view', '일일 주간'], ['hw', '패션체크', '숙제', { tab: 'fc' }, 'hw.fc', ''], ['ach', '업적 백과', '업적', {}, 'ach.view', ''], ['notes', '공략일지', '공략', {}, 'notes.view', '공략 기믹']
@@ -147,6 +148,7 @@
     A.jb.forEach(j => put('job', 'job', j[0], j[0], 0, j[1] ? '직업 가이드' : `직업 퀘스트 ${j[4].length}개`, 64, '', j));
     A.eu.forEach(e => put('eu', 'mob', e[0], e[1], 0, '에우레카 · ' + zn(A.ez[e[3]]).replace('에우레카: ', ''), 44, e[2] + ' ' + e[8], e, 1));
     A.bz.forEach(b => put('bz', b[0] === 'm' ? 'mob' : 'etc', b[0] + b[1] + (b[3] >= 0 ? '_' + b[3] : ''), b[2], b[4], '보즈야 · ' + (b[0] === 'a' && b[5] ? b[5] : BZK[b[0]]), b[0] === 'a' ? 26 : b[0] === 'm' ? 14 : 18, b[5] + ' ' + BZK[b[0]] + (b[3] >= 0 ? ' ' + zn(A.bn[b[3]]) : ''), b, b[0] === 'c'));
+    (A.cr || []).forEach(b => put('cr', b[0] === 'm' ? 'mob' : 'etc', b[0] + b[1] + (b[3] >= 0 ? '_' + b[3] : ''), b[2], b[4], '초승달 섬 · ' + CRK[b[0]], b[0] === 'j' ? 24 : b[0] === 'm' ? 14 : 18, b[5] + ' ' + CRK[b[0]] + (b[3] >= 0 ? ' ' + zn(A.cn[b[3]]) : ''), b, b[0] === 'c'));
     A.dd.forEach((d, i) => put('dd', 'mob', i, d[3], 0, `${A.dk[d[0]][1]} ${d[2]}층${d[1] === 'b' ? ' 보스' : ''}`, d[1] === 'b' ? 42 : 20, A.dk[d[0]][1], d));
     A.dk.forEach(d => put('dk', 'etc', d[0], d[1], 0, `딥던전 · ${d[2]}층`, 60, '딥던전', d));
     A.tm.forEach(t => put('tmap', 'etc', t[0], t[1], t[2], '보물지도 · Lv' + t[3], 26, '보물지도', t));
@@ -223,12 +225,14 @@
         else if (/^우호부족/.test(nt)) o.push(['quest.tribe', 'quest', { tab: 'tribe' }, '우호부족에서 보기']);
         else if (/^에우레카/.test(nt)) o.push(['field.eureka', 'field', { tab: 'eureka' }, '에우레카에서 보기']);
         else if (/^보즈야/.test(nt)) o.push(['field.bz', 'field', { tab: 'bz' }, '보즈야에서 보기']);
+        else if (/^초승달/.test(nt)) o.push(['field.cr', 'field', { tab: 'cr' }, '초승달 섬에서 보기']);
         if (d.db && !DROPM.has(e.id) && !(f & 11)) o.push(['notes.view', 'notes', { raid: A.ra[d.db[0]][0] }, '공략 보기']);
         if (d.ev) { const q = (EV.get(e.id)[3] || []).find(i => shown('quest:' + i)); if (q) { const x = dests(BY.get('quest:' + q))[0]; if (x) o.push([x[0], x[1], x[2], '퀘스트로 바로 가기']); } } else o.push(mk); break;
       }
       case 'mob': if (d.rk === 'S') o.push(['mob.hunt', 'mob', { tab: 's', mob: e.id }, '마물에서 보기']); else if (d.rk && d.zs[0]) o.push(['mob.find', 'mob', { tab: 'ab', zone: d.zs[0], mob: e.id }, '마물에서 보기']); o.push(['mob.find', 'mob', { tab: 'find', mob: e.id, q: e.n }, '마물에서 보기']); break;
       case 'eu': o.push(['field.eureka', 'field', { tab: 'eureka', z: d[3], fate: e.id }, '에우레카에서 보기']); break;
       case 'bz': o.push(['field.bz', 'field', { tab: 'bz', kind: d[0], id: d[1], z: d[3], n: e.n }, '보즈야에서 보기']); break;
+      case 'cr': o.push(['field.cr', 'field', { tab: 'cr', kind: d[0], id: d[1], z: d[3], n: e.n }, '초승달 섬에서 보기']); break;
       case 'dd': o.push(['field.dd', 'field', { tab: 'dd', dd: A.dk[d[0]][0], floor: parseInt(d[2], 10) }, '딥던전에서 보기']); break;
       case 'dk': o.push(['field.dd', 'field', { tab: 'dd', dd: e.id, floor: 1 }, '딥던전에서 보기']); break;
       case 'quest': { const t = ['bq', 'dol', 'unlock', 'tribe'][d.s]; o.push(['quest.' + t, 'quest', { tab: t, q: e.id }, d.t === 4 ? '다음에 열리는 곳 보기' : '퀘스트로 바로 가기']); break; }
@@ -509,6 +513,18 @@
         }
         return o;
       }
+      case 'cr': {
+        j = need('data/field/cres.json'); const [k, id, , z] = d, o = { t: '', l: [], f: z >= 0 ? [['지역', zn(A.cn[z])]] : [] }; if (!j) return o;
+        if (k === 'j') { const a = j.jobs.find(x => x.i === id); if (a) { o.t = a.t; o.l = a.a.map(x => `레벨 ${x[0]} ${x[1]}`); o.f = [['가장 높은 레벨', a.mx]]; } }
+        else if (k === 'n') o.t = '초승달 섬에서 모으는 탐사기록이에요';
+        else if (k === 'r') { const a = j.raids.find(x => x.k === id); if (a) { o.t = a.l[0][1]; o.f = [['정원', a.p], ['지식 레벨', a.lv]]; o.l = a.b.map(b => b.n); } }
+        else {
+          const Z = j.zones[z], x = Z && (k === 'm' ? Z.mobs.find(m => m.b === id) : Z[k === 'f' ? 'fates' : 'ces'].find(m => m.id === id)); if (!x) return o;
+          o.t = k === 'm' ? '초승달 섬에 나오는 마물이에요' : x.d; if (k === 'm') o.f.push(['레벨', x.l[0] === x.l[1] ? x.l[0] : x.l.join('~')]); else if (x.b) o.f.push(['보스', x.b]);
+          if (x.x && !x.u) o.pos = [zz(A.cn[z]), [[x.x, x.y]]];
+        }
+        return o;
+      }
     }
     return { t: '', l: [] };
   }
@@ -521,7 +537,7 @@
       if (B && f & 8 && B.pr[id]) return B.pr[id].toLocaleString('ko-KR') + '길'; if (DROPM.has(id) && can('mob.find')) return `마물 ${DROPM.get(id).length}종`; if (d.db && can('notes.view')) return esc(A.ra[d.db[0]][1]); if (B && B.pr[id]) return B.pr[id].toLocaleString('ko-KR') + '길'; return '';
     }
     if (e.k === 'mob') return d.zs.length ? esc(zn(MD[d.zs[0]])) : ''; if (e.k === 'eu') return esc(zn(A.ez[d[3]]).replace('에우레카: ', '')); if (e.k === 'quest') return d.z >= 0 ? esc(zn(d.z)) : ''; if (e.k === 'raid') return d.r[8] ? `드랍템 ${d.r[8]}개` : '';
-    if (e.k === 'coll') { const h = B && B.how[d.k][d.n]; return h && h.length ? esc(B.how.T[h[0]].split(' · ')[0]) : ''; } if (e.k === 'bz' || e.k === 'dd') return ''; return '';
+    if (e.k === 'coll') { const h = B && B.how[d.k][d.n]; return h && h.length ? esc(B.how.T[h[0]].split(' · ')[0]) : ''; } if (e.k === 'bz' || e.k === 'cr' || e.k === 'dd') return ''; return '';
   }
   const withN = (e, n) => e && Object.assign(Object.create(e), { qn: n });
   function inside(e) {

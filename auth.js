@@ -77,7 +77,7 @@
     if (k === 'book.card') return can('book.coll'); // 워커를 다시 올리기 전에는 「수집 도감」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
-    if (k === 'field.bz' && 'field.eureka' in P) return P['field.eureka']; // 워커를 다시 올리기 전: 보즈야 탭은 에우레카 탭 권한을 따라가요
+    if ((k === 'field.bz' || k === 'field.cr') && 'field.eureka' in P) return P['field.eureka']; // 워커를 다시 올리기 전: 보즈야 · 초승달 탭은 에우레카 탭 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요
     if (k === 'sub.make') return P['sub.route'] === 'h' ? 'h' : 'w'; // 워커를 다시 올리기 전: 잠수함 제작은 이 브라우저에만 저장
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
@@ -195,7 +195,7 @@
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['etc', '.jh-card[data-go="etc"],.jnav button[data-go="etc"]'], ['etc.macro', '.jet .seg [data-et="macro"]'], ['etc.dye', '.jet .seg [data-et="dye"]'],
-    ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],
+    ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.cr', '.jfd [data-ft="cr"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.make', '.jsb .seg [data-tab="make"]'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
@@ -264,12 +264,12 @@
   const NEED_SV = '계정에 저장하려면 사용자 등록이 필요해요', NEED_FN = '이 기능을 사용하려면 사용자 등록이 필요해요';
   const pend = () => !!(st.t && st.me && st.me.status === 'pending');
   const needHtml = t => ready() ? '' : `<button type="button" class="ja-need" data-need="${esc(t || NEED_FN)}">${esc(pend() ? '가입 수락을 기다리는 중이에요' : t || NEED_FN)}</button>`;
-  // 「이 브라우저에만 저장」 표시 옆 (계정에 저장되는 화면만 · 보즈야 체크처럼 원래 이 브라우저에만 저장되는 곳은 빼고)
+  // 「이 브라우저에만 저장」 표시 옆 (계정에 저장되는 화면만 · 보즈야 · 초승달 체크처럼 원래 이 브라우저에만 저장되는 곳은 빼고)
   const NEED_AT = '[data-gsy],[data-sy],.jch .note,.jbk .svd,.jtt .znote,.jbk .hd>.loc,.jgr .hd .sv.pl,.jhw .hd .sv.pl,.jsb .pl.save,.jqs .hd>.sv,[data-sv].sv2,.jdy .dy-sv,.jfd .pl.sv,.bf .where';
   function needs(root) {
     within(root, NEED_AT).forEach(el => {
       const p = el.parentElement; if (!p || (el.nextElementSibling && el.nextElementSibling.matches('.ja-need'))) return;
-      if (el.matches('.jfd .pl.sv') && el.closest('.jfd').querySelector('[data-ft="bz"][aria-selected="true"],[data-ft="bz"][aria-pressed="true"]')) return;
+      if (el.matches('.jfd .pl.sv') && el.closest('.jfd').querySelector(':is([data-ft="bz"],[data-ft="cr"]):is(.on,[aria-selected="true"],[aria-pressed="true"])')) return;
       addCss(); el.insertAdjacentHTML('afterend', needHtml(NEED_SV));
       const n = el.nextElementSibling, a = el.getBoundingClientRect(), b = n.getBoundingClientRect(); // 옆에 놓였으면 배지와 가운데 높이를 맞춤
       if (a.height && b.height && b.left >= a.right - 2 && b.top < a.bottom && b.bottom > a.top) { const d = (a.top + a.height / 2) - (b.top + b.height / 2); if (Math.abs(d) > 1) { n.style.position = 'relative'; n.style.top = d.toFixed(1) + 'px'; } }
