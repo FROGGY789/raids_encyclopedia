@@ -98,9 +98,10 @@ H.add({
 | `cast`, `by` | 시전 막대 + 빨간 기술 칩 (낙하 · 점프 효과는 기술 이름으로 고름) |
 | `mv: { T1: pos }` | 파티 이동 · 경로는 `[[x,y],[x,y],…]` |
 | `bm: { '이름': pos }` | 보스 · 몹 이동 · `'*': 'home'` 은 제자리로 |
+| `mv` 순간이동 | `{ T1: { to: pos, tp: 1, c, dl } }` = 옛 자리에서 빛기둥과 사라져 새 자리에 나타남(전송장치 · 리턴 · 강제 전송) · `to: [[전송장치],[도착]]` 이면 거기까지 걸어간 뒤 옮겨짐 |
 | `mk: [롤]`, `mkc` | 머리 위 징 + 색 · 숫자 겹침은 `mk: { T1: 3 }` |
 | `tg` · `aggro` | 누가 누구를 노림 · 어그로 |
-| `face` · `pface` | 보스 방향 · 파티가 등 돌리기 (`{'*':'away:보스'}`) |
+| `face` · `pface` | 보스 방향(각도 · 롤 · 자리 · 유닛에 `look` 이 있으면 `face: { '이름': 각도 }` 나 `uface` 로 적어야 그 방향으로 돔) · 파티가 등 돌리기 (`{'*':'away:보스'}`) |
 | `beam` | 몸(부위)에서 대상까지 빛줄기 |
 | `tint` | 화면 전체 색 덮기 (암전 · 번쩍) |
 | `mvAfter: true` | 시전이 끝난 뒤에 움직임 (장판 깔리고 피함) |
@@ -109,7 +110,7 @@ H.add({
 
 **자주 쓰는 엔진 기능** — 정확한 문법과 예시 카드는 `arena3d.js` 에서 키워드로 찾는다.
 - 17-c: `pface` · `beam{from,to,part}` · 장판 `on:'H1'`(사람 따라감) · 유닛 `dead:1` / `up` · `out:'swap'|'fade'` · `form` · 몹별 `face` · `part`(머리 여럿) · `coil`
-- 17-d(선택 사항): `paint` / `rim` / `occ` · `recolor` / `size` / `spin` / `pose` / `idle` · `bm` 의 `dl` / `end` / `leap` / `tp` · 날기 `blink` · 연속 돌진 · `slide` · `mvAfter` 목록 · `hop` 경로 · 유닛 `on`(사람 위) / `carry` · 장판 `chase` / `path` · 직선 `aim` / `rot` · 몹 머리 징 · `clip`(`clip:1` = 전장 모양 · `clip:'plat'` = 전장 바닥과 발판 위에만 · `clip:'plats'` = 발판 위에만(길 · 돌린 네모 · 여섯모 발판 포함) · 사람을 따라가거나 도는 장판도 그때그때 다시 잘림) · `til` · 넉백 화살표 · 날아가는 직선 · `z:'shadow'` · `falloff` · `walkIn` `avoid`/`via` · `ride y:'top'` · `float` · `hide` / `show` · `dim` · `pre`
+- 17-d(선택 사항): `paint` / `rim` / `occ` · `recolor` / `size` / `spin` / `pose` / `idle` · `bm` 의 `dl` / `end` / `leap` / `tp` · 날기 `blink` · 연속 돌진 · `slide` · `mvAfter` 목록 · `hop` 경로 · 유닛 `on`(사람 위) / `carry` · 장판 `chase` / `path` · 직선 `aim` / `rot` · 몹 머리 징 · `clip`(`clip:1` = 전장 모양 · `clip:'plat'` = 전장 바닥과 발판 위에만 · `clip:'plats'` = 발판 위에만(길 · 돌린 네모 · 여섯모 발판 포함) · 사람을 따라가거나 도는 장판도 그때그때 다시 잘림) · `til` · 넉백 화살표 · 날아가는 직선 · 유닛 `til`(0~1 = `gq` 장면의 그 때까지만 보임 · 나온 장면 안에서도 됨) · 넉백 `resist`(안 밀리는 롤 · 다음 카드 자리에도 반영) · `z:'shadow'` · `falloff` · `walkIn` `avoid`/`via` · `ride y:'top'` · `float` · `hide` / `show` · `dim` · `pre`
 - 엔진에 없는 효과가 필요하면 데이터로 가장 가깝게 만들고, `audit` 에 「엔진 바람」으로 적는다. 엔진(`arena3d.js`)은 공략 작업 중에 고치지 않는다.
 
 **3D 원칙**

@@ -1656,7 +1656,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
         if (f.bm && f.bm['*'] === 'home') unitsE.forEach(e => { e.upos[i] = e.home; });
         // 걷는 때 · 모양 (17-d): mvAfter:true = 사람 전원이 시전 뒤(45%)에 · mvAfter:['T2', '전령'] = 적힌 사람 · 유닛만 시전 뒤에 · bmAfter:true = 보스 · 쫄 전원이 시전 뒤에
-        //   mv:{T1:{to:자리 | [[x,y],…], dl:출발(0~1), end:도착(0~1), slide:1(빙판: 걷지 않고 고른 빠르기로 미끄러짐), hop:높이(포물선 · 여러 지점이면 마지막 구간만), split:n(앞 n 구간은 시전 전, 나머지는 시전 뒤)}}
+        //   mv:{T1:{to:자리 | [[x,y],…], dl:출발(0~1), end:도착(0~1), slide:1(빙판: 걷지 않고 고른 빠르기로 미끄러짐), hop:높이(포물선 · 여러 지점이면 마지막 구간만), split:n(앞 n 구간은 시전 전, 나머지는 시전 뒤),
+        //          tp:1(순간이동: 옛 자리에서 빛기둥과 함께 사라지고 새 자리에 나타남 · c:빛 색 · dl:때 · to 가 [[포탈],[도착]] 이면 포탈까지 걸어간 뒤 옮겨짐) — bm 의 tp 와 같음}}
         //   step slide:1 = 그 단계 mv 전원 미끄러짐 · step hop:{h:28, path:1} = 여러 지점 걷기도 마지막 구간을 뛰어 넘음
         //   bm:{'보스':{to:자리, dl:0.6, end, leap:1(포물선으로 뛰어 내려찍음 = fly jump · h:높이), tp:1(순간이동: 옛 자리에서 사라지고 새 자리에 번쩍 나타남 · c:빛 색)}}
         const MVA = Array.isArray(f.mvAfter) ? f.mvAfter.map(String) : null, isLate = k => !!(MVA && (MVA.includes(k) || MVA.includes(String(k).replace(/#\d+$/, ''))));
@@ -1670,6 +1671,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (isPathV(v)) { // 여러 지점 거쳐 걷기: [[x,y],[x,y],...]
             const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.pos[i] = pts[pts.length - 1]; e.paths[i] = [e.pos[i - 1], ...pts]; }
           else { e.pos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v); if (walkRoute && si === 0 && !O) { const R0 = walkRoute(e.pos[i - 1], e.pos[i], role, !e.viaUsed); if (R0.length > 2) e.paths[i] = R0; } } // walkIn: 첫 단계 걸음도 돌아감
+          if (O && +O.tp) { tpE.set(e, { t: O.dl != null ? Math.min(0.95, clamp01(+O.dl)) : isLate(role) ? 0.5 : f.cast ? 0.45 : 0.25, c: O.c || '#c9a8ff', r: 6, W: e.paths[i] && e.paths[i].slice(0, -1) }); e.paths[i] = undefined; return; } // 순간이동(포탈 · 자리 바꾸기)
           const late = isLate(role), slide = O && O.slide != null ? !!+O.slide : !!f.slide;
           if (O || late || slide) ptE.set(e, Object.assign(twin(O, late && !(O && O.dl != null), slide), { slide, hop: O && O.hop ? (O.hop === true ? 28 : +O.hop || 28) : 0, split: O && O.split ? Math.max(1, Math.round(+O.split)) : 0 }));
         });
@@ -1704,7 +1706,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (fm.size) STEPS[i].flyE = fm; }
         // bm {to, leap:1} = fly jump 과 같음 (fly 로 직접 준 게 있으면 그쪽이 먼저)
         if (leapE.size) { const fm = STEPS[i].flyE || new Map(); leapE.forEach((c, e) => { if (!fm.has(e)) fm.set(e, c); }); if (fm.size) STEPS[i].flyE = fm; }
-        if (tpE.size) { tpE.forEach((T0, e) => { T0.A = e.upos[i - 1]; T0.B = e.upos[i]; T0.t = Math.min(0.62, T0.t); }); STEPS[i].tpE = tpE; }
+        if (tpE.size) { tpE.forEach((T0, e) => { const U = e.upos || e.pos; T0.A = T0.W ? T0.W[T0.W.length - 1] : U[i - 1]; T0.B = U[i]; T0.t = Math.min(0.62, T0.t); }); STEPS[i].tpE = tpE; }
         // 넉백: kb:{from:'라바나'|'T1'|[x,y](기본 = 그 단계 시전자 · 없으면 보스), d:20(음수 = 끌어당김), who:['D1',…](기본 전원), r:반경(이 안의 사람만),
         //   dir:각도(시작점 대신 한 방향으로), wall:true(기본 · 가장자리에서 멈춤) | false(그대로 밀려 나감) | 숫자(멈출 반경), t:밀리기 시작하는 때(0~1)}
         //   mv 가 같이 있으면 먼저 걸어간 자리에서 밀림 · 배열 [{…},{…}] 이면 차례로 두 번 밀림. 손으로 끝 자리를 적지 않아도 됨
@@ -1947,9 +1949,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const m = new T.Mesh(track(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)), track(new T.MeshBasicMaterial({ color: D.c, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })));
       m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = Math.atan2(D.B[0] - D.A[0], D.B[1] - D.A[1]); m.scale.set(w, 1, 1); m.visible = false; m.renderOrder = 3; G.zones.add(m); D.trail = m; })); });
     // 순간이동(tp · blink): 옛 자리 · 새 자리에 빛기둥 + 바닥 고리 (단계 · 유닛마다 한 벌)
-    STEPS.forEach(x => { if (x.tpE) x.tpE.forEach((P0, e) => { const r = Math.max(6, Math.min(24, ((items[e.idx] || {}).r || 11) * 0.9)), col = resolveColor(P0.c).hex;
+    STEPS.forEach(x => { if (x.tpE) x.tpE.forEach((P0, e) => { const r = P0.r || Math.max(6, Math.min(24, ((items[e.idx] || {}).r || 11) * 0.9)), col = resolveColor(P0.c).hex;
       P0.fx = [0, 1].map(() => { const g = new T.Group(), AB = op => track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
-        const col1 = new T.Mesh(track(new T.CylinderGeometry(r * 0.7, r, 90, 28, 1, true).translate(0, 45, 0)), AB(0.5)), ring = new T.Mesh(track(new T.RingGeometry(r * 0.8, r * 1.15, 48)), AB(0.8));
+        const col1 = new T.Mesh(track(P0.r ? new T.CylinderGeometry(r * 0.7, r, 52, 20, 1, true).translate(0, 26, 0) : new T.CylinderGeometry(r * 0.7, r, 90, 28, 1, true).translate(0, 45, 0)), AB(0.5)), ring = new T.Mesh(track(new T.RingGeometry(r * 0.8, r * 1.15, 48)), AB(0.8));
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6; g.add(col1, ring); g.userData.parts = [col1, ring]; g.visible = false; g.renderOrder = 6; G.zones.add(g); return g; }); }); });
     const airAt = (e, k) => { let s = null; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const c = STEPS[j] && STEPS[j].flyE && STEPS[j].flyE.get(e); if (c) s = c.m === 'up' ? 'gone' : c.m === 'hover' ? 'hover' : null; } return s; };
     let LAST = STEPS.length - 1, FIRST_SEQ = 2;
@@ -2588,14 +2590,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         m.position.y = ud.y0 + (sw ? Math.sin(Math.PI * f) * 12 : 0); m.rotation.y = sw ? (1 - Math.pow(1 - f, 2)) * Math.PI * 2 : 0;
         const want = sw && f < 0.5 ? prev : cur; if (ud.form !== want) ud.setForm(want); });
       // gone:N 항목(먹은 구슬 등)은 N번째 단계 끝에서 작아지며 사라짐
-      ENT.forEach(e => { if (e.goneAt == null) return; const g = e.goneAt;
+      const U0 = u;
+      ENT.forEach(e => { if (e.goneAt == null) return; const g = e.goneAt, TU = e.til != null && e.kind === 'unit', gone1 = g !== e.at || TU; let u = U0; // til 을 준 유닛은 그 때에 맞춰 쓰러짐 · 사라짐(나온 장면 안에서도 됨)
+        if (TU && i === g) { u = clamp01(((U0 == null ? 1 : U0) - Math.max(0, e.til - 0.3)) / 0.3); if (u <= 0.3) return; }
         if (i > g) e.g.visible = false;
-        else if (i === g && g !== e.at && e.kind === 'unit' && /^(fade|swap)$/.test(String((items[e.idx] || {}).out || ''))) { // 쓰러지지 않고 사라짐(out:'fade' · 'swap'): 살짝 떠오르며 돌다가 작아져 빛으로 흩어짐 (먼지 · 넘어짐 없음)
+        else if (i === g && gone1 && e.kind === 'unit' && /^(fade|swap)$/.test(String((items[e.idx] || {}).out || ''))) { // 쓰러지지 않고 사라짐(out:'fade' · 'swap'): 살짝 떠오르며 돌다가 작아져 빛으로 흩어짐 (먼지 · 넘어짐 없음)
           const f = clamp01((u - 0.4) / 0.45); e.g.position.y += Math.sin(Math.PI * Math.min(1, f * 1.4)) * 3; e.g.scale.setScalar(Math.max(0.001, 1 - easeIO(f))); if (f >= 1) e.g.visible = false; }
-        else if (i === g && g !== e.at && e.kind === 'unit' && (() => { const o = items[e.idx] || {}, st = STEPS[g]; const nm = o.b && String(o.b).replace(/#\d+$/, ''), by = x => x && x.cast && x.cast.boss === nm; return o.leave || (nm && (by(st) || by(STEPS[g + 1]))); })()) { // 스스로 떠남(점프·비행): 웅크렸다 하늘로 솟구쳐 사라짐
+        else if (i === g && gone1 && e.kind === 'unit' && (() => { const o = items[e.idx] || {}, st = STEPS[g]; const nm = o.b && String(o.b).replace(/#\d+$/, ''), by = x => x && x.cast && x.cast.boss === nm; return o.leave || (nm && (by(st) || by(STEPS[g + 1]))); })()) { // 스스로 떠남(점프·비행): 웅크렸다 하늘로 솟구쳐 사라짐
           const f = clamp01((u - 0.3) / 0.6); e.g.position.y += f < 0.15 ? -f * 8 : Math.pow((f - 0.15) / 0.85, 1.6) * 160;
           e.g.scale.setScalar(Math.max(0.001, 1 - Math.max(0, f - 0.8) / 0.2)); if (f >= 1) e.g.visible = false; }
-        else if (i === g && g !== e.at && e.kind === 'unit') { // 쓰러짐: 비틀 → 옆으로 넘어지며 가라앉음 → 먼지
+        else if (i === g && gone1 && e.kind === 'unit') { // 쓰러짐: 비틀 → 옆으로 넘어지며 가라앉음 → 먼지
           const f = clamp01((u - 0.35) / 0.55), ud = e.g.userData; e.g.rotation.z = (ud.fallDir || (ud.fallDir = e.idx % 2 ? 1 : -1)) * f * 1.25 + Math.sin(u * 40) * 0.04 * (1 - f);
           e.g.position.y -= f * f * 10; e.g.scale.setScalar(Math.max(0.001, 1 - Math.max(0, f - 0.7) / 0.3));
           if (f >= 0.75 && ud.dust !== i) { ud.dust = i; thud(e.g.position.x, e.g.position.z); } if (f < 0.75 && ud.dust === i) ud.dust = null;
@@ -2659,11 +2663,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const key = j ? i + j / 100 : i; if (f >= 1 && !(ud.dashL || (ud.dashL = {}))[key]) { ud.dashL[key] = 1; if (j === 0) ud.dashl = i; thud(D.B[0], D.B[1], ((items[e.idx] || {}).r || 11) >= 9 ? 1 : 0); } if (f < 1 && ud.dashL && ud.dashL[key]) { ud.dashL[key] = 0; if (j === 0 && ud.dashl === i) ud.dashl = null; } }); }); });
         // 순간이동(tp · blink): t 부터 옛 자리에서 빛기둥과 함께 작아져 사라짐 → 잠깐 뒤 새 자리에서 빛기둥과 함께 나타남
         STEPS.forEach((x, k) => { if (x.tpE) x.tpE.forEach((P0, e) => { const [fa, fb] = P0.fx; if (k !== i || i === 0) { fa.visible = fb.visible = false; return; }
-          const g = e.g, t = P0.t, k1 = clamp01((uu - t) / 0.16), k2 = clamp01((uu - t - 0.22) / 0.16), at2 = uu < t + 0.19 ? P0.A : P0.B;
+          const g = e.g, t = P0.t, k1 = clamp01((uu - t) / 0.16), k2 = clamp01((uu - t - 0.22) / 0.16), at2 = uu < t && P0.W ? alongPath(P0.W, easeIO(clamp01(uu / Math.max(0.05, t - 0.04)))) : uu < t + 0.19 ? P0.A : P0.B;
           g.position.y += heightAt(at2[0], at2[1]) - heightAt(g.position.x, g.position.z); g.position.x = at2[0]; g.position.z = at2[1];
           const sc = uu < t ? 1 : uu < t + 0.19 ? 1 - easeIO(k1) : easeIO(k2); if (g.visible) g.scale.multiplyScalar(Math.max(0.001, sc));
           const flash = (G2, p, xz) => { G2.visible = !REDUCED && p > 0 && p < 1; if (!G2.visible) return; const a = Math.sin(Math.PI * p); G2.position.set(xz[0], heightAt(xz[0], xz[1]), xz[1]);
-            const [c1, rg] = G2.userData.parts; c1.material.opacity = 0.55 * a; c1.scale.set(1 - 0.5 * p, 0.4 + 0.8 * a, 1 - 0.5 * p); rg.material.opacity = 0.85 * a; rg.scale.setScalar(0.6 + 0.9 * p); };
+            const [c1, rg] = G2.userData.parts; c1.material.opacity = (P0.r ? 0.32 : 0.55) * a; c1.scale.set(1 - 0.5 * p, 0.4 + 0.8 * a, 1 - 0.5 * p); rg.material.opacity = 0.85 * a; rg.scale.setScalar(0.6 + 0.9 * p); };
           flash(fa, (uu - t + 0.04) / 0.3, P0.A); flash(fb, (uu - t - 0.18) / 0.32, P0.B);
           const ud = g.userData; if (k2 >= 1 && ud.tpl !== i) { ud.tpl = i; thud(P0.B[0], P0.B[1], 0); } if (k2 < 1 && ud.tpl === i) ud.tpl = null; }); });
         // 유닛 넉백(kb who 에 유닛 이름): t0 까지는 원래 걸음(bm) → 그 자리에서 밀려 미끄러짐(빨리 출발해 서서히 멈춤) · 몸이 살짝 뒤로 젖혀짐 · 그동안 몸을 돌리지 않음

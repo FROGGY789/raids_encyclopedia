@@ -103,7 +103,7 @@
       (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
         Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
         const mv = {}; let ch = 0;
-        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.tp || v.hop || v.slide || v.split))) return;
           const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
         if (ch) f.mv = mv;
         [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
@@ -692,7 +692,7 @@
           { T1: [44, -34], D1: [54, 20], H1: [50, 50], D2: [52, 74] }, [
             [`[주술도구 설치] 가로줄마다 주술도구 하나, 벽 쪽에 전송문: 어느 줄에서 출발할지 디버프를 기다립니다.`, { s: '줄마다 하나', cast: '주술도구 설치', by: ZG, ...LOOK(ZG), mv: { T1: [-12, -34], D1: [12, -34], H1: [-12, 34], D2: [12, 34] }, mk: [IB], mkc: FIRE }],
             [`[강제 전송 주술] 발밑 전송문 읽기: 서쪽 · 주황 T1 첫째 줄, 동쪽 · 주황 D1 둘째 줄, 동쪽 · 파랑 D2 셋째 줄, 서쪽 · 파랑 H1 넷째 줄입니다.`, { s: '출발 줄로', cast: '강제 전송 주술', by: ZG, mv: { T1: [50, -75], D1: [50, -25], D2: [-50, 25], H1: [-50, 75] }, mk: RN, mkc: { T1: FIRE, D1: FIRE, H1: BLUE, D2: BLUE } }],
-            [`[주술도구 경비진] 붉은 선이 줄을 나눔: 맞는 전송문 위에 서 있으면 옆줄로 옮겨지고 디버프가 풀립니다.`, { s: '전송문 타기', cast: '주술도구 경비진', by: ZG, mv: { T1: { to: [50, -25], slide: 1, dl: 0.55, end: 0.7 }, D1: { to: [50, -75], slide: 1, dl: 0.55, end: 0.7 }, D2: { to: [-50, 75], slide: 1, dl: 0.55, end: 0.7 }, H1: { to: [-50, 25], slide: 1, dl: 0.55, end: 0.7 } }, mk: RN, mkc: PURP }],
+            [`[주술도구 경비진] 붉은 선이 줄을 나눔: 맞는 전송문 위에 서 있으면 옆줄로 옮겨지고 디버프가 풀립니다.`, { s: '전송문 타기', cast: '주술도구 경비진', by: ZG, mv: { T1: { to: [50, -25], tp: 1, dl: 0.55 }, D1: { to: [50, -75], tp: 1, dl: 0.55 }, D2: { to: [-50, 75], tp: 1, dl: 0.55 }, H1: { to: [-50, 25], tp: 1, dl: 0.55 } }, mk: RN, mkc: PURP }],
             [`[주술도구 불길] 안쪽 두 줄의 주술도구가 먼저 빛남: 두 사람씩 다른 주술도구 가까이로, 부채꼴이 갈라지게 섭니다.`, { s: '첫 자리로', cast: '주술도구 불길', by: NM(IB, 1), mv: { D1: [-64, -75], H1: [-64, 25], T1: [64, -25], D2: [64, 75] }, mk: RN, mkc: CUT }],
             [`[주술도구 불길] 가까운 두 사람에게 부채꼴 둘씩: 각자 자기 것만 맞습니다.`, { s: '첫 부채꼴', mk: [] }],
             [`[강제 전송] 발밑 전송문이 옆줄로 옮김: 풀리자마자 바깥 두 줄 주술도구의 자리로 뜁니다.`, { s: '강제 전송 → 둘째 자리', cast: '주술도구 불길', by: IB, mv: { T1: { to: [64, -75], slide: 1, dl: 0.1, end: 0.25 }, D1: { to: [[-64, -25], [36, -25]], end: 0.95 }, H1: { to: [-64, 75], slide: 1, dl: 0.1, end: 0.25 }, D2: { to: [[64, 25], [-36, 25]], end: 0.95 } }, mk: RN, mkc: PURP }],
