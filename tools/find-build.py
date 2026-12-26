@@ -216,6 +216,7 @@ uds = {}                                                     # 여는 방법 줄
 for d in un['D']:
     if (d[2] < 5 or d[3] in (9, 21, 26, 29, 30, 37, 38)) and (d[6] or str(d[0]) in un['H']) and not re.search('[\u3040-\u30ff]', d[1]): uds.setdefault(d[1], d)
 uds = sorted(uds.values(), key=lambda d: d[0])
+DN = {re.sub(r'^(진|극|절|멸) ', '', d[1]) for d in un['D'] if d[2] < 5}   # 업적 설명에 이 이름이 있으면 그 설명으로도 찾아짐
 
 # ---------- 직업 · 기술 ----------
 JB = [('PLD', '나이트'), ('WAR', '전사'), ('DRK', '암흑기사'), ('GNB', '건브레이커'), ('WHM', '백마도사'), ('SCH', '학자'), ('AST', '점성술사'), ('SGE', '현자'), ('MNK', '몽크'), ('DRG', '용기사'), ('NIN', '닌자'), ('SAM', '사무라이'),
@@ -313,7 +314,7 @@ a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'hw': [[t['id'], clean(t['n']), hc.get(t['c'], ''), t.get('ic', 0), clean(t.get('g')), clean(t.get('menu'))] for t in hw['T']]}
 rest = set(it) - core
 b = {'v': 1, 'cp': cps, 'it': pack(rest), 'nt': [NT, delta([i for i in sorted(note) if not flag(i)]), [NT.index(note[i]) for i in sorted(note) if not flag(i)]], 'o': cpack(coll['o']), 'how': coll_how(),
-     'ac': {'i': delta([x[0] for x in A['A']]), 'k': '|'.join(clean(x[2]) for x in A['A']), 'p': [x[4] for x in A['A']]},
+     'ac': {'t': {str(i): clean(x[3]) for i, x in enumerate(A['A']) if any(n in x[3] for n in DN)}, 'i': delta([x[0] for x in A['A']]), 'k': '|'.join(clean(x[2]) for x in A['A']), 'p': [x[4] for x in A['A']]},
      'mz': [[z['id'] for z in mz], [zx(z['ko']) for z in mz]], # 마물사전 지역 번호 → Z 순서
      'ft': fates, 'sp': [[s[0], s[1], zx(s[2])] + s[3:] for s in spots],
      'ss': [[s[0], s[1], s[2], s[3], zx(ssz.get(str(s[4]), ''))] for s in ss],
