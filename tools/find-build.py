@@ -13,7 +13,7 @@
 import json, os, re, sys, gzip, collections
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OPEN = ('raids.json', 'data/ach.json', 'data/sub.json', 'data/bq/', 'data/card/', 'data/coll/', 'data/craft/', 'data/craftall/', 'data/drops/', 'data/field/', 'data/gather/',
-        'data/gear/food.json', 'data/gear/materia.json', 'data/hw/', 'data/job/', 'data/macro/jobs.json', 'data/mob/', 'data/quest/', 'data/tmap/', 'data/tribe/', 'data/unlock/')
+        'data/gear/food.json', 'data/gear/materia.json', 'data/hw/', 'data/job/', 'data/macro/jobs.json', 'data/mob/', 'data/quest/', 'data/tmap/', 'data/tribe/', 'data/unlock/', 'tools/data/quest-kind.json')
 
 def L(p):
     if not p.startswith(OPEN) or '..' in p: raise SystemExit('열 수 없는 파일: ' + p)
@@ -299,13 +299,14 @@ def pack(ids):
 cn = set(e[4][0] for j in coll.values() for e in j['E'] if e[4])
 NT = sorted(set(note[i] for i in note if not flag(i)))
 qs = sorted(q)
+qk = L('tools/data/quest-kind.json'); qkb = set(qk['blue'])   # 게임에서 파란 표시가 뜨는 퀘스트
 def cpack(j): return {'i': delta([e[0] for e in j['E']]), 'k': '|'.join(clean(e[1]) for e in j['E']), 'c': delta([e[2] for e in j['E']]), 't': [e[4][0] if e[4] else 0 for e in j['E']]}
 sl = sorted(sks.values(), key=lambda s: (s[5], s[0]))
 mc = [[j[0], j[1], [clean(m['s']) for m in j[3]]] for j in L('data/macro/jobs.json')['jobs']] if has('data/macro/jobs.json') else []   # 직업별 매크로 [약자, 이름, [매크로 이름]]
 a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'Z': [[n] + Z[n] for n in names],
      'it': pack(core),
-     'q': {'i': delta(qs), 'k': '|'.join(q[i][0] for i in qs), 'l': delta([q[i][1] for i in qs]), 'c': [q[i][2] for i in qs], 'z': [zx(q[i][3]) for i in qs], 's': ''.join(str(q[i][4]) for i in qs), 't': ''.join(str(q[i][5]) for i in qs)}, 'C': CATN,
+     'q': {'i': delta(qs), 'k': '|'.join(q[i][0] for i in qs), 'l': delta([q[i][1] for i in qs]), 'c': [q[i][2] for i in qs], 'z': [zx(q[i][3]) for i in qs], 's': ''.join(str(q[i][4]) for i in qs), 't': ''.join(str(q[i][5]) for i in qs), 'b': ''.join('1' if i in qkb else '0' for i in qs)}, 'C': CATN,
      'ud': {'i': delta([d[0] for d in uds]), 'k': '|'.join(clean(d[1]) for d in uds), 'l': [d[4] for d in uds], 'x': ''.join(str(d[8]) for d in uds)},
      'ra': raids, 'm': cpack(coll['m']), 'c': cpack(coll['c']),
      'cd': {'i': delta([c[0] for c in cards['cards']]), 'k': '|'.join(clean(c[1]) for c in cards['cards']), 's': ''.join(str(c[2]) for c in cards['cards'])},

@@ -138,7 +138,7 @@
     PG().forEach((p, i) => { const e = put('page', 'etc', p[0] + ':' + p[1], p[1], 0, p[2] + ' 화면', 92, p[2] + ' ' + p[5], p, 1); if (e) e.dk = p[0]; });
     (A.mc || []).forEach(m => { const e = put('page', 'etc', 'etc:macro:' + m[0], m[1] + ' 매크로', 0, `기타 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['etc', m[1] + ' 매크로', '기타', { tab: 'macro', job: m[0] }, 'etc.macro', '', m[2]]); if (e) e.dk = 'etc'; });
     items(A.it);
-    { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
+    { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, b: +((q.b || '')[n] || 0), lv: lv[n], z: q.z[n] }); }); }
     if (A.ud) { const u = A.ud, id = undelta(u.i); u.k.split('|').forEach((n, i) => put('duty', 'open', id[i], n, 0, `여는 방법${u.l[i] > 1 ? ' · Lv' + u.l[i] : ''}`, 26, '해금 퀘스트 여는 법', { n, lv: u.l[i] })); }
     A.ra.forEach((r, i) => put('raid', 'raid', r[0], r[1], 0, [r[3], RK[r[2]], r[4]].filter(Boolean).join(' · '), r[2] === 'ult' ? 66 : 58, [r[4], r[5], ...r[9], RK[r[2]]].join(' '), { r, i }, 1));
     for (const k of ['m', 'c']) colls(k, A[k]);
@@ -365,6 +365,9 @@
   };
   const glyph = g => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${GL[g] || GL.etc}</svg>`;
   const ico = (src, z, g, c) => `<span class="ic${c ? ' ' + c : ''}" style="--z:${z}px">${glyph(g || 'item')}${src ? `<img src="${src}" alt="" decoding="async" onerror="this.remove()">` : ''}</span>`;
+  // 퀘스트 표시: 일반 = 금색 느낌표 · 중요 = 파란 느낌표에 더하기 (게임에서 머리 위에 뜨는 색 그대로 · 그림은 직접 그린 것)
+  const QK = b => { const [d, m, s, l] = b ? ['#0d2c66', '#2f7ff0', '#1c5bc4', '#a9d2ff'] : ['#5a3504', '#f7b928', '#d98a10', '#fff0b0'], X = b ? -1.6 : 0;
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.4" fill="${d}"/><circle cx="12" cy="12" r="10.1" fill="${m}"/><path d="M2.300 14.500A10.100 10.100 0 0 0 21.700 14.500 12.600 12.600 0 0 1 2.300 14.500z" fill="${s}"/><circle cx="12" cy="12" r="8.700" fill="none" stroke="${l}" stroke-width=".9" opacity=".75"/><path d="M5.600 7.600A7.800 7.800 0 0 1 14 4.400" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".8"/><g transform="translate(${X} 0)" fill="#fff" stroke="${d}" stroke-width="2.200" stroke-linejoin="round" paint-order="stroke"><path d="M10.100 5.600h3.800l-.8 8h-2.200z"/><circle cx="12" cy="16.900" r="1.850"/></g>${b ? `<path d="M17.300 12.300v6.400M14.100 15.500h6.400" stroke="${d}" stroke-width="4.600" stroke-linecap="round"/><path d="M17.300 12.300v6.400M14.100 15.500h6.400" stroke="#fff" stroke-width="2.300" stroke-linecap="round"/>` : ''}</svg>`; };
   const iIco = (id, z) => { const e = IT.get(+id); return ico(e && e.ic ? ICO(e.ic) : '', z, 'item'); };
   let artN = 0;
   function photo(e) {
@@ -376,6 +379,7 @@
   function eIco(e, z = 40) {
     if (e.k === 'page' || e.k === 'dk') { const a = window.JamHub && window.JamHub.art; return `<span class="ic pg" style="--z:${z}px">${a ? a(e.k === 'dk' ? 'field' : e.dk, '_f' + (artN = (artN + 1) % 999)) : ''}</span>`; }
     if (e.k === 'job') return e.d[1] ? ico(`./assets/jobs/r/${e.d[1]}.png`, z, 'job', 'jb') : ico('', z, 'job', 'jb');
+    if (e.k === 'quest') return `<span class="ic pg qk" style="--z:${z}px">${QK(e.d.b)}</span>`;
     const p = photo(e); if (p) return ico(p, z, e.g, 'ph');
     return ico(e.ic ? ICO(e.ic) : '', z, e.g);
   }
