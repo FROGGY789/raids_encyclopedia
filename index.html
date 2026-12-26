@@ -32,7 +32,7 @@
     L.forEach(function(s){var u=s.getAttribute('src');add(u,function(g){if(!g)bad.push(u);if(!--left)end()})});
     var c=document.createElement('link');c.rel='stylesheet';c.href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap';document.head.appendChild(c);
   }))};
-  var stub=window.JamOpenRaid=function(id){return J.root().then(function(){if(window.JamOpenRaid!==stub)window.JamOpenRaid(id)})};
+  var stub=window.JamOpenRaid=function(id,drop){return J.root().then(function(){if(window.JamOpenRaid!==stub)window.JamOpenRaid(id,drop)})};
   J.root=function(){ return q||(q=J.need().then(function(){return new Promise(function(ok){var t0=Date.now(),t=setInterval(function(){if(window.JamOpenRaid!==stub||Date.now()-t0>20000){clearInterval(t);ok()}},40)})}))};
   J.rootOn=function(){return window.JamOpenRaid!==stub};
   var hot=(location.hash&&location.hash!=='#survey')||/[?&](code|a3ddebug)\b/.test(location.search);
@@ -440,7 +440,7 @@ class Component extends DCLogic {
   componentDidMount(){
     this._pv=this.state.view;
     try{const g=localStorage.getItem('jml-learned-v1');if(g)this.setState({learned:JSON.parse(g)})}catch(e){}
-    window.JamOpenRaid=id=>{if(RAIDS.some(r=>r.id===id))this.open(id)}; // 회초리에서 공략 카드로 바로 가기
+    window.JamOpenRaid=(id,drop)=>{if(RAIDS.some(r=>r.id===id)){this.open(id);if(drop)this.openDrop(id,drop)}}; // 다른 화면에서 공략으로 바로 가기 (drop: 「드랍템」 칸까지 · 아이템 번호면 그 템까지)
     this.applyTheme();
     if(!window.UWU)this._t=setInterval(()=>{if(window.UWU){clearInterval(this._t);this.forceUpdate()}},120);
     this._onRaids=()=>this.forceUpdate();addEventListener('jam-raids',this._onRaids);
@@ -525,6 +525,7 @@ class Component extends DCLogic {
   open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick'});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}if(innerWidth<=760){const m=document.querySelector('.jk-dm[data-on="1"]');if(m)m.parentElement.scrollLeft=m.offsetLeft-m.parentElement.offsetLeft-18}},0)}
   // 드랍템(페이즈 알약 맨 끝): 자료가 있는 공략 목록은 공략을 처음 열 때, drops.js 는 알약을 처음 누를 때만 받음
   dropHas(id){if(!this._dropP)this._dropP=fetch('./data/drops/index.json?v=20270116o').then(r=>r.ok?r.json():[]).then(l=>{this._drops=new Set(l);this.forceUpdate()}).catch(()=>{this._dropP=null});return !!(this._drops&&this._drops.has(id))}
+  openDrop(id,item){this.dropHas(id);const t0=Date.now(),go=()=>{if(this.state.view!==id||Date.now()-t0>12000)return;const w=()=>setTimeout(go,120);if(!this.dropHas(id))return w();if(this.state.filter!=='drop'){this.setState({filter:'drop'});return w()}const h=this._dropH,L=h&&h.querySelector('.jdr-hd');if(!L)return w();const e=item>1&&(h.querySelector('.jdr-it[data-i="'+item+'"]')||h.querySelector('[data-i="'+item+'"]'));if(e&&window.JamHub&&JamHub.flash){JamHub.flash(e);setTimeout(()=>{const r=e.getBoundingClientRect();if(e.isConnected&&(r.top<0||r.bottom>innerHeight))JamHub.flash(e)},1100)}else h.scrollIntoView({block:'start',behavior:'smooth'})};setTimeout(go,60)}
   dropJs(){return this._dropJs||(this._dropJs=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./drops.js?v=20270116o';s.onload=()=>ok(window.JamDrops);s.onerror=()=>{this._dropJs=null;s.remove();no()};document.head.appendChild(s)}))}
   dropEl(id){this._dropE=this._dropE||{};return this._dropE[id]||(this._dropE[id]=React.createElement('div',{key:'drop:'+id,style:{minWidth:0},ref:el=>{if(el){this._dropH=el;this.dropJs().then(J=>{if(this._dropH===el)J.mount(el,id)}).catch(()=>{el.textContent='드랍템을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.'})}else{this._dropH=null;if(window.JamDrops)window.JamDrops.unmount()}}}))}
   // 3D 요약 표지(맨 위): cover.js 는 공략을 처음 열 때만 받음. 못 받으면 표지 없이 예전 모습 그대로

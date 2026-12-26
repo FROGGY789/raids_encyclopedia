@@ -99,7 +99,7 @@
   function mapCard(z, now) {
     const b = B(), sel = find(z, b.s), lay = [['cp', '거점 ' + z.camps.length, 'sw-ae'], ['f', '돌발 교전', 'bzf'], ['c', '비상 교전', 'bzc'], ['c', '결투', 'bzc du'], ['ml', 'IV군단 무리', 'bzg']];
     return `<div class="mbar"><span class="pl wt2 nw">${E(z.name)}</span><span class="pl wt2">레지스탕스 랭크 ${z.rk}부터</span><span class="pl wt2">지금 ${E(C.wAt(z, now))}</span></div>
-      <div class="mrow"><div class="mbox">${mapHtml(z)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 번호를 누르면 여기에 부르는 법 · 다음에 열리는 것 · 보상이 나와요.<br><br>파란 마름모는 거점이에요. 거점 사이는 거점의 에테라이트로 오갈 수 있어요.</div>'}</div>
+      <div class="mrow me"><div class="mbox">${mapHtml(z)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 번호를 누르면 여기에 부르는 법 · 다음에 열리는 것 · 보상이 나와요.<br><br>파란 마름모는 거점이에요. 거점 사이는 거점의 에테라이트로 오갈 수 있어요.</div>'}</div>
       <div class="mleg">${lay.map(l => `<span><i class="${l[2] === 'sw-ae' ? 'sw-ae' : 'bzsw ' + l[2]}">${l[2] === 'bzg' ? '⚙' : ''}</i>${l[1]}</span>`).join('')}</div>
       <div class="bznp"><div class="cap">거점에 있는 사람 (누르면 지도에서 보여요)</div>${z.npcs.map((n, i) => `<button type="button" class="bznb${b.s === 'n' + i ? ' on' : ''}" data-bs="n${i}"><b class="nw">${E(n[0])}</b><span>${E(n[1])}</span>${xy(n[2], n[3])}</button>`).join('')}</div>`;
   }
@@ -109,30 +109,31 @@
     const dn = []; r = e; for (let g = 0; g < 6 && r.nx; g++) { r = D.ev[r.nx[0] + r.nx[1]]; dn.push(r); }
     return up.concat(e, dn);
   }
-  function noteRow(e) { return (e.nt || []).map(([n, g]) => `<div class="rw"><span class="nw sub">전과기록</span><b class="nw">${n}. ${E(D.note[n].n)}</b>${g ? pill('ok', '이기면 꼭 받아요') : ''}</div>`).join(''); }
   // 생김새 사진 (assets/bzmob/<마물 이름 번호>.webp · ph: 교전은 [[번호, 이름]…], 마물은 번호) — 없으면 아무것도 안 넣음
   const phImg = (i, nm) => `<img src="${C.BASE}assets/bzmob/${i}.webp?v=${C.VER}" alt="${E(nm)} 생김새" loading="lazy" draggable="false">`;
   const phFig = (l, c) => l && l.length ? `<div class="${c}">${l.map(p => `<figure>${phImg(p[0], p[1])}<figcaption>${E(p[2] || p[1])}</figcaption></figure>`).join('')}</div>` : '';
-  const phHtml = e => phFig(e.k === 'm' ? e.ph && [[e.ph, e.n, '이 마물']] : e.ph, 'mph bzph');
+  const phL = l => (l || []).map(p => [`${C.BASE}assets/bzmob/${p[0]}.webp?v=${C.VER}`, p[1]]);
+  // 설명 칸: 부르는 법 · 요령 · 받는 것 탭 (모양은 field.js peHtml — 에우레카와 같음)
   function popHtml(z, e, now) {
-    const pc = e.x ? ` data-px="${C.pct(e.x, z)}" data-py="${C.pct(e.y, z)}"` : '';
-    const top = (ic, p) => `<div class="pop" role="region" aria-label="${E(title(e))}"${pc}><div class="ph1">${ic}<b class="nw">${E(title(e))}</b>${p}<button type="button" class="px" data-bx aria-label="닫기">✕</button></div>`;
-    const frag = f => { const o = D.frag[f]; return `<button type="button" class="bzfr" data-bf="${f}"><img src="${ICO(o.ic)}" alt="" loading="lazy" width="22" height="22"><span class="nw">로스트 샤드: ${E(o.n)}</span></button>`; };
-    if (e.k === 'n') return top('', '') + `<div class="fk">${E(e.t)} ${xy(e.x, e.y)}</div></div>`;
+    const pc = e.x ? ` data-px="${C.pct(e.x, z)}" data-py="${C.pct(e.y, z)}"` : '', go = o => C.peHtml(Object.assign({ n: title(e), pc, x: 'data-bx', tabs: [] }, o));
+    const frag = (f, r) => { const o = D.frag[f]; return `<div class="pdr"><span><button type="button" class="bzfr" data-bf="${f}"><img src="${ICO(o.ic)}" alt="" loading="lazy" width="22" height="22"><span class="nw">로스트 샤드: ${E(o.n)}</span></button></span>${r || ''}</div>`; };
+    const ar = e.a ? [z.areas[e.a - 1][0]] : [];
+    if (e.k === 'n') return go({ sub: ['거점에 있는 사람'], pills: xy(e.x, e.y), top: `<p>${E(e.t)}</p>` });
     if (e.k === 'm') {
-      const s = e.ml ? null : C.stat(z, { w: e.w, night: e.night }, now);
-      return top(rank(e.r), '') + phHtml(e) + `<div class="fk">${E(z.areas[e.a - 1][0])}${e.x ? ' ' + xy(e.x, e.y) : ''}</div>
-        ${e.ml ? `<div class="rw ka">제IV군단이에요. 이 지역의 ⚙ 자리에 무리 지어 있어요.</div><div class="sec"><div class="st">여러 마리 잡으면</div>${flow([{ mob: e.n }, ...chain(D.ev[e.nx[0] + e.nx[1]]).slice(1)], e)}</div><div class="rw"><span class="ka">가끔 <b class="nw">보즈야 클러스터</b>를 떨어뜨려요</span></div>`
-          : `<div class="rw">${cond(e) || pill('', '언제나 있어요')}${C.stPill(s, now)}</div>${e.x ? '' : '<div class="rw sub ka">자리는 확인된 뒤에 넣을게요</div>'}<div class="sec"><div class="st">떨어뜨리는 것</div>${e.f.map(frag).join('')}</div>`}
-        ${e.r === 0 ? '<div class="tip">💡 ★ 마물은 아주 세요. 여럿이 함께 잡으세요.</div>' : ''}</div>`;
+      const s = e.ml ? null : C.stat(z, { w: e.w, night: e.night }, now), tip = e.r === 0 ? '<div class="ptp"><p>💡 ★ 마물은 아주 세요. 여럿이 함께 잡으세요.</p></div>' : '';
+      return go({ no: rank(e.r), sub: [e.ml ? '제IV군단' : '마물', ...ar], ph: phL(e.ph && [[e.ph, e.n]]), pills: (e.ml ? pill('', '무리 지어 있어요') : (cond(e) || pill('', '언제나 있어요')) + C.stPill(s, now)) + (e.x ? xy(e.x, e.y) : ''),
+        top: e.ml ? '<p>이 지역의 ⚙ 자리에 모여 있어요.</p>' : e.x ? '' : '<p class="sub">자리는 확인된 뒤에 넣을게요</p>',
+        tabs: e.ml ? [[0, '여러 마리 잡으면', 0, flow([{ mob: e.n }, ...chain(D.ev[e.nx[0] + e.nx[1]]).slice(1)], e) + '<div class="ptp"><p>💡 가끔 보즈야 클러스터를 떨어뜨려요.</p></div>']] : [[2, '떨어뜨리는 것', 0, e.f.map(f => frag(f)).join('') + tip]] });
     }
-    const f = e.k === 'f', sib = f ? e.site.l.filter(x => x !== e) : [];
-    return top(`<span class="lvn ${f ? 'bzf' : 'bzc' + (e.duel ? ' du' : '')}">${f ? e.site.no : e.no}</span>`, '') + phHtml(e) + `<div class="fk">${pill(e.duel ? 'warn' : 'ac', evName(e))}${E(z.areas[e.a - 1][0])} ${xy(e.x, e.y)}</div>
-      ${f ? '' : `<div class="rw ka sub">${E(e.n)}</div>`}<div class="rw ka">${E(e.d)}.</div>
-      <div class="sec"><div class="st">부르는 순서</div>${e.t || e.nx ? flow(chain(e), e) : '<div class="ka">시간이 지나면 저절로 열려요. 같은 자리의 교전이 번갈아 나와요.</div>'}</div>
-      ${e.duel ? `<div class="sec"><div class="st">결투에 뽑히려면</div><ul class="mech"><li>앞의 비상 교전 「${E(title(D.ev[e.t[0] + e.t[1]]))}」에서 쓰러지지 않고, 피할 수 있는 공격을 맞지 않아야 해요.</li><li>신청한 사람이 여럿이면 한 명을 뽑아요. 못 뽑히면 용감도가 쌓여서 다음에 뽑힐 확률이 올라가요.</li></ul></div>` : ''}
-      <div class="sec"><div class="st">받는 것</div>${e.duel ? `<div class="rw"><b class="nw">${E(z.box.n)}</b>${pill('ok', '이기면 99개')}</div>` : `<div class="rw"><b class="nw">${E(z.box.n)}</b></div><div class="rw"><span class="nw sub">전과</span><b class="nw">최대 ${fmt(D.max[z.key][e.a - 1][f ? 0 : 1])}</b></div>`}${noteRow(e)}${e.f ? frag(e.f) : ''}</div>
-      ${sib.length ? `<div class="sec"><div class="st">같은 자리에서 열리는 돌발 교전</div><div class="drops">${sib.map(x => `<button type="button" class="dr bzdr" data-bs="${x.key}">${E(x.n)}</button>`).join('')}</div></div>` : ''}</div>`;
+    const f = e.k === 'f', sib = f ? e.site.l.filter(x => x !== e) : [], ch = e.t || e.nx, gets = [];
+    if (e.duel) gets.push(`<div class="pdr"><span>${E(z.box.n)}</span>${pill('ok', '이기면 99개')}</div>`);
+    else gets.push(`<div class="pdr"><span>${E(z.box.n)}</span></div>`, `<div class="pdr"><span>전과</span><em class="nw">최대 ${fmt(D.max[z.key][e.a - 1][f ? 0 : 1])}</em></div>`);
+    (e.nt || []).forEach(([n, g]) => gets.push(`<div class="pdr"><span>전과기록 ${n}. ${E(D.note[n].n)}</span>${g ? pill('ok', '이기면 꼭') : ''}</div>`)); if (e.f) gets.push(frag(e.f));
+    return go({ no: `<span class="lvn ${f ? 'bzf' : 'bzc' + (e.duel ? ' du' : '')}">${f ? e.site.no : e.no}</span>`, sub: f ? [] : [e.n], ph: phL(e.ph), pills: pill(e.duel ? 'warn' : 'ac', evName(e)) + ar.map(a => pill('', a)).join('') + xy(e.x, e.y),
+      top: `<p>${E(e.d)}.</p>`,
+      tabs: [[0, '여는 법', 0, (ch ? flow(chain(e), e) : '<p>시간이 지나면 저절로 열려요. 같은 자리의 교전이 번갈아 나와요.</p>') + (sib.length ? `<div class="sec"><div class="st">같은 자리에서 열리는 돌발 교전</div><div class="drops">${sib.map(x => `<button type="button" class="dr bzdr" data-bs="${x.key}">${E(x.n)}</button>`).join('')}</div></div>` : '')],
+        e.duel ? [1, '뽑히려면', 0, `<ol class="pst"><li><u>1</u><span>앞의 비상 교전 <b>「${E(title(D.ev[e.t[0] + e.t[1]]))}」</b>에 들어가세요</span></li><li><u>2</u><span>쓰러지지 않고, 피할 수 있는 공격을 맞지 않아야 해요</span></li><li><u>3</u><span>신청한 사람이 여럿이면 한 명을 뽑아요</span></li></ol><div class="ptp"><p>💡 못 뽑히면 용감도가 쌓여서 다음에 뽑힐 확률이 올라가요.</p></div>`] : null,
+        [2, '받는 것', gets.length, gets.join('')]] });
   }
   const flow = (L, cur) => `<ol class="bzfl">${L.map(o => o.mob ? `<li><i class="bzsw bzg">⚙</i><span class="ka"><b class="nw">${E(o.mob)}</b> 여러 마리 잡기</span></li>` : `<li class="${o === cur ? 'me' : ''}"><i class="bzsw ${o.k === 'c' ? 'bzc' + (o.duel ? ' du' : '') : 'bzf'}"></i><span class="sub nw">${evName(o)}</span>${o === cur ? `<b class="ka">${E(title(o))}</b>` : `<button type="button" class="bzln" data-bs="${o.key}">${E(title(o))}</button>`}</li>`).join('')}</ol>`;
 

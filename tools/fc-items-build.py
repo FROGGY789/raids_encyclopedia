@@ -514,6 +514,7 @@ for sl in SL:
     if not DRY: open(os.path.join(OUT, f'fc-items-{sl}.json'), 'w', encoding='utf8').write(o)
 m = dump(meta)
 if not DRY: open(os.path.join(OUT, 'fc-meta.json'), 'w', encoding='utf8').write(m)
+if not DRY: import runpy; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fc-guide.py'))  # 임무마다 공략 번호 붙이기
 print(f'부위 파일 합 {tot:,}B · fc-meta.json {len(m.encode()):,}B · NPC {len(NP)} · 임무 {len(IC)} · 퀘스트 {len(QU)} · 업적 {len(AC)}' + (' (안 씀)' if DRY else ''))
 
 if '--debug' in sys.argv:

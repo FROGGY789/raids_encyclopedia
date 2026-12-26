@@ -862,7 +862,7 @@ html.jgated body{overflow:hidden}`;
     if (o && (k === 'gear' && o.tab === 'macro' || k === 'gath' && (o.tab === 'tmap' || o.tab === 'wx'))) k = 'etc'; // 예전 연결 (직업 · 채집 도우미 안에 있던 때)
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
-    if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid); }, 150); return; }
+    if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid, o.drop); }, 150); return; }
     const same = cur === k;
     if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; } }
     if (k === 'mob' && o) { if (cur === 'mob' && window.JamMob && mob) { window.JamMob.mount(mob, o); } else mbOpt = o; }
