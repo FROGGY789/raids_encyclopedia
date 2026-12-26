@@ -19,12 +19,11 @@
   const V = [0, 0], SQ = { arena: 'rect', w: 100, h: 100, rail: false };
   const PL = (a, b, w, h = 0.4) => ({ plat: 'path', from: a, to: b, w, h });
   const FULL = [SQ];
-  const PADS = Array.from({ length: 10 }, () => ({ z: 'c', xy: [0, 0], r: 0.2, k: 'shade', flat: 1, env: 1 })); // 뒤에 오는 장판이 발판 높이보다 위에 그려지게(발판 틈에 가운데가 걸린 장판이 발판 밑에 숨던 것)
   const VOID = { z: 'donut', xy: [0, 0], r1: 0.5, r2: 160, clip: 1, flat: 1, k: 'shade', env: 1 }; // 발판이 없는 허공(떨어지는 곳) = 어둡게
-  const DW = [SQ, VOID, ...PADS, PL(W(-12.5, -17.5), W(12.5, -17.5), 32), PL(W(-12.5, 2.5), W(12.5, 2.5), 32), PL(W(-10.4, -17.9), W(10.4, 2.9), 32, 0.44), PL(W(10.4, -17.9), W(-10.4, 2.9), 32, 0.48)];
-  const DE = [SQ, VOID, ...PADS, PL(E(-8, -14), E(-8, 2), 44), PL(E(8, -14), E(8, 2), 44)];
+  const DW = [SQ, VOID, PL(W(-12.5, -17.5), W(12.5, -17.5), 32), PL(W(-12.5, 2.5), W(12.5, 2.5), 32), PL(W(-10.4, -17.9), W(10.4, 2.9), 32, 0.44), PL(W(10.4, -17.9), W(-10.4, 2.9), 32, 0.48)];
+  const DE = [SQ, VOID, PL(E(-8, -14), E(-8, 2), 44), PL(E(8, -14), E(8, 2), 44)];
   const BR = [[-1, -4], [-1, 4], [1, -4], [1, 4]];
-  const DI = [SQ, VOID, ...PADS, PL(I(-12, -20), I(-12, 10), 44), PL(I(12, -20), I(12, 10), 44), PL(I(0, -10), I(0, 10), 22), ...BR.map(([s, z]) => PL(I(s * 2, z), I(s * 8, z), 20, 0.44))];
+  const DI = [SQ, VOID, PL(I(-12, -20), I(-12, 10), 44), PL(I(12, -20), I(12, 10), 44), PL(I(0, -10), I(0, 10), 22), ...BR.map(([s, z]) => PL(I(s * 2, z), I(s * 8, z), 20, 0.44))];
 
   const XB = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 10, c }, o);
   const ZC = (xy, r, sq, k = 'bad', gq = k === 'bad' ? sq : undefined, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);

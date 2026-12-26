@@ -25,10 +25,9 @@
   const BIG = [SQ, PL(L(-20, 0), L(20, 0), 40 * KB)];
   const TILES = (c, k) => G4.flatMap(p => G4.map(q => PL(L(c[0] + p - 2.4, c[1] + q, k), L(c[0] + p + 2.4, c[1] + q, k), 4.8 * k)));
   const SIDES = { nw: [-30, 0], se: [30, 0], ne: [0, 30], sw: [0, -30] };
-  const PADS = Array.from({ length: 10 }, () => ({ z: 'c', xy: [0, 0], r: 0.2, k: 'shade', flat: 1, env: 1 })); // 뒤에 오는 장판이 발판 높이보다 위에 그려지게(발판 틈에 가운데가 걸린 장판이 발판 밑에 숨던 것)
   const VOID = { z: 'donut', xy: [0, 0], r1: 0.5, r2: 160, clip: 1, flat: 1, k: 'shade', env: 1 }; // 발판이 없는 허공(떨어지는 곳) = 어둡게
-  const SMALL = [SQ, VOID, ...PADS, ...TILES(V, KS), ...['nw', 'se'].flatMap(s => G4.map(q => PL(L(SIDES[s][0] - 10, q, KS), L(SIDES[s][0] + 10, q, KS), 4.8 * KS))), ...['ne', 'sw'].flatMap(s => G4.map(p => PL(L(p, SIDES[s][1] - 10, KS), L(p, SIDES[s][1] + 10, KS), 4.8 * KS)))];
-  const TWO = [SQ, VOID, ...PADS, ...[-15, 15].flatMap(c => G4.flatMap(a => G4.map(b => PL(T2(c + a - 2.4, b), T2(c + a + 2.4, b), 4.8 * KT))))];
+  const SMALL = [SQ, VOID, ...TILES(V, KS), ...['nw', 'se'].flatMap(s => G4.map(q => PL(L(SIDES[s][0] - 10, q, KS), L(SIDES[s][0] + 10, q, KS), 4.8 * KS))), ...['ne', 'sw'].flatMap(s => G4.map(p => PL(L(p, SIDES[s][1] - 10, KS), L(p, SIDES[s][1] + 10, KS), 4.8 * KS)))];
+  const TWO = [SQ, VOID, ...[-15, 15].flatMap(c => G4.flatMap(a => G4.map(b => PL(T2(c + a - 2.4, b), T2(c + a + 2.4, b), 4.8 * KT))))];
 
   const XB = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 10, c }, o);
   const ZC = (xy, r, sq, k = 'bad', gq = k === 'bad' ? sq : undefined, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
