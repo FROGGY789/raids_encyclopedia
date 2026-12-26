@@ -108,34 +108,40 @@
   function mapCard(z, now) {
     const b = B(), sel = find(z, b.s), L = b.L, lg = ['ae', 'c', 'f', 'p', 'm', 'box', 'b2', 'pot', 'lo'].filter(k => (k === 'p' ? L.f : k === 'b2' ? L.box : L[k]));
     return `<div class="mbar"><span class="pl wt2 nw">${E(b.u ? z.under : z.name)}</span><span class="pl wt2">지식 레벨 ${z.lv}</span><span class="pl wt2">지금 ${E(C.wAt(z, now))}</span>${z.map2 ? `<span class="ord cru"><button type="button" class="${b.u ? '' : 'on'}" data-ru="0">지상</button><button type="button" class="${b.u ? 'on' : ''}" data-ru="1">${E(z.under)}</button></span>` : ''}</div>
-      <div class="mrow"><div class="mbox">${mapHtml(z)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 번호를 누르면 여기에 여는 법 · 요령 · 받는 것이 나와요.<br><br>파란 마름모는 에테라이트예요. 가까이 가면 바로 쓸 수 있게 되고, 레벨은 상관없어요.</div>'}</div>
+      <div class="mrow me"><div class="mbox">${mapHtml(z)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 번호를 누르면 여기에 여는 법 · 요령 · 받는 것이 나와요.<br><br>파란 마름모는 에테라이트예요. 가까이 가면 바로 쓸 수 있게 되고, 레벨은 상관없어요.</div>'}</div>
       <div class="mleg">${lg.map(k => `<span><i class="${LEG[k][1]}"></i>${LEG[k][0]}</span>`).join('')}${L.car ? '<span>🥕 당근 자리</span>' : ''}<span>🗼 포크 타워</span></div>
       <div class="crnp"><div class="cap">거점에 있는 사람 (누르면 지도에서 보여요)</div>${z.npcs.map((n, i) => `<button type="button" class="crnb${b.s === 'n' + i ? ' on' : ''}" data-rs="n${i}"><b class="nw">${E(n[0])}</b><span>${E(n[1])}</span>${xy(n[2], n[3])}</button>`).join('')}</div>`;
   }
   // 생김새 사진 (assets/crmob/<마물 이름 번호>.webp) — 없으면 아무것도 안 넣음
   const phFig = (l, c) => l && l.length ? `<div class="${c}">${l.map(p => `<figure><img src="${C.BASE}assets/crmob/${p[0]}.webp?v=${C.VER}" alt="${E(p[1])} 생김새" loading="lazy" draggable="false"><figcaption>${E(p[2] || p[1])}</figcaption></figure>`).join('')}</div>` : '';
   const iti = (o, n) => `<span class="crit"><img src="${ICO(o.ic)}" alt="" loading="lazy" width="24" height="24"><span>${E(o.n)}${n > 1 ? ' ' + n + '개' : ''}</span></span>`;
-  const recRow = e => (D.rec[e.key] || []).map(o => `<div class="rw"><span class="nw sub">탐사기록</span><b class="ka">${o.i}. ${E(o.n)}</b></div>`).join('');
+  const phL = l => (l || []).map(p => [`${C.BASE}assets/crmob/${p[0]}.webp?v=${C.VER}`, p[1]]);
+  // 요령 글 → 그림 종류 (글에 적힌 모양 그대로)
+  const tipK = t => /줄지어|줄이 이어진/.test(t) ? 'pt' : /고개를 돌/.test(t) ? 'eye' : /먼저 잡|쓰러뜨려야/.test(t) ? 'add' : /동그라미에 여럿/.test(t) ? 'stack' : /서로 떨어/.test(t) ? 'spread' : /탱커/.test(t) ? 'tank' : /밀려나/.test(t) ? 'kb' : /모두에게/.test(t) ? 'all' : /멀수록/.test(t) ? 'far' : /십자/.test(t) ? 'cross' : /네 방향 부채꼴/.test(t) ? 'both'
+    : /고리.*(붙|안쪽)|바깥쪽이/.test(t) ? 'ring' : /줄/.test(t) ? 'line' : /부채꼴/.test(t) ? 'fan' : /절반/.test(t) ? 'half' : /앞쪽|앞과 옆/.test(t) ? 'fan' : /여러 개|차례|이어서 떨어|작은 원|한쪽으로/.test(t) ? 'pt' : /원|둘레|둥글|둥근|터져/.test(t) ? 'out' : 'warn';
+  // 요령 [기술 이름, 글] → 할 일(…세요)을 굵게, 나머지는 설명으로
+  function tipHtml(L) {
+    return L.map(([n, t]) => { const s = t.match(/[^.]+\./g).map(x => x.trim().replace(/\.$/, '')), d = s.filter(x => /세요$/.test(x)), b = d.length ? d : s.slice(0, 1), r = s.filter(x => !b.includes(x));
+      return `<div class="pm">${C.miIc(tipK(t))}<div>${n ? `<i>${E(n)}</i>` : ''}<b>${b.map(E).join('. ')}</b>${r.length ? `<p>${r.map(E).join('. ')}</p>` : ''}</div></div>`; }).join('');
+  }
+  // 설명 칸: 여는 법 · 요령 · 받는 것 탭 (모양은 field.js peHtml — 에우레카와 같음)
   function popHtml(z, e, now) {
-    const b = B(), pc = e.x ? ` data-px="${C.pct(e.x, z)}" data-py="${C.pct(e.y, z)}"` : '';
-    const top = ic => `<div class="pop" role="region" aria-label="${E(title(e))}"${pc}><div class="ph1">${ic}<b class="ka">${E(title(e))}</b><button type="button" class="px" data-rx aria-label="닫기">✕</button></div>`;
-    if (e.k === 'n') return top('') + `<div class="fk">${E(e.t)} ${xy(e.x, e.y)}</div></div>`;
-    if (e.k === 'l') return top(`<span class="lvn crlo">${e.i}</span>`) + `<div class="fk">${pill('ac', '탐사 지점')}${xy(e.x, e.y)}</div><div class="rw ka">가까이 가서 조사하면 탐사기록 ${e.i}번이 채워져요.${e.u ? ' 지하에 있어요.' : ''}</div><div class="rw"><button type="button" class="ck${b.nt[e.i] ? ' on' : ''}" data-rn="${e.i}" aria-pressed="${!!b.nt[e.i]}" aria-label="모음">${b.nt[e.i] ? '✓' : ''}</button><span class="nw">${b.nt[e.i] ? '모았어요' : '아직 안 모았어요'}</span></div></div>`;
+    const b = B(), pc = e.x ? ` data-px="${C.pct(e.x, z)}" data-py="${C.pct(e.y, z)}"` : '', go = o => C.peHtml(Object.assign({ n: title(e), pc, x: 'data-rx', tabs: [] }, o));
+    if (e.k === 'n') return go({ sub: ['거점에 있는 사람'], pills: xy(e.x, e.y), top: `<p>${E(e.t)}</p>` });
+    if (e.k === 'l') return go({ no: `<span class="lvn crlo">${e.i}</span>`, sub: ['탐사 지점'], pills: xy(e.x, e.y) + (e.u ? pill('', '지하') : ''), top: `<p>가까이 가서 조사하면 탐사기록 ${e.i}번이 채워져요.</p><div class="rw"><button type="button" class="ck${b.nt[e.i] ? ' on' : ''}" data-rn="${e.i}" aria-pressed="${!!b.nt[e.i]}" aria-label="모음">${b.nt[e.i] ? '✓' : ''}</button><span class="nw">${b.nt[e.i] ? '모았어요' : '아직 안 모았어요'}</span></div>` });
     if (e.k === 'm') {
       const ce = e.ce && D.ev['c' + e.ce];
-      return top(`<span class="lvn crlv">${lv(e)}</span>`) + phFig(e.ph && [[e.ph, e.n, '이 마물']], 'mph crph') + `<div class="fk">${el(e.e)}${cond(e) || pill('', '언제나 있어요')}${e.w || e.night ? C.stPill(stat(z, e, now), now) : ''}</div>
-        <div class="fk">${e.x ? '많이 있는 곳 ' + xy(e.x, e.y) : '자리는 확인된 뒤에 넣을게요'}${e.u ? pill('', '지하') : ''}</div>
-        ${e.ag ? `<div class="rw ka"><b class="nw">알아채는 법</b> ${E(AG[e.ag] || e.ag)}</div>` : ''}
-        ${ce ? `<div class="sec"><div class="st">여러 마리 잡으면</div><div class="rw">${pill('ac', '비상 조우')}<button type="button" class="crln" data-rs="${ce.key}">${E(title(ce))}</button></div></div>` : ''}
-        ${e.w ? '<div class="tip">💡 날씨 마물은 둘레 마물보다 훨씬 세요. 파티로 잡으세요.</div>' : ''}</div>`;
+      return go({ no: `<span class="lvn crlv">${lv(e)}</span>`, sub: ['마물', '레벨 ' + lv(e)], ph: phL(e.ph && [[e.ph, e.n]]), pills: el(e.e) + (cond(e) || pill('', '언제나 있어요')) + (e.w || e.night ? C.stPill(stat(z, e, now), now) : '') + (e.x ? xy(e.x, e.y) : '') + (e.u ? pill('', '지하') : ''),
+        top: (e.x ? '' : '<p class="sub">자리는 확인된 뒤에 넣을게요</p>') + (e.ag ? `<p><b class="nw">알아채는 법</b> ${E(AG[e.ag] || e.ag)}</p>` : '') + (e.w ? '<div class="ptp"><p>💡 날씨 마물은 둘레 마물보다 훨씬 세요. 파티로 잡으세요.</p></div>' : ''),
+        tabs: [ce ? [0, '여러 마리 잡으면', 0, `<div class="rw">${pill('ac', '비상 조우')}<button type="button" class="crln" data-rs="${ce.key}">${E(title(ce))}</button></div>`] : null] });
     }
-    const f = e.k === 'f', x = D.exp[b.z][f ? 0 : 1], sh = D.shard[e.key];
-    return top(`<span class="lvn ${f ? (e.pot ? 'crp' : 'crf') : 'crc'}">${e.no}</span>`) + phFig(e.ph, 'mph crph') + `<div class="fk">${pill('ac', f ? '돌발 임무' : '비상 조우')}${el(e.w)}${xy(e.x, e.y)}</div>
-      ${!f && e.b ? `<div class="rw ka sub">${E(e.n)}</div>` : ''}<div class="rw ka">${E(e.d.replace(/\.$/, ''))}.</div>
-      ${f ? '' : `<div class="sec"><div class="st">여는 법</div>${e.sp ? `<div class="ka"><button type="button" class="crln" data-rs="m${e.sp[0]}">${E(e.sp[1])}</button>${josa(e.sp[1])} 여러 마리 잡으면 열려요. 한 번 열리면 1시간쯤 쉬어요.</div>` : '<div class="ka">시간이 지나면 저절로 열려요. 한 번 열리면 2시간쯤 쉬어요.</div>'}</div>`}
-      ${e.tip ? `<div class="sec"><div class="st">요령</div><ul class="mech crme">${e.tip.map(t => `<li>${t[0] ? `<b class="nw">${E(t[0])}</b> ` : ''}${E(t[1])}</li>`).join('')}</ul></div>` : ''}
-      ${e.pot ? `<div class="sec"><div class="st">하는 법</div><div class="ka">항아리를 지키고 나면 보물 자리를 찾는 놀이가 시작돼요. 지도의 분홍 점이 상자가 묻힐 수 있는 자리예요. 두 항아리가 30분마다 번갈아 나와요.</div></div>` : ''}
-      <div class="sec"><div class="st">받는 것</div><div class="rw">${iti(z.cur[0], f ? 70 : 200)}</div><div class="rw"><span class="nw sub">서포트 경험치</span><b class="nw">${x}</b></div>${(e.it || []).map(i => `<div class="rw">${iti(i)}${pill('', '가끔')}</div>`).join('')}${sh ? `<div class="rw"><button type="button" class="crfr" data-rj="${sh.i}">${jic(sh, 22)}<span class="nw">소울 샤드: ${E(sh.n)}</span></button>${pill('', '가끔')}</div>` : ''}${e.ac != null ? `<div class="rw ka sub">아주 드물게 「초승달 마기」 ${AC[e.ac]}가 나와요.</div>` : ''}${recRow(e)}</div></div>`;
+    const f = e.k === 'f', x = D.exp[b.z][f ? 0 : 1], sh = D.shard[e.key], some = pill('', '가끔'), row = (h, r) => `<div class="pdr"><span>${h}</span>${r || ''}</div>`;
+    const gets = [row(iti(z.cur[0]), `<em class="nw">${f ? 70 : 200}개</em>`), row('서포트 경험치', `<em class="nw">${x}</em>`), ...(e.it || []).map(i => row(iti(i), some)), sh ? row(`<button type="button" class="crfr" data-rj="${sh.i}">${jic(sh, 22)}<span class="nw">소울 샤드: ${E(sh.n)}</span></button>`, some) : '', ...(D.rec[e.key] || []).map(o => row(`탐사기록 ${o.i}. ${E(o.n)}`))].filter(Boolean);
+    return go({ no: `<span class="lvn ${f ? (e.pot ? 'crp' : 'crf') : 'crc'}">${e.no}</span>`, sub: !f && e.b ? [e.n] : [], ph: phL(e.ph), pills: pill('ac', f ? '돌발 임무' : '비상 조우') + el(e.w) + xy(e.x, e.y),
+      top: `<p>${E(e.d.replace(/\.$/, ''))}.</p>`,
+      tabs: [f ? null : [0, '여는 법', 0, `<ol class="pst">${(e.sp ? [`<button type="button" class="crln" data-rs="m${e.sp[0]}">${E(e.sp[1])}</button>${josa(e.sp[1])} 여러 마리 잡으면 열려요`, '한 번 열리면 1시간쯤 쉬어요'] : ['시간이 지나면 저절로 열려요', '한 번 열리면 2시간쯤 쉬어요']).map((t, i) => `<li><u>${i + 1}</u><span>${t}</span></li>`).join('')}</ol>`],
+        e.pot ? [1, '하는 법', 0, `<ol class="pst">${['항아리를 지켜요', '끝나면 보물 자리를 찾는 놀이가 시작돼요', '지도의 분홍 점이 상자가 묻힐 수 있는 자리예요'].map((t, i) => `<li><u>${i + 1}</u><span>${t}</span></li>`).join('')}</ol><div class="ptp"><p>💡 두 항아리가 30분마다 번갈아 나와요.</p></div>`] : e.tip ? [1, '요령', e.tip.length, tipHtml(e.tip)] : null,
+        [2, '받는 것', gets.length, gets.join('') + (e.ac != null ? `<div class="ptp"><p>💡 아주 드물게 「초승달 마기」 ${AC[e.ac]}가 나와요.</p></div>` : '')]] });
   }
   const AG = { 눈: '앞을 지나가면 봐요. 뒤로 돌아가세요.', 소리: '뛰면 들어요. 가까이서는 걸으세요.', 가까이: '가까이 가면 바로 덤벼요.', 마법: '가까이서 마법을 쓰면 덤벼요.', '소리 · 피': '뛰는 소리와 HP가 낮은 사람에게 덤벼요.' };
 
@@ -325,7 +331,7 @@
   const CSS = `
 @media(max-width:520px){.jfd .crx .zbar.crz.crz{grid-template-columns:repeat(2,minmax(0,1fr))}}
 ${X}.card.ba{margin-top:16px}${X}.pl.pl{height:24px;line-height:24px;font-size:13px;padding:1px 9px 0}${X}.xy.xy{height:22px;line-height:22px;font-size:13px;padding:1px 7px 0}${X}.wt span,${X}.cl span,${X}.cap,${X}.wc small,${X}.mleg,${X}.lay em,${X}.zt i,${X}.mmsg{font-size:13px}${X}.wc b{font-size:14px}${X}.lvb.lvb{height:30px;line-height:30px;font-size:13.5px}${X}.ord.ord button{height:28px;line-height:28px;font-size:13px;padding:1px 10px 0}
-${X}.lecbar .sub{font-size:14px}${X}.lecz{font-size:13.5px}${X}.card p,${X}.bd,${X}.pop,${X}.phint,${X}.none,${X}.step p,${X}.mech,${X}.kv{font-size:14px;line-height:22px}${X}.tip,${X}.note.note{font-size:14px;line-height:22px}${X}.st{font-size:14px}${X}.fk .pl{margin-left:0}${X}.kv .pl{margin-top:-1px}${X}.bd h5{font-size:14px}${X}.phint{line-height:22px}
+${X}.lecbar .sub{font-size:14px}${X}.lecz{font-size:13.5px}${X}.card p,${X}.bd,${X}.phint,${X}.none,${X}.step p,${X}.mech,${X}.kv{font-size:14px;line-height:22px}${X}.tip,${X}.note.note{font-size:14px;line-height:22px}${X}.st{font-size:14px}${X}.fk .pl{margin-left:0}${X}.kv .pl{margin-top:-1px}${X}.bd h5{font-size:14px}${X}.phint{line-height:22px}
 ${X}.lvn.lvn{width:30px;height:24px;line-height:24px;font-size:13px;padding-top:1px}${X}.lvn.crlv{width:auto;min-width:30px;padding:1px 6px 0}${X}.r2{padding-left:0}${X}.nmn{font-size:14.5px}${X}.step .dot.dot{font-size:13px;line-height:24px;padding-top:2px}${X}.bt.bt{height:34px;line-height:34px;font-size:14px;padding-top:.5px}${X}.step h4{font-size:15px}
 ${X}.crel{background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 82%,var(--tx))}
 ${X}.lvn:is(.crc,.crf,.crp,.crlo){color:#fff}${X}.crc{background:#b3324a!important}${X}.crf{background:#2f6fb5!important}${X}.crp{background:#b0561c!important}${X}.crlo{background:#1f7d6c!important}

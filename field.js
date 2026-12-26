@@ -230,8 +230,24 @@
     buff: `<path d="m10 21 10-10 10 10M10 31l10-10 10 10" ${AR}/>`,
     all: `<rect x="5" y="5" width="30" height="30" rx="8" fill="${MO}" fill-opacity=".5"/><path d="M20 12v16M12 20h16" stroke="#22a06f" stroke-width="4.6" stroke-linecap="round"/>`,
     warn: `<path d="M20 5.5 36 33.5H4z" fill="#ffb84d" stroke="#e8942f" stroke-width="2" stroke-linejoin="round"/><path d="M20 15v8.5" stroke="#5a3208" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="28.6" r="1.9" fill="#5a3208"/>`,
+    cross: `<path d="M14.5 4h11v10.5H36v11H25.5V36h-11V25.5H4v-11h10.5z" fill="${MO}" fill-opacity=".85"/>${MB}`,
+    half: `<path d="M4 20a16 16 0 0 1 32 0z" fill="${MO}" fill-opacity=".85"/><path d="M4 20a16 16 0 0 0 32 0z" fill="#22b07d" fill-opacity=".3"/>${MB}`,
+    far: `${MB.replace('cx="20" cy="20"', 'cx="8" cy="20"')}<path d="M15 20h18M27 13.5l6.5 6.5-6.5 6.5" ${AR}/>`,
+    spread: `<g fill="${MO}" fill-opacity=".85"><circle cx="20" cy="9.5" r="6.5"/><circle cx="9.5" cy="28" r="6.5"/><circle cx="30.5" cy="28" r="6.5"/></g><g fill="#3b1c10"><circle cx="20" cy="9.5" r="2"/><circle cx="9.5" cy="28" r="2"/><circle cx="30.5" cy="28" r="2"/></g>`,
     ok: '<circle cx="20" cy="20" r="14" fill="#22b07d" fill-opacity=".22"/><path d="m12.5 20.5 5.2 5.2L28 15" fill="none" stroke="#1a9a6b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>'
   };
+  const miIc = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${MI[k] || MI.warn}</svg>`;
+  /* 보즈야 · 초승달 설명 칸 (에우레카와 같은 모양): 사진 위에 이름 → 알약 → 탭 → 글
+   *   o = { n 이름, no 앞 번호 html, sub 이름 아래 [글…], ph [[그림 주소, 이름]…], pc 자리 속성, x 닫기 속성, pills html, top 알약 아래 글 html, tabs [[칸 0·1·2, 이름, 개수, html]…] }
+   *   칸 번호는 에우레카와 같음 (0 부르는 법 · 1 요령 · 2 받는 것) → 고른 탭을 기억 · 탭이 하나면 탭 없이 글만 */
+  function peHtml(o) {
+    const T = o.tabs.filter(t => t && t[3]), on = T.find(t => t[0] === S.pt) || T[0], P = o.ph || [];
+    const fig = ([u, n]) => `<figure><img class="bg" src="${u}" alt="" aria-hidden="true" draggable="false"><img src="${u}" alt="${esc(n)} 생김새" draggable="false">${P.length > 1 ? `<figcaption>${esc(n)}</figcaption>` : ''}</figure>`;
+    return `<div class="pop pe" role="region" aria-label="${esc(o.n)}"${o.pc}><div class="phr ${P.length ? 'fit' : 'np'}">${P.length ? `<div class="phf">${P.map(fig).join('')}</div>` : ''}<button type="button" class="phx" ${o.x} aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button><div class="pht"><b class="${o.n.length > 11 ? 'lg' : ''}${o.n.length > 15 ? ' ll' : ''}">${o.no || ''}<span>${esc(o.n)}</span></b>${o.sub && o.sub.length ? `<small>${o.sub.map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</small>` : ''}</div></div>
+      ${o.pills ? `<div class="pcs">${o.pills}</div>` : ''}${o.top ? `<div class="pin">${o.top}</div>` : ''}
+      ${T.length > 1 ? `<div class="ptw"><div class="ptb n${T.length}" role="tablist" aria-label="설명"><i class="sld" aria-hidden="true"></i>${T.map(t => `<button type="button" role="tab" class="ptn${t === on ? ' on' : ''}" data-pt="${t[0]}" aria-selected="${t === on}">${t[1]}${t[2] ? `<em>${t[2]}</em>` : ''}</button>`).join('')}</div></div>` : ''}
+      ${on ? `<div class="pbd${T.length > 1 ? '' : ' one'}" data-t="${on[0]}">${T.length > 1 ? '' : `<h5 class="ph5">${on[1]}</h5>`}${on[3]}</div>` : ''}</div>`;
+  }
   // mech = { ko 기술 이름(없어도 됨), do 할 일, d 설명, k 그림 }
   function mechHtml(n) {
     const M = n.mech || [], un = (n.unverified || []).includes('mech');
@@ -383,7 +399,7 @@
   }
   /* ---------- 보즈야 (field-bz.js) · 초승달 (field-cr.js) — 탭을 처음 열 때만 받아 옴 ---------- */
   let BZ = null, CR = null; const xP = {}, xE = {};
-  const extCtx = () => ({ S: () => S, root: () => root, save: () => save(), draw, wire: () => { wireMap(); placePop(); }, slide: () => { slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on'); }, patch, esc, pill, xy, pct, at, acc, stat, stPill, wAt, etH, etM, isNight, hm, can, P, BASE, VER, MAPURL });
+  const extCtx = () => ({ S: () => S, root: () => root, save: () => save(), draw, wire: () => { wireMap(); placePop(); slide(root, '.ptb', '.ptn.on'); }, peHtml, miIc, eul, fmt, slide: () => { slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on'); slide(root, '.ptb', '.ptn.on'); }, patch, esc, pill, xy, pct, at, acc, stat, stPill, wAt, etH, etM, isNight, hm, can, P, BASE, VER, MAPURL });
   function ext(k, now) {
     const M = k === 'bz' ? BZ : CR, nm = k === 'bz' ? '보즈야' : '초승달', G = k === 'bz' ? 'JamFieldBz' : 'JamFieldCr';
     if (M) return M.html(now);
@@ -633,6 +649,11 @@
 .jfd .pcs{display:flex;gap:6px;flex-wrap:wrap;padding:14px 16px 0}.jfd .pe .pl{height:28px;line-height:28px;padding:0 12px;border-radius:14px;font-size:14px;font-weight:700}
 .jfd .ptw{position:sticky;top:0;z-index:2;padding:12px 16px 8px;background:var(--in)}.jfd .ptb{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;border-radius:14px;background:var(--soft)}.jfd .ptb>.sld{background:var(--in);box-shadow:0 2px 6px rgba(40,30,80,.14)}
 .jfd .ptn{all:unset;cursor:pointer;position:relative;z-index:1;box-sizing:border-box;height:38px;line-height:38px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}.jfd .ptn em{font-style:normal;font-weight:800;color:var(--act)}.jfd .ptn.on{color:var(--tx)}.jfd .ptn:focus-visible{outline:2px solid var(--ac)}
+.jfd .ptb.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jfd .phr.fit{height:236px}.jfd .phf{display:flex;height:100%;gap:2px}.jfd .phf figure{position:relative;flex:1;min-width:0;margin:0;overflow:hidden}.jfd .phf img{position:relative;width:auto;max-width:100%;margin:0 auto;object-position:50% 30%;height:calc(100% - 22px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}.jfd .phf img.bg{max-width:none;margin:0;-webkit-mask-image:none;mask-image:none;position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);object-fit:cover;filter:blur(12px) brightness(.72)}.jfd .phf figcaption{position:absolute;z-index:2;left:50%;bottom:78px;transform:translateX(-50%);box-sizing:border-box;height:24px;line-height:24px;padding:1px 9px 0;border-radius:12px;background:rgba(20,17,30,.78);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap}.jfd .phf:has(figure:nth-child(3)) figcaption{padding:1px 5px 0;font-size:11.5px!important}
+.jfd .phr.np{height:auto;padding:16px 58px 14px 18px;background:linear-gradient(120deg,#3b2a78,#1d1838)}.jfd .phr.np:after{display:none}.jfd .phr.np .pht{position:static}.jfd .pht b.ll{font-size:18px;line-height:25px;white-space:normal}.jfd .pht .lvn{flex:none}
+.jfd .pin{padding:12px 18px 0;color:var(--tx)}.jfd .pe .pin p,.jfd .pe .pbd>p{margin:0;font-size:15px;line-height:24px;color:var(--tx)}.jfd .pin p+p{margin-top:6px}.jfd .pe .pin p.sub{font-size:14px;color:var(--sub)}.jfd .pop.pe:not(:has(.pbd)){padding-bottom:18px}.jfd .ph5+.pdr{border-top:0}.jfd .pe .pcs .pl.pl,.jfd .pe .pcs .xy.xy{height:28px;line-height:28px;border-radius:14px;font-size:14px;padding:0 12px}.jfd .pdr :is(.crit,.bzfr,.crfr){vertical-align:middle;font-size:15px;margin:0}.jfd .pe .bzfl li{padding:7px 0}.jfd .pe .bzfl li .sub{font-size:14px}.jfd .pe .dr.bzdr{font-size:14px;margin:4px 4px 0 0}.jfd .pbd .ph5{margin:0 0 8px;padding-top:12px;border-top:1px solid var(--ln);font-size:16px;line-height:24px;font-weight:800;color:var(--tx)}.jfd .pbd.one{padding-top:14px}.jfd .pbd .rw:first-child{margin-top:4px}
+.jfd .pdr>span:only-child{flex:1;min-width:0}.jfd .pdr .pl{flex:none}
 .jfd .pbd{padding:6px 18px 20px}.jfd .pbd.go{animation:jfdPb .22s ease}@keyframes jfdPb{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.jfd .pbd.go{animation:none}}
 .jfd .pcl{display:flex;gap:14px;align-items:center;padding-top:4px}.jfd .pcl img{width:92px;height:92px;border-radius:14px;object-fit:cover;flex:none;background:#17151f}.jfd .pcl>div{min-width:0}.jfd .pcl small{display:block;font-size:13.5px;line-height:20px;color:var(--sub)}.jfd .pcl b{display:block;font-size:18px;line-height:26px;font-weight:800}.jfd .prw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}.jfd .pe .pl:not(.ok):not(.ac):not(.warn):not(.wx):not(.ck2){background:var(--soft);color:var(--tx)}.jfd .pe .xy{height:28px;line-height:28px;padding:0 11px;border-radius:14px;font-size:14px}
 .jfd .pbg{display:flex;align-items:baseline;gap:2px 9px;flex-wrap:wrap;margin:16px 0 2px}.jfd .pbg b{font-size:26px;line-height:34px;font-weight:800;color:var(--act)}.jfd .pbg>span{font-size:14.5px;color:var(--sub)}
@@ -642,7 +663,7 @@
 .jfd .pe .pl.ck2{height:22px;line-height:22px;padding:1.5px 8px 0;border-radius:11px;font-size:12px}.jfd .pun{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;line-height:20px;color:var(--sub);padding:4px 0 6px}
 .jfd .pdr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln);font-weight:600}.jfd .pdr:first-child{border-top:0}.jfd .pdr em{font-style:normal;font-weight:800;color:var(--act)}
 .jfd .ptp{margin-top:16px;background:var(--wb);border-radius:14px;padding:12px 14px}.jfd .pbd .ptp p{margin:0;font-size:14px;line-height:22px;color:var(--wt)}.jfd .pbd .ptp p+p{margin-top:8px}
-@media(max-resolution:.95dppx){.jfd .ptn{padding-top:2px}.jfd .pe .pl.ck2{padding-top:.5px}}@media(max-resolution:.85dppx){.jfd .pst u{padding-top:1.5px}.jfd .ptn{padding-top:3.5px}.jfd .pe .pl:not(.ck2){padding-top:2px}}
+@media(max-resolution:.95dppx){.jfd .ptn{padding-top:2px}.jfd .pe .pl.ck2{padding-top:.5px}}@media(max-resolution:.85dppx){.jfd .pe .pcs .pl.pl,.jfd .pe .pcs .xy.xy{padding-top:2px}.jfd .pst u{padding-top:1.5px}.jfd .ptn{padding-top:3.5px}.jfd .pe .pl:not(.ck2){padding-top:2px}}
 /* 아래 줄 */
 .jfd .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px;align-items:start}
 .jfd .steps{margin-top:6px}
