@@ -1,11 +1,11 @@
 /* 🎸 기타 — 입구 「기타」 아이콘 페이지: 다른 게시판에 안 들어가는 도우미 모음
- *   매크로(book-macro.js) · 초코보 염색(etc-dye.js) · 보물지도(tmap.js) · 날씨(gath-wx.js) 를 그대로 붙임 · 도우미가 늘면 TABS 와 XM 에 한 줄씩 더함
+ *   매크로(book-macro.js) · 초코보 염색(etc-dye.js) · 보물지도(tmap.js) · 날씨(gath-wx.js) · 상용구 사전(etc-phr.js) 을 그대로 붙임 · 도우미가 늘면 TABS 와 XM 에 한 줄씩 더함
  *   window.JamEtc.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름 · 권한은 etc (안쪽 칸은 etc.<키> · 채집 도우미에서 옮겨 온 둘은 예전 칸 tmap · gath.wx 그대로)
  */
 (() => {
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const TABS = [['macro', '🧾', '매크로', '직업별 매크로를 골라 담고, 직접 만들어 내 책에 넣어요'], ['dye', '🐤', '초코보 염색', '원하는 색을 고르면 먹일 과일과 순서를 알려 드려요'], ['tmap', '🗺️', '보물지도', '손에 든 지도를 고르면 상자가 묻힌 자리를 보여 드려요'], ['wx', '🌦️', '날씨', '물고기 · S급 · 지역 날씨가 언제 뜨는지 찾아요']];
-  const XM = { macro: ['book-macro.js', 'JamBookMacro'], dye: ['etc-dye.js', 'JamEtcDye'], tmap: ['tmap.js', 'JamTmap', (M, e) => M.mount(e, { emb: 1 })], wx: ['gath-wx.js', 'JamGathWx', wxOn] }, PK = { tmap: 'tmap', wx: 'gath.wx' };
+  const TABS = [['macro', '🧾', '매크로', '직업별 매크로를 골라 담고, 직접 만들어 내 책에 넣어요'], ['dye', '🐤', '초코보 염색', '원하는 색을 고르면 먹일 과일과 순서를 알려 드려요'], ['tmap', '🗺️', '보물지도', '손에 든 지도를 고르면 상자가 묻힌 자리를 보여 드려요'], ['wx', '🌦️', '날씨', '물고기 · S급 · 지역 날씨가 언제 뜨는지 찾아요'], ['phr', '💬', '상용구 사전', '게임에 진짜 있는 웃긴 상용구를 모았어요']];
+  const XM = { macro: ['book-macro.js', 'JamBookMacro'], dye: ['etc-dye.js', 'JamEtcDye'], tmap: ['tmap.js', 'JamTmap', (M, e) => M.mount(e, { emb: 1 })], wx: ['gath-wx.js', 'JamGathWx', wxOn], phr: ['etc-phr.js', 'JamEtcPhr'] }, PK = { tmap: 'tmap', wx: 'gath.wx' };
   // 날씨: 시각 계산은 알람 엔진(gath-alarm.js) 것을 씀 → 엔진이 오면 다시 붙임
   function wxOn(M, e) {
     e.className = 'mch jgt jet-gw'; const go = () => M.mount(e, { ICO: n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; }, ga: () => window.JamGathAlarm, mapUrl: m => 'https://v2.xivapi.com/api/asset/map/' + m });

@@ -73,10 +73,11 @@
     if (k === 'gath.craftsync') return 'h'; // 워커를 다시 올리기 전: 제작 도우미 리스트는 이 브라우저에만 저장
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'etc.phr') return can('etc'); // 워커를 다시 올리기 전에는 「기타」 권한을 따라가요
     if (k === 'etc.macro' || k === 'etc') return 'gear.macro' in P ? P['gear.macro'] : 'book.macro' in P ? P['book.macro'] : 'v'; // 워커를 다시 올리기 전에는 직업(수첩)에 있던 「매크로」 권한을 따라가요
     if (k === 'book.card') return can('book.coll'); // 워커를 다시 올리기 전에는 「수집 도감」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
-    if (['quest.tool', 'quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
+    if (['quest.tool', 'quest.msq', 'quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'field.bz' && 'field.eureka' in P) return P['field.eureka']; // 워커를 다시 올리기 전: 보즈야 탭은 에우레카 탭 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요
     if (k === 'sub.make') return P['sub.route'] === 'h' ? 'h' : 'w'; // 워커를 다시 올리기 전: 잠수함 제작은 이 브라우저에만 저장
@@ -190,11 +191,11 @@
     ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
-    ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'], ['quest.tool', '.jqs [data-qt="tool"]'], ['quest.ult', '.jqs [data-qt="ult"]'], ['quest.jobgear', '.jqs [data-qt="jobgear"]'],
+    ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'], ['quest.tool', '.jqs [data-qt="tool"]'], ['quest.ult', '.jqs [data-qt="ult"]'], ['quest.msq', '.jqs [data-qt="msq"]'], ['quest.jobgear', '.jqs [data-qt="jobgear"]'],
     ['find', '.jh-card[data-go="find"],.jnav button[data-go="find"],.jh-find'],
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
-    ['etc', '.jh-card[data-go="etc"],.jnav button[data-go="etc"]'], ['etc.macro', '.jet .seg [data-et="macro"]'], ['etc.dye', '.jet .seg [data-et="dye"]'],
+    ['etc', '.jh-card[data-go="etc"],.jnav button[data-go="etc"]'], ['etc.macro', '.jet .seg [data-et="macro"]'], ['etc.dye', '.jet .seg [data-et="dye"]'], ['etc.phr', '.jet .seg [data-et="phr"]'],
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.make', '.jsb .seg [data-tab="make"]'], ['sub.alarm', '.jsb [data-a="al"]'],
@@ -265,7 +266,7 @@
   const pend = () => !!(st.t && st.me && st.me.status === 'pending');
   const needHtml = t => ready() ? '' : `<button type="button" class="ja-need" data-need="${esc(t || NEED_FN)}">${esc(pend() ? '가입 수락을 기다리는 중이에요' : t || NEED_FN)}</button>`;
   // 「이 브라우저에만 저장」 표시 옆 (계정에 저장되는 화면만 · 보즈야 체크처럼 원래 이 브라우저에만 저장되는 곳은 빼고)
-  const NEED_AT = '[data-gsy],[data-sy],.jch .note,.jbk .svd,.jtt .znote,.jbk .hd>.loc,.jgr .hd .sv.pl,.jhw .hd .sv.pl,.jsb .pl.save,.jqs .hd>.sv,[data-sv].sv2,.jdy .dy-sv,.jfd .pl.sv,.bf .where';
+  const NEED_AT = '[data-gsy],[data-sy],.jch .note,.jbk .svd,.jtt .znote,.jbk .hd>.loc,.jgr .hd .sv.pl,.jhw .hd .sv.pl,.jsb .pl.save,.jqs .hd>.sv,[data-sv].sv2,.jdy .dy-sv,.jph .ph-sv,.jmq .sv,.jfd .pl.sv,.bf .where';
   function needs(root) {
     within(root, NEED_AT).forEach(el => {
       const p = el.parentElement; if (!p || (el.nextElementSibling && el.nextElementSibling.matches('.ja-need'))) return;
@@ -1063,6 +1064,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 제작 도우미 리스트 (본인 것만 · 권한 gath.craftsync)
     dyeGet: () => api('GET', '/api/dye'), dyeSave: d => api('PUT', '/api/dye', d),
+    phrGet: () => api('GET', '/api/phr'), phrSave: d => api('PUT', '/api/phr', d), // 내 상용구 (본인 것만)
+    msqGet: () => api('GET', '/api/msq'), msqSave: d => api('PUT', '/api/msq', d), // 메인퀘스트 어디까지 했는지 (본인 것만)
     craftGet: () => api('GET', '/api/craftlist'), craftSave: d => api('PUT', '/api/craftlist', d),
     // 매크로 책 100칸 × 2 (본인 것만 · 권한 book.sync)
     macroGet: () => api('GET', '/api/macro'), macroSave: d => api('PUT', '/api/macro', d),
