@@ -14,11 +14,13 @@
   const R8 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], TH = ['T1', 'T2', 'H1', 'H2'], DP = ['D1', 'D2', 'D3', 'D4'];
   const FLASH = { c: '#ff7a80', a: 0.17 }, TBC = '#e0503a', GRN = '#3fae5a', ORA = '#ffa030', PUR = '#a858d8', SKY = '#3a9ae8', RED = '#e8483a';
   const M = 100 / 17; // 1m (처음 링)
-  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq, gq: gq || sq } : {}, o);
+  const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
+  // 나중에 솟을 기둥 자리의 바닥 예고 원: 원(c)은 기둥 꼭대기 높이에 떠 버려서 구멍이 거의 없는 도넛을 바닥에 눕힘
+  const GND = (xy, r, sq) => ({ z: 'donut', xy, r1: 0.2, r2: r, k: 'warn', sq, gq: sq, clip: 1, flat: 1 });
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k, clip: 1, sq, gq: gq || sq }, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, clip: 1, sq, gq: gq || sq, fall: 0 }, o);
   const AW = (a, b, sq, gq, c = ORA) => ({ z: 'arrow', a, b, w: 8, k: 'buf', c, sq, gq: gq || sq });
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const rad = a => a * Math.PI / 180, r1 = v => +v.toFixed(1);
@@ -32,7 +34,7 @@
   const MAP = (m, f) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, f(v).map(r1)]));
   // 장판을 쏘는 물체는 그 장판이 터지는 장면까지 남김(장판은 시전자에서)
   const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
-  const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || !o.gq || o.gq === o.sq) return;
+  const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || o.z || o.pop || o.nh || !o.gq || o.gq === o.sq) return;
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
@@ -40,6 +42,28 @@
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
+
+  // 사람이 보스 · 분신 몸(그리고 c.av 의 즉사 원)을 뚫고 걷지 않게 돌아가는 길을 넣음. 후반 발판에서는 두 칸 떨어진 발판으로 갈 때 사이 발판을 거침 (LINK 뒤에 부름)
+  const SEG = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y, q = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / L)) : 0; return Math.hypot(p[0] - a[0] - x * q, p[1] - a[1] - y * q); };
+  const BY = (a, b, ob) => {
+    const clear = (p, q, o) => SEG(o.p, p, q) >= Math.min(o.r, Math.hypot(p[0] - o.p[0], p[1] - o.p[1]) - 0.5, Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) - 0.5);
+    const arc = (p, q, o) => { const A = v => Math.atan2(v[0] - o.p[0], -(v[1] - o.p[1])), a0 = A(p); let da = A(q) - a0; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const mk = d => { const n = Math.max(2, Math.ceil(Math.abs(d) / 0.7)); return Array.from({ length: n - 1 }, (_, i) => { const g = a0 + d * (i + 1) / n; return [o.p[0] + Math.sin(g) * (o.r * 1.1 + 1), o.p[1] - Math.cos(g) * (o.r * 1.1 + 1)]; }); };
+      const one = mk(da); return one.every(v => Math.hypot(v[0], v[1]) < 95) ? one : mk(da > 0 ? da - Math.PI * 2 : da + Math.PI * 2); };
+    let w = [a, b];
+    for (let it = 0; it < 5; it++) { let hit = 0; for (let j = 0; j + 1 < w.length && !hit; j++) { const o = ob.find(x => !clear(w[j], w[j + 1], x)); if (o) { w.splice(j + 1, 0, ...arc(w[j], w[j + 1], o)); hit = 1; } } if (!hit) break; }
+    for (let j = 1; j < w.length - 1;) { if (ob.every(o => clear(w[j - 1], w[j + 1], o))) w.splice(j, 1); else j++; }
+    return w.length > 2 ? w.slice(1).map(v => v.map(r1)) : b; };
+  const HOP = (a, b, gone) => { const near = p => ALL5.findIndex(k => Math.hypot(PLX[k][0] - p[0], PLX[k][1] - p[1]) < 46), i = near(a), j = near(b); if (i < 0 || j < 0) return b; const d = (j - i + 5) % 5;
+    if (d === 2 || d === 3) { const s = d === 2 ? 1 : 4, m = ALL5[(i + s) % 5]; if (!gone.includes(m)) return [PLX[m].map(r1), b]; const l = [1, 2].map(q => PLX[ALL5[(i + (5 - s) * q) % 5]].map(r1)); return [...l, b]; } return b; };
+  const RND = PH => { PH.forEach(ph => ph.cards.forEach(c => { const U = {}, pos = S(c.start), flat = c.d.some(o => o && o.arena), late = flat && c.d.some(o => o && o.plat && ALL5.some(k => o.xy === PLX[k])), gone = late ? ALL5.filter(k => !c.d.some(o => o && o.plat && o.xy === PLX[k])) : [];
+    c.d.forEach(o => { if (o && typeof o.b === 'string' && !U[o.b] && Array.isArray(o.xy) && o.r >= 7 && !o.small) U[o.b] = { xy: o.xy, r: o.r, sq: o.sq || 0, gq: o.gq || 99 }; });
+    if (!flat && c.walkIn === undefined) c.walkIn = 'avoid';
+    c.seq.forEach((s, i) => { const n = i + 1, ob = (c.av || []).map(([x, y, r]) => ({ p: [x, y], r }));
+      Object.entries(U).forEach(([k, u]) => { const v = s.bm && s.bm[k], q = v && LAST(v.to || v); if (Array.isArray(q)) u.xy = q; if (u.sq <= n && n < u.gq) ob.push({ p: u.xy, r: u.r + 5 }); });
+      if (s.mv) { const m2 = {}; Object.entries(s.mv).forEach(([r, v]) => { const a = pos[r]; m2[r] = !a || Array.isArray(v[0]) ? v : late ? HOP(a, v, gone) : i || c.walkIn === false ? BY(a, v, ob) : v; pos[r] = LAST(v); }); s.mv = m2; }
+      if (s.kb && !s.kb.resist) R8.forEach(r => { const p = pos[r]; if (!p) return; const f = s.kb.from, l = Math.hypot(p[0] - f[0], p[1] - f[1]) || 1; pos[r] = [p[0] + (p[0] - f[0]) / l * s.kb.d, p[1] + (p[1] - f[1]) / l * s.kb.d]; });
+    }); delete c.av; })); return PH; };
 
   /* ---- 바닥 · 보스 · 징 ---- */
   const MKS = [{ m: 'A', xy: [0, -72] }, { m: 'B', xy: [72, 0] }, { m: 'C', xy: [0, 72] }, { m: 'D', xy: [-72, 0] }, { m: '1', xy: [-51, -51] }, { m: '2', xy: [51, -51] }, { m: '3', xy: [51, 51] }, { m: '4', xy: [-51, 51] }];
@@ -49,11 +73,12 @@
   /* ---- 공통 자리 ---- */
   const HOME = { T1: [0, -28], T2: [20, -26], D1: [-26, 14], D2: [26, 14], H1: [-34, 38], H2: [34, 38], D3: [-12, 46], D4: [12, 46] };
   const RING = (c, d = 16.5) => GO(R8, [0, 45, 90, 135, 180, 225, 270, 315].map(a => P(a, d, c)));
+  const STK = (c, d = 17) => S({ H1: c }, GO(['T1', 'T2', 'D2', 'H2', 'D4', 'D3', 'D1'], [0, 51.4, 102.9, 154.3, 205.7, 257.1, 308.6].map(a => P(a, d, c)))); // 나눠 맞기: H1(표시)이 한가운데
   const COL2 = (x0, y0, dx = 11, dy = 11) => GO(['T1', 'T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'], [0, 1, 2, 3, 4, 5, 6, 7].map(i => [x0 + (i % 2) * dx, y0 + Math.floor(i / 2) * dy]));
   const SPZ = (pos, r, sq, c, k, gq) => Object.keys(pos).map(x => ON(x, pos[x], r, sq, k || 'bad', gq || sq, { ok: [x], c: c || ORA }));
   const RP = (m, a) => MAP(m, v => { const t = rad(a); return [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)]; });
   // 분신 넷(동서남북): 검 든 쪽 절반 40m × 20m · 네 방향 각도 · 쪽(R 오른손 / L 왼손)
-  const HALF = (a, s, sq, k = 'bad', gq) => { const d = a + 180 + (s === 'R' ? 90 : -90), c = P(d, 50); return BQ(P(a, 110, c), P(a + 180, 110, c), 100, sq, k, gq); };
+  const HALF = (a, s, sq, k = 'bad', gq, dl) => { const d = a + 180 + (s === 'R' ? 90 : -90), c = P(d, 50); return BQ(P(a, 110, c), P(a + 180, 110, c), 100, sq, k, gq, dl ? { dl } : {}); };
   const MOON = (list, sq, gq) => list.map(([a, s], i) => ({ b: NM(SH, i), md: s === 'R' ? '오른' : '왼', xy: P(a, 90), r: 8, c: SHC, sq, gq, nl: i ? 1 : 0, dl: i * 0.45, out: 'fade' }));
   const MFC = list => Object.fromEntries(list.map(([a], i) => [NM(SH, i), (a + 180) % 360]));
   const NUM = (list, sq, gq) => list.map(([a], i) => ({ t: (i + 1) + '번', xy: P(a, 70).map(v => r1(v)), sq, gq }));
@@ -79,16 +104,18 @@
   const CIR3 = [60, 180, 300];
   const RGN = (M1, ro, sq, k, gq) => [ZC(C0, 6 * M1, sq, k, gq), ...CIR3.map(a => ZC(P(a, ro), 6 * M1, sq, k, gq, { clip: 1 }))];
   const DASH = (M1, sq, k) => BQ([0, 104], [0, -112], 10 * M1, sq, k);
-  const SHD3 = (sq, gq) => CIR3.map((a, i) => ({ b: NM(SH, i), xy: P(a, 38), r: 8, c: SHC, sq, gq, nl: i ? 1 : 0, out: 'fade' }));
+  const SHD3 = (sq, gq) => CIR3.map((a, i) => ({ b: NM(SH, i), xy: P(a, 24), r: 8, c: SHC, sq, gq, nh: 1, nl: i ? 1 : 0, out: 'fade' }));
+  const SRUN = ro => Object.fromEntries(CIR3.map((a, i) => [NM(SH, i), { to: P(a, ro), dl: 0.25 }])); // 분신 셋이 바깥으로 달려 나감
   const SF3 = Object.fromEntries(CIR3.map((a, i) => [NM(SH, i), a]));
   const SD1 = { T1: [-36, -84], D1: [-38, -70], H1: [-50, -78], D3: [-53, -64], T2: [36, -84], D2: [38, -70], H2: [50, -78], D4: [53, -64] };
-  const SD2 = { T1: [-47, -80], D1: [-48, -66], H1: [-60, -73], D3: [-63, -57], T2: [47, -80], D2: [48, -66], H2: [60, -73], D4: [63, -57] };
+  const SD2 = { T1: [-47, -65], D1: [-48, -52], H1: [-60, -61], D3: [-61, -48], T2: [47, -65], D2: [48, -52], H2: [60, -61], D4: [61, -48] };
   const TANKN = { T1: [-6, -62], T2: [6, -62], D1: [-32, 14], D2: [32, 14], H1: [-34, 38], H2: [34, 38], D3: [-12, 46], D4: [12, 46] };
   const QUAD = (sx, sy) => GO(R8, [[20, 24], [33, 22], [46, 24], [59, 26], [22, 37], [35, 36], [48, 38], [36, 50]].map(p => [p[0] * sx, p[1] * sy]));
   const MN = [[0, 'R'], [90, 'R'], [180, 'R'], [270, 'R']];
   const FX = [-7.5, 2.5, -2.5, 7.5].map(v => r1(v * m)), FY = [34, -34, 12, -12];
-  const FNG = (is, sq, gq) => is.map(i => ({ b: NM(FG, i), xy: [FX[i], FY[i]], r: 6, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
+  const FNG = (is, sq, gq) => is.map(i => ({ b: NM(FG, i), xy: [FX[i], FY[i]], r: 9, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
   const FCH = (is, sq, k = 'bad', gq) => is.map(i => BQ([FX[i], -118], [FX[i], 118], 6 * m, sq, k, gq));
+  const QK3 = [[16, 30], [12, 54], [2, 40]]; // 국지 지진: 서 있던 자리에 차례로
   const GSP = { T1: [-62, -40], T2: [62, -40], D1: [-46, 6], D2: [46, 6], H1: [-80, 16], H2: [80, 16], D3: [-22, 42], D4: [22, 42] };
   const WLN = (sq, k, gq) => [-19, 19].map(x => BQ([x, -14], [x, -118], 6 * m, sq, k, gq));
   const TOW = (as, d, sq, k = 'bad', gq) => as.map(a => { const p = P(a, 96); return BQ(p, P(a + 180 + d, 250, p), 6 * K, sq, k, gq); });
@@ -103,7 +130,7 @@
       wipe: '늑대 둘을 제때 못 잡음 · 좁은 링에서 떨어짐',
       text: '1페이즈 반지름 17m 링: 군랑검 · 환영 늑대 · 잔영검 · 빛송곳니 → 늑대머리 둘을 함께 잡기 → 풍진광랑참 다섯 번으로 링이 12m 로 좁아짐 → 2페이즈: 더 빠른 군랑검 · 돌기둥 · 풍랑호파 · 연속 지진을 되풀이.',
       flow: [['검술', '군랑검 · 대지진 공격', '원 → 직선 → 부채꼴', HBC], ['분신', '환랑검 · 잔영검', '검 끝 보기', SHC], ['늑대', '지열파 · 풍검기', '둘을 함께 잡기', WSC], ['좁은 링', '무너짐 · 풍랑호파', '더 빨라진 같은 기술', RED]] },
-    PH: LINK(FIX([
+    PH: RND(LINK(FIX([
       { id: 'ar8n0', name: '준비 · 군랑검', color: HBC,
         wake: '반지름 17m 둥근 링 · 둘레에 닿으면 출혈 · 더 나가면 떨어져 전투불능.',
         cards: [
@@ -138,7 +165,7 @@
             kp: ['탱커 둘이 함께'] },
 
           { h: '군랑검 = 네 원 → 가로지르는 직선 → 넓은 부채꼴', en: "Wolves' Reign", cast: '군랑검',
-            d: [...B0(), ...SHD3(1, 1), ...RGN(m, 76, 1, 'warn'), ...RGN(m, 76, 2, 'bad'), DASH(m, 3, 'warn'), DASH(m, 4), CN([0, -70], 180, 120, 4, 'warn'), CN([0, -70], 180, 120, 5)],
+            d: [...B0(), ...SHD3(1, 2), ...RGN(m, 76, 1, 'warn'), ...RGN(m, 76, 2, 'bad'), DASH(m, 3, 'warn'), DASH(m, 4), CN([0, -70], 180, 120, 4, 'warn'), CN([0, -70], 180, 120, 5)],
             cap: '군랑검 = 보스 둘레와 분신 셋이 달려간 바깥에 반지름 6m 원 → 보스가 바깥 한 곳에서 맞은편으로 너비 10m 직선 돌진 → 멈춘 자리에서 안쪽으로 120도 부채꼴(맞으면 밀려남) · 방향은 예시',
             start: 0,
             steps: [
@@ -149,7 +176,7 @@
               '[군랑검] 안쪽으로 넓은 부채꼴: 보스 옆에서 무사.'
             ],
             seq: [
-              { s: '틈으로', cast: '군랑검', by: HB, mv: RING([0, -68]), face: 180, uface: SF3, mk: [] },
+              { s: '틈으로', cast: '군랑검', by: HB, bm: SRUN(76), mv: RING([0, -68]), face: 180, uface: SF3, mk: [] },
               { s: '네 원', cast: '군랑검', by: HB, bm: { [HB]: { to: [0, 76], leap: 1, dl: 0.5 } }, face: 0 },
               { s: '직선 옆으로', cast: '군랑검', by: HB, mv: SD1, face: 0 },
               { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: [0, -70] } }, face: 180 },
@@ -167,7 +194,7 @@
               '[대지진 공격] 여덟이 나눠 맞음: 광역 치유.'
             ],
             seq: [
-              { s: '모이기', cast: '대지진 공격', by: HB, bm: { [HB]: { to: C0 } }, mv: RING([0, 48]), face: 180, mk: ['H1'], mkc: ORA },
+              { s: '모이기', cast: '대지진 공격', by: HB, bm: { [HB]: { to: C0 } }, mv: STK([0, 48]), face: 180, mk: ['H1'], mkc: ORA },
               { s: '나눠 맞기', cast: '대지진 공격', by: HB, face: 180, mk: ['H1'], mkc: ORA }
             ],
             roles: [['', '경감'], ['', '경감'], ['표시 대상(예시)', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -178,7 +205,7 @@
         wake: '분신은 때릴 수 없음 · 검을 든 쪽과 나타난 순서만 봄.',
         cards: [
           { h: '환영 늑대 → 환랑검 ×4: 검 든 쪽 절반 피하기', en: "Beckon Moonlight → Moonbeam's Bite", cast: '환랑검',
-            d: [...B0(), ...MOON(MN, 1, 5), ...NUM(MN, 1, 1), HALF(0, 'R', 2, 'warn'), HALF(90, 'R', 2, 'warn'), HALF(0, 'R', 3), HALF(90, 'R', 3), HALF(180, 'R', 4, 'warn'), HALF(270, 'R', 4, 'warn'), HALF(180, 'R', 5), HALF(270, 'R', 5)],
+            d: [...B0(), ...MOON(MN, 1), ...NUM(MN, 1, 1), HALF(0, 'R', 2, 'warn'), HALF(90, 'R', 2, 'warn'), HALF(0, 'R', 3), HALF(90, 'R', 3, 'bad', 3, 0.5), HALF(180, 'R', 4, 'warn'), HALF(270, 'R', 4, 'warn'), HALF(180, 'R', 5), HALF(270, 'R', 5, 'bad', 5, 0.5)],
             cap: '분신 넷이 동서남북에 시계 방향 또는 반시계 방향으로 나타남 → 저마다 검을 왼쪽이나 오른쪽으로 뻗음 → 나타난 순서대로 검 든 쪽 링 절반을 벰 → 1 · 2번이 비우는 칸에서 기다렸다가 3 · 4번이 비우는 칸으로 · 그림은 모두 오른손인 예시',
             start: 0,
             steps: [
@@ -215,7 +242,7 @@
             roles: RL(), kp: ['분신 등 뒤'] },
 
           { h: '빛송곳니 둘 → 둘 → 국지 지진 → 대지진', en: 'Terrestrial Rage: Fanged Charge + Targeted Quake', cast: '돌진 빛송곳니',
-            d: [...B0(), ...FNG([0, 1], 1, 2), ...FNG([2, 3], 1, 4), ...FCH([0, 1], 1, 'warn'), ...FCH([0, 1], 2), ...FCH([2, 3], 3, 'warn'), ...FCH([2, 3], 4), ...[[7, 30], [21, 52], [46, 14]].map(p => ZC(p, 4 * m, 5, 'warn')), ...[[7, 30], [21, 52], [46, 14]].map(p => ZC(p, 4 * m, 6)), ZC([-40, 46], 6 * m, 7, 'buf', 7, { c: ORA })],
+            d: [...B0({ sq: 1 }), ...FNG([0, 1], 1, 2), ...FNG([2, 3], 1, 4), ...FCH([0, 1], 1, 'warn'), ...FCH([0, 1], 2), ...FCH([2, 3], 3, 'warn'), ...FCH([2, 3], 4), ...QK3.map((p, i) => ZC(p, 4 * m, 5, 'warn', 5, { dl: i * 0.25 })), ...QK3.map((p, i) => ZC(p, 4 * m, 6, 'bad', 6, { dl: i * 0.3 })), ZC([-40, 46], 6 * m, 7, 'buf', 7, { c: ORA })],
             cap: '빛송곳니 넷이 늘어섬 → 먼저 빛난 둘이 너비 6m 직선 → 나머지 둘이 직선 → 발밑에 반지름 4m 원(국지 지진)이 세 번 → 대지진 공격으로 모이기 · 줄의 방향과 간격은 예시',
             start: 0,
             steps: [
@@ -228,13 +255,13 @@
               '[대지진 공격] 표시 대상 곁으로 모두 모임: 여덟이 나눠 맞음.'
             ],
             seq: [
-              { s: '첫 줄 피하기', cast: '대지의 분노', by: HB, bm: { [HB]: { to: C0 } }, mv: COL2(41, 24, 12, 11), face: 180 },
+              { s: '첫 줄 피하기', cast: '대지의 분노', by: HB, mv: COL2(41, 24, 12, 11), face: 180 },
               { s: '첫 둘', cast: '돌진 빛송곳니', by: FG, face: 180 },
               { s: '터진 자리로', cast: '돌진 빛송곳니', by: NM(FG, 2), mv: COL2(9, 24, 11, 11), face: 180 },
               { s: '나머지 둘', cast: '돌진 빛송곳니', by: NM(FG, 2), face: 180 },
               { s: '발밑 비우기', cast: '국지 지진', by: HB, mv: RING([-40, 46]), face: 180 },
               { s: '작은 원', cast: '국지 지진', by: HB, face: 180 },
-              { s: '모이기', cast: '대지진 공격', by: HB, face: 180, mk: ['H1'], mkc: ORA }
+              { s: '모이기', cast: '대지진 공격', by: HB, mv: STK([-40, 46]), face: 180, mk: ['H1'], mkc: ORA }
             ],
             roles: RL(), sw: { 0: '빛이 도는 빛송곳니 둘이 먼저 나감.' },
             kp: ['터진 줄로', '원은 걸어서'] }
@@ -244,7 +271,7 @@
         wake: '보스가 사라지고 늑대머리 둘이 나옴 · 게이지 100 이 되기 전에 둘 다 처치.',
         cards: [
           { h: '빛 늑대 소환: 둘을 모아 지열파 · 풍검기 피하기', en: 'Tactical Pack', cast: '지열파',
-            d: [RIM, { b: HB, xy: C0, r: 11, c: HBC, gq: 1, out: 'fade' }, ...MKS, { b: WW, xy: [-19, -8], r: 8, c: WWC, sq: 2 }, { b: WS, xy: [19, -8], r: 8, c: WSC, sq: 2 }, ...WLN(3, 'warn'), ...WLN(4), ...SPZ(GSP, 5 * m, 4), ...WLN(5, 'warn'), ...WLN(6), ZC([0, 48], 6 * m, 5, 'buf', 6, { c: ORA })],
+            d: [RIM, { b: HB, xy: C0, r: 11, c: HBC, gq: 1, out: 'fade' }, ...MKS, { b: WW, xy: [-19, -8], r: 8, c: WWC, sq: 2, gq: 7 }, { b: WS, xy: [19, -8], r: 8, c: WSC, sq: 2, gq: 7 }, ...WLN(3, 'warn'), ...WLN(4), ...SPZ(GSP, 5 * m, 4), ...WLN(5, 'warn'), ...WLN(6), ZC([0, 48], 6 * m, 5, 'buf', 6, { c: ORA })],
             cap: '바람의 늑대머리 · 땅의 늑대머리 → 둘을 한곳에 모아 광역으로 함께 깎음 → 저마다 정면으로 너비 6m 직선(풍검기 · 지열파) + 같은 때 모두에게 반지름 5m 원(선풍) 또는 나눠 맞는 표시(대지진 공격) → 게이지가 100 이 되면 전멸',
             start: 0,
             steps: [
@@ -253,22 +280,24 @@
               '[지열파 · 풍검기 + 선풍] 늑대 앞으로 직선 + 모두에게 원: 정면을 비우고 6m 넘게 흩어짐.',
               '[지열파 · 풍검기 + 선풍] 함께 터짐: 서로 떨어져 무사.',
               '[지열파 · 풍검기 + 대지진 공격] 이번엔 한 명에게 나눠 맞는 표시: 늑대 뒤로 모두 모임.',
-              '[지열파 · 풍검기 + 대지진 공격] 함께 터짐: 나눠 맞고 둘 다 처치.'
+              '[지열파 · 풍검기 + 대지진 공격] 함께 터짐: 늑대 뒤에서 여덟이 나눠 맞음.',
+              '[늑대 처치] 게이지가 100 이 되기 전에 둘을 함께 처치: 둘 다 쓰러짐.'
             ],
             seq: [
               { s: '보스 사라짐', cast: '빛 늑대 소환', by: HB, mv: { T1: [-28, -34], T2: [28, -34], D1: [-36, 14], D2: [36, 14], H1: [-34, 38], H2: [34, 38], D3: [-12, 46], D4: [12, 46] }, face: 'T1', tg: null, mk: [] },
               { s: '한곳에', mv: { T1: [-19, -34], T2: [19, -34], D1: [-26, 20], D2: [26, 20] }, tg: { T1: WW, D1: WW, D3: WW, H1: WW, T2: WS, D2: WS, D4: WS, H2: WS }, uface: { [WW]: 0, [WS]: 0 } },
               { s: '흩어지기', cast: '지열파', by: WS, mv: GSP, uface: { [WW]: 0, [WS]: 0 }, mk: R8, mkc: ORA },
               { s: '직선 + 원', cast: '풍검기', by: WW, uface: { [WW]: 0, [WS]: 0 }, mk: R8, mkc: ORA },
-              { s: '모이기', cast: '지열파', by: WS, mv: RING([0, 48]), uface: { [WW]: 0, [WS]: 0 }, mk: ['H1'], mkc: ORA },
-              { s: '직선 + 나눠 맞기', cast: '풍검기', by: WW, uface: { [WW]: 0, [WS]: 0 }, mk: ['H1'], mkc: ORA }
+              { s: '모이기', cast: '지열파', by: WS, mv: STK([0, 48]), uface: { [WW]: 0, [WS]: 0 }, mk: ['H1'], mkc: ORA },
+              { s: '직선 + 나눠 맞기', cast: '풍검기', by: WW, uface: { [WW]: 0, [WS]: 0 }, mk: ['H1'], mkc: ORA },
+              { s: '함께 처치', mv: { T1: [-30, 12], D1: [-42, 0], H1: [-30, 44], D3: [-12, 34], T2: [30, 12], D2: [42, 0], H2: [30, 44], D4: [12, 34] }, mk: [] }
             ],
             roles: [['바람의 늑대머리', '경감'], ['땅의 늑대머리', '경감'], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 2: '선풍이 먼저인지 대지진 공격이 먼저인지는 표시를 보고 정함.' },
             kp: ['둘을 함께 깎기'] },
 
           { h: '풍진광랑참 ×5 → 링이 12m 로 좁아짐', en: 'Ravenous Saber', cast: '풍진광랑참',
-            d: [...B0(), DN(C0, 12 * m, 97, 1, 'warn', 2), DN(C0, 12 * m, 97, 3, 'bad', 3, { hole: 1 })],
+            d: [...B0({ sq: 1 }), DN(C0, 12 * m, 97, 1, 'warn', 2), { z: 'donut', xy: C0, r1: 12 * m, r2: 103, k: 'shade', c: '#14101c', flat: 1, sq: 3 }, { z: 'donut', xy: C0, r1: 12 * m - 3, r2: 12 * m, k: 'buf', c: '#58c8e8', sq: 3 }],
             cap: '풍진광랑참 = 전체 피해가 잇달아 다섯 번 → 끝나면 링 바깥쪽이 무너져 반지름 12m 만 남음',
             start: 0,
             steps: [
@@ -289,7 +318,7 @@
         wake: '반지름 12m 링 · 같은 기술이 더 빨리 옴 · 마지막 묶음까지 하면 군랑검부터 되풀이.',
         cards: [
           { h: '빠른 군랑검 + 지열파 두 줄: 맞으면 떨어짐', en: "Wolves' Reign + Weal of Stone", cast: '군랑검',
-            d: [...B0(), ...SHD3(1, 1), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN([0, -67], 180, 120, 4, 'warn'), CN([0, -67], 180, 120, 5), ...[-55, 55].map((x, i) => ({ b: NM(WS, i), xy: [x, -76], r: 6, c: WSC, sq: 5, gq: 6, nl: i, small: 1, out: 'fade' })), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 5, 'warn')), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 6))],
+            d: [...B0(), ...SHD3(1, 2), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN([0, -67], 180, 120, 4, 'warn'), CN([0, -67], 180, 120, 5), ...[-55, 55].map((x, i) => ({ b: NM(WS, i), xy: [x, -80], r: 6, c: WSC, sq: 5, gq: 6, nl: i, small: 1, out: 'fade' })), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 5, 'warn')), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 6))],
             cap: '1페이즈와 같은 순서지만 더 빠름 → 부채꼴에 맞으면 링 밖으로 밀려 떨어짐 → 부채꼴 바로 뒤 땅의 늑대머리 둘이 너비 6m 직선(지열파) → 부채꼴이 지나간 가운데로 · 방향과 줄 자리는 예시',
             start: 0,
             steps: [
@@ -301,7 +330,7 @@
               '[지열파] 두 줄이 터짐: 부채꼴이 지나간 가운데에서 무사.'
             ],
             seq: [
-              { s: '틈으로', cast: '군랑검', by: HB, mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
+              { s: '틈으로', cast: '군랑검', by: HB, bm: SRUN(79), mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
               { s: '네 원', cast: '군랑검', by: HB, bm: { [HB]: { to: [0, 79], leap: 1, dl: 0.5 } }, face: 0 },
               { s: '직선 옆으로', cast: '군랑검', by: HB, mv: SD2, face: 0 },
               { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: [0, -67] } }, face: 180 },
@@ -312,7 +341,7 @@
             kp: ['부채꼴에 맞으면 추락', '가운데로'] },
 
           { h: '대지의 부름 → 참공검: 기둥이 쓰러질 쪽 비우기', en: 'Terrestrial Titans → Titanic Pursuit → Towerfall', cast: '대지의 부름',
-            d: [...B0({ xy: [0, -67] }), ...[0, 120, 240].map(a => ZC(P(a, 90), 3 * K, 1, 'warn', 1, { clip: 1 })), ...ROCK([0, 120, 240], 2, 4), ...TOW([0, 120, 240], 30, 3, 'warn'), ...TOW([0, 120, 240], 30, 4)],
+            d: [...B0({ xy: [0, -67] }), ...[0, 120, 240].map(a => GND(P(a, 90), 3 * K, 1)), ...ROCK([0, 120, 240], 2, 4), ...TOW([0, 120, 240], 30, 3, 'warn'), ...TOW([0, 120, 240], 30, 4)],
             cap: '대지의 부름 = 링 가장자리 세 곳에 반지름 3m 원 → 돌기둥 셋 → 참공검이 전체 피해와 함께 기둥을 벰 → 기둥마다 잘린 쪽으로 너비 6m 직선으로 쓰러짐(무너짐) → 세 줄 사이 빈칸으로 · 자리와 방향은 예시 · 모두 세 번',
             start: 0,
             steps: [
@@ -351,7 +380,7 @@
             kp: ['분신 뒤 → 한 칸 옆'] },
 
           { h: '공간 베기 → 연속 지진 공격 = 다섯 번 나눠 맞기', en: 'Extraplanar Pursuit → Tracking Tremors', cast: '연속 지진 공격',
-            d: [...B0(), ZC([0, 42], 6 * K, 2, 'buf', 3, { c: ORA })],
+            d: [...B0({ sq: 1 }), ZC([0, 42], 6 * K, 2, 'buf', 3, { c: ORA })],
             cap: '연속 지진 공격 = 한 명에게 반지름 6m 나눠 맞는 표시 → 잇달아 다섯 번 → 끝까지 흩어지지 않기',
             start: 0,
             steps: [
@@ -361,14 +390,14 @@
             ],
             seq: [
               { s: '전체 피해', cast: '공간 베기', by: HB, mv: HOME, face: 'T1', tint: FLASH },
-              { s: '모이기', cast: '연속 지진 공격', by: HB, mv: RING([0, 42]), face: 180, mk: ['H1'], mkc: ORA },
+              { s: '모이기', cast: '연속 지진 공격', by: HB, mv: STK([0, 42]), face: 180, mk: ['H1'], mkc: ORA },
               { s: '다섯 번', cast: '연속 지진 공격', by: HB, face: 180, mk: ['H1'], mkc: ORA, hits: { n: 5 } }
             ],
             roles: [['', '경감'], ['', '경감'], ['표시 대상(예시)', '광역 치유'], ['', '광역 치유'], ['', '경감'], ['', '경감'], ['', ''], ['', '']],
             kp: ['다섯 번 내내 함께'] },
 
           { h: '환영 늑대 2 → 지열파 대각 넷 → 국지 지진', en: "Moonbeam's Bite 2 + Weal of Stone + Targeted Quake", cast: '환랑검',
-            d: [...B0(), ...MOON(MN, 1, 3), HALF(0, 'R', 1, 'warn'), HALF(90, 'R', 1, 'warn'), HALF(0, 'R', 2), HALF(90, 'R', 2), HALF(180, 'R', 2, 'warn'), HALF(270, 'R', 2, 'warn'), HALF(180, 'R', 3), HALF(270, 'R', 3), ...XWF(K, 4, 5), ...XLN(K, 4, 'warn'), ...XLN(K, 5), ...[0, 90, 180, 270].map(a => ZC(P(a, 90), 4 * K, 6, 'warn', 6, { clip: 1 })), ...[0, 90, 180, 270].map(a => ZC(P(a, 90), 4 * K, 7, 'bad', 7, { clip: 1 }))],
+            d: [...B0(), ...MOON(MN, 1, 4), HALF(0, 'R', 1, 'warn'), HALF(90, 'R', 1, 'warn'), HALF(0, 'R', 2), HALF(90, 'R', 2, 'bad', 2, 0.35), HALF(180, 'R', 2, 'warn', 2, 0.65), HALF(270, 'R', 2, 'warn', 2, 0.65), HALF(180, 'R', 3, 'bad', 3, 0.4), HALF(270, 'R', 3, 'bad', 3, 0.7), ...XWF(K, 4, 5), ...XLN(K, 4, 'warn'), ...XLN(K, 5), ...[0, 90, 180, 270].map(a => ZC(P(a, 90), 4 * K, 6, 'warn', 6, { clip: 1 })), ...[0, 90, 180, 270].map(a => ZC(P(a, 90), 4 * K, 7, 'bad', 7, { clip: 1 }))],
             cap: '환랑검 넷이 이번엔 훨씬 빠르게 이어짐 → 땅의 늑대머리 넷이 대각으로 너비 6m 직선씩(지열파) → 동서남북 끝만 안전 → 발밑에 국지 지진이 세 번 · 방향은 예시',
             start: 0,
             steps: [
@@ -392,7 +421,7 @@
             roles: RL(), sw: { 2: '둘째 분신이 베자마자 움직여야 늦지 않음.' },
             kp: ['빠르게 두 칸', '동서남북 끝'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['군랑검', '어디에 서?', '분신이 안 가는 틈 → 직선 옆 → 보스 옆.'],
       ['환랑검', '검 든 쪽은?', '분신이 볼 때의 왼쪽 · 오른쪽 절반이 위험.'],
@@ -430,7 +459,7 @@
   /* =========================== 영웅 · 전반 (반지름 12m 링 · 1m = 8.33) =========================== */
   const OW = o => Object.assign({}, o);
   const CROSS = (a, sq, k = 'bad', gq) => [a, a + 90].map(d => BQ(P(d, 15 * K), P(d + 180, 15 * K), 6 * K, sq, k, gq));
-  const FG4 = (a, sq, gq) => [0, 90, 180, 270].map((d, i) => ({ b: NM(FG, i), xy: P(a + d, 30), r: 5, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
+  const FG4 = (a, sq, gq) => [0, 90, 180, 270].map((d, i) => ({ b: NM(FG, i), xy: P(a + d, 30), r: 7, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
   const FF4 = a => Object.fromEntries([0, 90, 180, 270].map((d, i) => [NM(FG, i), (a + d) % 360]));
   const EIGHT = [['D4', 30], ['H2', 60], ['D2', 120], ['T2', 150], ['D1', 210], ['H1', 240], ['D3', 300], ['T1', 330]];
   const PAIR = (a, r = 50, dv = 6.6) => ({ T1: P(a - dv, r), D3: P(a + dv, r), H2: P(a + 90 - dv, r), D4: P(a + 90 + dv, r), D2: P(a + 180 - dv, r), T2: P(a + 180 + dv, r), D1: P(a + 270 - dv, r), H1: P(a + 270 + dv, r) });
@@ -449,13 +478,13 @@
   const MIR = o => { const E1 = { T1: 'T2', H1: 'H2', D1: 'D2', D3: 'D4' }, q = {}; Object.entries(o).forEach(([k, v]) => { q[k] = v; q[E1[k]] = [-v[0], -v[1]].map(r1); }); return q; };
   const DK0 = GO(['H1', 'T1', 'D3', 'D1', 'H2', 'T2', 'D4', 'D2'], [[-48, -12], [-30, -12], [-48, 12], [-30, 12], [48, -12], [30, -12], [48, 12], [30, 12]]);
   const DK1 = MIR({ T1: [-40, 13], H1: [-93, 5], D1: [-39, -37], D3: [-64, -60] });
-  const DK2 = MIR({ T1: P(328, 60), D1: P(346, 48), H1: P(328, 92), D3: P(342, 86) });
+  const DK2 = MIR({ T1: P(328, 60), D1: P(346, 48), H1: P(313, 90), D3: P(342, 86) });
   const DK3 = MIR({ D1: P(36, 43), D3: P(36, 94), T1: P(354, 80), H1: P(78, 80) });
   const TW = (p, r, sq, gq, c = ORA) => [...(gq > sq ? [ZC(p, r, sq, 'buf', gq - 1, { c })] : []), ZC(p, r, gq, 'buf', gq, { c })];
   // 천년의 태풍: 십자 늑대머리 넷 · 대각 탑 넷
   const CW4 = [0, 90, 180, 270], CWF = Object.fromEntries(CW4.map((a, i) => [NM(WW, i), (a + 180) % 360]));
-  const NEAR = { T1: P(0, 27), H2: P(90, 27), T2: P(180, 27), H1: P(270, 27), D3: P(315, 27), D4: P(45, 27), D2: P(135, 27), D1: P(225, 27) };
-  const FARR = { T1: P(0, 95), H2: P(90, 95), T2: P(180, 95), H1: P(270, 95), D3: P(315, 80), D4: P(45, 80), D2: P(135, 80), D1: P(225, 80) };
+  const NEAR = { T1: P(9, 27), H2: P(99, 27), T2: P(189, 27), H1: P(279, 27), D3: P(315, 27), D4: P(45, 27), D2: P(135, 27), D1: P(225, 27) };
+  const FARR = { T1: P(5, 95), H2: P(95, 95), T2: P(185, 95), H1: P(275, 95), D3: P(315, 80), D4: P(45, 80), D2: P(135, 80), D1: P(225, 80) };
   const LK = [['T1', 2], ['H2', 3], ['T2', 0], ['H1', 1]];
   // 돌기둥 둘(동서) · 북동 / 남서로 쓰러짐 → 북서 · 남동 끝이 빔
   const uv = (u, v) => [r1((-u - v) / Math.SQRT2), r1((-u + v) / Math.SQRT2)];
@@ -470,8 +499,8 @@
   const PK0 = Object.fromEntries(Object.entries(PK1).map(([k, v]) => [k, [-v[0], v[1]]]));
   // 대지의 분노: 북서 - 남동 방향 빛송곳니 줄 (가운데에서 옆으로 d m)
   const dg = (s, d) => [r1((-s + d) / Math.SQRT2), r1((-s - d) / Math.SQRT2)];
-  const RG = [2.5, -7.5, -2.5, 7.5].map(v => v * K), RGS = [6, -24, 24, -6];
-  const FDG = (is, sq, gq) => is.map(i => ({ b: NM(FG, i), xy: dg(RGS[i], RG[i]), r: 6, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
+  const RG = [2.5, -7.5, -2.5, 7.5].map(v => v * K), RGS = [6, -24, 62, -6];
+  const FDG = (is, sq, gq) => is.map(i => ({ b: NM(FG, i), xy: dg(RGS[i], RG[i]), r: 9, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' }));
   const FDC = (is, sq, k = 'bad', gq) => is.map(i => BQ(dg(124, RG[i]), dg(-124, RG[i]), 6 * K, sq, k, gq));
   const TR1 = Object.assign(GO(['H1', 'T1', 'T2', 'H2'], [dg(18, -21), dg(6, -21), dg(-6, -21), dg(-18, -21)]), { D3: [0, -93], D1: dg(90, -22), D4: [94, 8], D2: dg(-90, -22) });
   const TR2 = Object.assign(GO(['H1', 'T1', 'T2', 'H2'], [dg(18, 21), dg(6, 21), dg(-6, 21), dg(-18, 21)]), { D3: dg(80, 22), D1: P(262, 92), D4: dg(-84, 24), D2: P(188, 92) });
@@ -479,7 +508,7 @@
   // 환영 늑대 2: 동 → 북 → 서 → 남 (반시계)
   const MS = [[90, 'R'], [0, 'R'], [270, 'L'], [180, 'R']];
   const MS1 = { D3: [-14, 92], D1: [-5, 34], D2: [34, -5], D4: [92, -14], T1: [54, 54], H1: [66, 54], T2: [54, 66], H2: [66, 66] };
-  const MS2 = { H1: [-94, 10], T1: [-42, 4], T2: [-4, 42], H2: [-10, 94], D1: [-58, 58], D3: [-67.5, 58], D2: [-58, 67.5], D4: [-67.5, 67.5] };
+  const MS2 = { H1: [-94, 13.5], T1: [-42, 4], T2: [-4, 42], H2: [-13.5, 94], D1: [-58, 58], D3: [-67.5, 58], D2: [-58, 67.5], D4: [-67.5, 67.5] };
 
   /* =========================== 영웅 · 후반 (발판 다섯 · 1m = 5) =========================== */
   const Q = 5, PR = 40, PD = 17.5 * Q, BG = { S: 180, SW: 252, NW: 324, NE: 36, SE: 108 }, PLX = Object.fromEntries(Object.entries(BG).map(([k, a]) => [k, P(a, PD)])), ALL5 = ['S', 'SW', 'NW', 'NE', 'SE'];
@@ -488,7 +517,7 @@
   const PAD = (ks = ALL5, gq) => ks.flatMap(k => [-120, 120].map(d => Object.assign({ z: 'c', xy: P(BG[k] + d, 6 * Q, PLX[k]).map(r1), r: 4, k: 'buf', c: '#9ad8ff', env: 1 }, gq ? { gq } : {})));
   const MK2 = [];
   // 부서진 발판: 발판은 그림에서 뺄 수 없어 어두운 바닥으로 덮음
-  const BRK = (k, sq) => [0, 1, 2].map(i => ({ z: 'c', xy: PLX[k], r: PR + 1.5, k: 'shade', c: '#56545e', flat: 1, sq, gq: 9 }));
+  const BRK = (k, sq, gq = 9) => [0, 1, 2].map(() => ({ z: 'c', xy: PLX[k], r: PR + 1.5, k: 'shade', c: '#56545e', flat: 1, ...(sq ? { sq } : {}), gq }));
   const B2 = (o = {}, gone = [], lastS) => [FLOOR, VOID, ...DSK(ALL5.filter(k => !gone.includes(k) && !(lastS && k === 'S'))), ...(lastS ? [...DSK(['S']), ...BRK('S', lastS)] : []), ...PAD(ALL5.filter(k => !gone.includes(k) && !(lastS && k === 'S'))), Object.assign({ b: HB, xy: C0, r: 22, c: HBC }, o), ...MK2];
   const on = (k, pts, list) => GO(list, pts.map(p => [r1(PLX[k][0] + p[0]), r1(PLX[k][1] + p[1])]));
   const SQ4 = [[-9, -9], [9, -9], [-9, 9], [9, 9]];
@@ -499,7 +528,7 @@
   const RAYL = S(on('SW', LINE4, ['T1', 'D1', 'H1', 'D3']), on('SE', LINE4, ['T2', 'D2', 'H2', 'D4']));
   // 발판 절반 직선(31m × 8m): s = 가운데를 볼 때 오른쪽(1) / 왼쪽(-1)
   const HLF = (k, s, sq, kd = 'bad', gq) => { const o = P(BG[k] - 90, 4 * Q * s); return BQ(P(BG[k], 130, o), P(BG[k], 40, o), 8 * Q, sq, kd, gq, {}); };
-  const FGP = (k, s, i, sq, gq) => ({ b: NM(FG, i), xy: P(BG[k], 136, P(BG[k] - 90, 4 * Q * s)).map(r1), r: 6, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' });
+  const FGP = (k, s, i, sq, gq) => ({ b: NM(FG, i), xy: P(BG[k], 136, P(BG[k] - 90, 4 * Q * s)).map(r1), r: 9, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' });
   const HSD = { SW: 1, NW: -1, NE: 1, SE: -1, S: 1 };
   const SIDE = (k, s, d = 0, q = 17) => P(BG[k], PD + d, P(BG[k] - 90, -q * s)).map(r1);
   const RAY5 = { T1: SIDE('NW', HSD.NW), H1: SIDE('SW', HSD.SW, -8), D1: SIDE('SW', HSD.SW, 10), D3: SIDE('S', HSD.S), T2: SIDE('NE', HSD.NE), H2: SIDE('SE', HSD.SE, -10), D2: SIDE('SE', HSD.SE, 4), D4: SIDE('SE', HSD.SE, 18) };
@@ -510,22 +539,22 @@
   const TMP = (st, bt, rest) => S(DUO(st[0], 119, st[1]), DUO(bt[0], 62, bt[1]), ...rest.map(([k, l]) => DUO(k, 60, l)));
   const TPB = (k, sq, kd, gq, o) => BQ(P(BG[k], 24), P(BG[k], 200), 16 * Q, sq, kd, gq, o);
   const TPS = (k, sq, gq) => ZC(P(BG[k], 119).map(r1), 6 * Q, sq, 'buf', gq, { c: ORA });
-  const TPV = (k, sq) => ({ z: 'c', xy: P(BG[k], 126).map(r1), r: 9 * Q, k: 'bad', c: '#3fae6a', sq, hole: 1 });
+  const TPV = (k, sq, gq, dl) => ({ z: 'c', xy: P(BG[k], 126).map(r1), r: 9 * Q, k: 'bad', c: '#a02848', clip: 1, sq, ...(gq ? { gq } : {}), ...(dl ? { dl } : {}) });
   // 회천동지: 남쪽 발판만 크게 (1m = 9 · 발판 가운데 [0, 50] · 보스 [0, -107.5])
   const W = 9, WP = [0, 50], WB = [0, -107.5];
   const B3 = () => [FLOOR, VOID, { plat: 'round', xy: WP, r: 8 * W, h: 0.8, c: '#6a5a50' }, ...[-60, 60].map(d => ({ z: 'c', xy: P(d, 6 * W, WP).map(r1), r: 7, k: 'buf', c: '#9ad8ff', env: 1 })), { b: HB, xy: WB, r: 26, c: HBC }];
   const CC = {
-    in: (sq, kd) => BQ([-100, 88.5], [100, 88.5], 104, sq, kd, sq, { clip: 0 }),
-    out: (sq, kd) => CN(WB, 180, 60, sq, kd, sq, { len: 22 * W, clip: 0 }),
-    ln: (sq, kd) => BQ([0, -70], [0, 140], 12 * W, sq, kd, sq, { clip: 0 }),
-    dn: (sq, kd) => DN(WP, 4 * W, 13 * W, sq, kd, sq, { clip: 0 })
+    in: (sq, kd) => CN(WB, 180, 60, sq, kd, sq, { r1: 16 * W, len: 28 * W }),
+    out: (sq, kd) => CN(WB, 180, 60, sq, kd, sq, { len: 22 * W }),
+    ln: (sq, kd) => BQ([0, -70], [0, 140], 12 * W, sq, kd, sq),
+    dn: (sq, kd) => DN(WP, 4 * W, 13 * W, sq, kd, sq)
   };
   const FLX = (s, l) => GO(R8, l.map(([x, y]) => [x * s, y]));
   const TI = s => FLX(s, [[5, -13], [19, -11], [33, -4], [5, 1], [19, 3], [33, 10], [5, 15], [19, 17]]);
   const TO = s => FLX(s, [[5, 98], [19, 97], [33, 95], [46, 93], [5, 112], [19, 111], [33, 107], [56, 88]]);
   const TL = s => FLX(s, [[59.5, 17], [63, 26], [65.5, 35.5], [67, 45], [67, 55], [65.5, 64.5], [63, 74], [59.5, 83]]);
   const TC = s => FLX(s, [[5, 20], [15, 28], [5, 38], [15, 46], [24, 56], [5, 57], [15, 66], [5, 76]]);
-  const H8 = (s, sq, kd) => BQ([36 * s, 140], [36 * s, -40], 72, sq, kd, sq, { clip: 0 });
+  const H8 = (s, sq, kd) => BQ([36 * s, 140], [36 * s, -40], 72, sq, kd, sq);
   const FH8 = (s, i, sq, gq) => ({ b: NM(FG, i), xy: [36 * s, 129], r: 8, c: FGC, sq, gq, nl: i ? 1 : 0, small: 1, out: 'fade' });
 
   H.add({
@@ -536,7 +565,7 @@
       wipe: '저주흔 못 지움 · 전반 전멸기 · 빛 폭탄 비움',
       text: '전반 반지름 12m 링: 마기술 · 군랑검 · 천년의 풍화 · 돌기둥 → 늑대머리 둘과 저주흔 → 대지의 분노 · 환영 늑대 → 전멸기 전에 처치. 후반 발판 다섯: 마광 · 개수일촉 · 바람지진 각인 · 쌍아폭풍격 · 회천동지 · 고고한 늑대의 저주 → 8연속 빛 폭탄으로 발판이 하나씩 사라짐.',
       flow: [['링', '마기술 · 군랑검 · 풍화', '여덟 방향 자리 외우기', HBC], ['늑대', '저주흔 셋', '짧은 사람부터 지우기', WSC], ['분신', '대지의 분노 · 환랑검', '모이기와 흩어지기 번갈아', SHC], ['발판', '마광 · 쌍아폭풍격', '발판 순서 외우기', SKY], ['마지막', '8연속 빛 폭탄 ×5', '무적 · 경감 순서', RED]] },
-    PH: LINK(FIX([
+    PH: RND(LINK(FIX([
       { id: 'ar8s0', name: '준비 · 마기술', color: HBC,
         wake: '반지름 12m 둥근 링 · 둘레에 닿으면 출혈 · 더 나가면 떨어져 전투불능.',
         cards: [
@@ -592,7 +621,7 @@
         wake: '시전 이름의 「회전」 · 「절단」이 마지막 공격을 알려 줌 · 두 번째는 처음과 다른 쪽.',
         cards: [
           { h: '회전 군랑검 = 마지막에 큰 원 → 맞은편 끝으로', en: 'Revolutionary Reign', cast: '회전 군랑검',
-            d: [...B0(), ...SHD3(1, 1), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), ZC(L0, 14 * K, 4, 'warn', 5, { clip: 1 }), ZC(L0, 14 * K, 6, 'bad', 6, { clip: 1 }), ...BAIT(REV, 6)],
+            d: [...B0(), ...SHD3(1, 2), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), ZC(L0, 14 * K, 4, 'warn', 5, { clip: 1 }), ZC(L0, 14 * K, 6, 'bad', 6, { clip: 1 }), ...BAIT(REV, 6)],
             cap: '회전 군랑검 = 가운데와 바깥 셋에 6m 원 → 바깥 한 곳에서 맞은편으로 너비 10m 직선 → 멈춘 자리에서 반지름 14m 원 + 두 탱커에게 60도 부채꼴(군랑참파) + 두 힐러에게 30도 부채꼴(겹충격파 · 셋이 나눠 맞음) · 방향은 예시',
             start: 0,
             steps: [
@@ -604,7 +633,7 @@
               '[군랑참파 + 겹충격파] 큰 원과 부채꼴 넷이 함께: 탱커는 혼자, 힐러 곁은 셋이 나눠 맞음.'
             ],
             seq: [
-              { s: '틈으로', cast: '회전 군랑검', by: HB, form: { [HB]: '' }, mv: RING(P(120, 75).map(r1)), face: 180, uface: SF3, mk: [] },
+              { s: '틈으로', cast: '회전 군랑검', by: HB, form: { [HB]: '' }, bm: SRUN(79), mv: RING(P(120, 75).map(r1)), face: 180, uface: SF3, mk: [] },
               { s: '네 원', cast: '회전 군랑검', by: HB, bm: { [HB]: { to: [0, 79], leap: 1, dl: 0.5 } }, face: 0 },
               { s: '양옆으로', cast: '군랑검', by: HB, mv: REW, face: 0 },
               { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: L0 } }, face: 180 },
@@ -616,7 +645,7 @@
             kp: ['회전 = 보스에게서 멀리'] },
 
           { h: '절단 군랑검 = 마지막에 넓은 부채꼴 → 보스 옆으로', en: 'Eminent Reign', cast: '절단 군랑검',
-            d: [...B0({ xy: L0 }), ...SHD3(1, 1), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN(L0, 180, 120, 4, 'warn'), CN(L0, 180, 120, 5), ...BAIT(EMI, 5)],
+            d: [...B0({ xy: L0 }), ...SHD3(1, 2), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN(L0, 180, 120, 4, 'warn'), CN(L0, 180, 120, 5), ...BAIT(EMI, 5)],
             cap: '절단 군랑검 = 네 원 → 직선까지 같음 → 멈춘 자리에서 안쪽으로 120도 부채꼴 + 두 탱커 60도 부채꼴 + 두 힐러 30도 부채꼴 → 탱커는 보스 뒤 양옆, 나머지는 보스 바로 옆에 셋씩 · 방향은 예시',
             start: 0,
             steps: [
@@ -627,11 +656,11 @@
               '[군랑참파 + 겹충격파] 앞쪽 부채꼴과 부채꼴 넷이 함께: 보스 옆 · 뒤에서 무사.'
             ],
             seq: [
-              { s: '틈으로', cast: '절단 군랑검', by: HB, bm: { [HB]: { to: C0 } }, mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
+              { s: '틈으로', cast: '절단 군랑검', by: HB, bm: S({ [HB]: { to: C0 } }, SRUN(79)), mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
               { s: '네 원', cast: '절단 군랑검', by: HB, bm: { [HB]: { to: [0, 79], leap: 1, dl: 0.5 } }, face: 0 },
               { s: '양옆으로', cast: '군랑검', by: HB, mv: EMW, face: 0 },
-              { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: L0 } }, face: 180 },
-              { s: '부채꼴', cast: '군랑참파', by: HB, mv: { T1: EMI.T1, T2: EMI.T2 }, face: 180, mk: ['T1', 'T2', 'H1', 'H2'], mkc: ORA }
+              { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: L0 } }, mv: { T1: EMI.T1, T2: EMI.T2 }, mvAfter: true, face: 180 },
+              { s: '부채꼴', cast: '군랑참파', by: HB, face: 180, mk: ['T1', 'T2', 'H1', 'H2'], mkc: ORA }
             ],
             roles: [['보스 뒤 왼쪽', '경감'], ['보스 뒤 오른쪽', '경감'], ['보스 왼쪽 옆', '광역 치유'], ['보스 오른쪽 옆', '광역 치유'], ['H1 곁', ''], ['H2 곁', ''], ['H1 곁', ''], ['H2 곁', '']],
             sw: { 4: '이 자리에서 바로 공간 베기가 이어지므로 체력을 채움.' },
@@ -642,7 +671,7 @@
         wake: '바람의 늑대머리가 링 둘레를 돌며 나타남 · 도는 방향을 먼저 봄.',
         cards: [
           { h: '천년의 풍화: 늑대머리를 따라 도는 산개', en: 'Millennial Decay', cast: '천년의 풍화',
-            d: [...B0({ xy: L0 }), ...DKW(2, [4, 5, 5, 7, 7]), DKL(0, 3, 'warn'), DKL(0, 4), DKL(1, 4, 'warn'), DKL(2, 4, 'warn'), DKL(1, 5), DKL(2, 5), DKL(3, 6, 'warn'), DKL(4, 6, 'warn'), DKL(3, 7), DKL(4, 7), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, DK1[r], 5 * K, 4, 'bad', 4, { ok: [r], c: GRN })), ...['D1', 'D2', 'D3', 'D4'].map(r => ON(r, DK3[r], 5 * K, 7, 'bad', 7, { ok: [r], c: GRN }))],
+            d: [...B0({ xy: L0 }), ...DKW(2, [4, 5, 5, 7, 7]), DKL(0, 3, 'warn'), DKL(0, 4), DKL(1, 4, 'warn'), DKL(2, 4, 'warn'), DKL(1, 5), DKL(2, 5), DKL(3, 6, 'warn'), DKL(4, 6, 'warn'), DKL(3, 7), DKL(4, 7), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, DK1[r], 5 * K, 4, 'bad', 4, { ok: [r], c: ORA })), ...['D1', 'D2', 'D3', 'D4'].map(r => ON(r, DK3[r], 5 * K, 7, 'bad', 7, { ok: [r], c: ORA }))],
             cap: '전체 피해 뒤 바람의 늑대머리 다섯이 북쪽이나 남쪽 끝부터 36도씩 돌며 나타남 → 나타난 순서대로 너비 8m 직선(천년의 바람소리) → 그 사이 보스 중심 8m 넉백(에어로가)과 탱커 · 힐러 넷 / 딜러 넷에게 번갈아 반지름 5m 원(선풍) · 시작과 도는 방향은 예시',
             start: 0,
             steps: [
@@ -668,7 +697,7 @@
             kp: ['도는 쪽으로 함께', '표시는 번갈아'] },
 
           { h: '에어로가 2 + 풍랑진 + 천년의 태풍: 맞은편으로 밀려 늑대 뒤', en: 'Aero III + Prowling Gale + Winds of Decay', cast: '풍랑진',
-            d: [...B0(), ...CW4.map((a, i) => ({ b: NM(WW, i), xy: P(a, 68), r: 7, c: WWC, sq: 1, gq: 3, nl: i ? 1 : 0, out: 'fade' })), ...[45, 135, 225, 315].flatMap(a => TW(P(a, 80), 2 * K, 1, 3)), ...LK.map(([r, i]) => TE(r, NM(WW, i), NEAR[r], P(i * 90, 68), 1, 3, PUR)), ...LK.map(([r, i]) => CN(P(i * 90, 68), i * 90 + 180, 30, 3, 'bad', 3, { ok: [r], c: '#3fae6a' })), ZC([0, 40], 6 * K, 4, 'buf', 5, { c: ORA })],
+            d: [...B0(), ...CW4.map((a, i) => ({ b: NM(WW, i), xy: P(a, 68), r: 7, c: WWC, sq: 1, gq: 3, nl: i ? 1 : 0, out: 'fade' })), ...[45, 135, 225, 315].flatMap(a => TW(P(a, 80), 2 * K, 1, 3)), ...LK.map(([r, i]) => TE(r, NM(WW, i), NEAR[r], P(i * 90, 68), 1, 3, PUR)), ...LK.map(([r, i]) => CN(P(i * 90, 68), i * 90 + 180, 30, 3, 'bad', 3, { ok: [r], c: ORA })), ZC([0, 40], 6 * K, 4, 'buf', 5, { c: ORA })],
             cap: '바람의 늑대머리 넷이 십자 또는 X자로 서서 탱커 · 힐러 넷 또는 딜러 넷과 선으로 이어짐 + 나머지 네 방향에 반지름 2m 탑(풍랑진) → 넉백 8m → 선 대상에게 30도 부채꼴(천년의 태풍 · 멀수록 덜 아픔) → 선 대상은 이어진 늑대 맞은편 늑대머리 뒤, 나머지는 자기 징 탑',
             start: 0,
             steps: [
@@ -680,9 +709,9 @@
             ],
             seq: [
               { s: '보스 곁에서 방향', cast: '에어로가', by: HB, mv: NEAR, face: 0, uface: CWF, mk: ['T1', 'T2', 'H1', 'H2'], mkc: PUR },
-              { s: '넉백', cast: '에어로가', by: HB, face: 0, uface: CWF, kb: { from: C0, d: 62, who: R8, arrow: true }, mk: ['T1', 'T2', 'H1', 'H2'], mkc: PUR },
+              { s: '넉백', cast: '에어로가', by: HB, face: 0, uface: CWF, kb: { from: C0, d: 66, who: R8, arrow: true }, mk: ['T1', 'T2', 'H1', 'H2'], mkc: PUR },
               { s: '늑대 뒤 · 탑', cast: '천년의 태풍', by: WW, mv: FARR, face: 0, uface: CWF, mk: ['T1', 'T2', 'H1', 'H2'], mkc: PUR },
-              { s: '모이기', cast: '연속 지진 공격', by: HB, mv: RING([0, 40]), face: 180, mk: ['H1'], mkc: ORA },
+              { s: '모이기', cast: '연속 지진 공격', by: HB, mv: STK([0, 40]), face: 180, mk: ['H1'], mkc: ORA },
               { s: '여덟 번', cast: '연속 지진 공격', by: HB, face: 180, mk: ['H1'], mkc: ORA, hits: { n: 8 } }
             ],
             roles: [['A · 1 쪽', '경감'], ['C · 3 쪽', '경감'], ['D · 4 쪽', '광역 치유'], ['B · 2 쪽', '광역 치유'], ['D · 4 쪽', '경감'], ['C · 3 쪽', '경감'], ['A · 1 쪽', '경감'], ['B · 2 쪽', '경감']],
@@ -709,11 +738,11 @@
         wake: '기둥 사이에서 보고 바깥으로 기운 쪽과 그 맞은편이 안전.',
         cards: [
           { h: '대지의 부름 + 십자 빛송곳니: 숫자 징 한 곳으로', en: 'Terrestrial Titans + Fanged Crossing', cast: '대지의 부름',
-            d: [...B0(), ...PIL2.map(p => ZC(p, 5 * K, 1, 'warn')), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 20, h: 12, c: '#8a7460', sq: 2, gq: 3, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 6, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 6, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
+            d: [...B0(), ...PIL2.map(p => GND(p, 5 * K, 1)), ...PIL2.map((p, i) => ({ plat: 'round', xy: p, r: 20, h: 12, c: '#8a7460', sq: 2, gq: 3, ...(i ? {} : { lb: '돌기둥' }) })), { b: FG, xy: [0, -58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, out: 'fade' }, { b: NM(FG, 1), xy: [0, 58], r: 8, c: FGC, sq: 3, gq: 4, small: 1, nl: 1, out: 'fade' }, ...PFL(3, 'warn'), ...PFL(4), ...FCR([0, -58], 45, 3, 'warn'), ...FCR([0, -58], 45, 4), ...FCR([0, 58], 0, 3, 'warn'), ...FCR([0, 58], 0, 4)],
             cap: '동서 또는 남북에 반지름 5m 원 → 돌기둥 둘 → 참공검이 전체 피해와 함께 기둥을 벰 → 잘린 쪽으로 너비 10m 직선(무너짐) + 기둥이 없는 두 방향에 빛송곳니 하나씩, 하나는 십자 하나는 X자로 너비 7m 직선(십자 빛송곳니) → 안전한 숫자 징 둘 가운데 X자 빛송곳니 옆 징으로 · 방향은 예시',
             start: 0,
             steps: [
-              '[대지의 부름] 동서에 검은 원 예고(예시): 기둥이 없는 남북에 섬.',
+              '[대지의 부름] 동서에 5m 원 예고(예시): 기둥이 없는 남북에 섬.',
               '[대지의 부름] 돌기둥 둘이 솟음: 기둥 사이에서 잘리는 모양을 볼 준비.',
               '[참공검 + 십자 빛송곳니] 바깥으로 기울어 잘린 쪽 숫자 징과 그 맞은편이 안전(예시 1 · 3): 그중 X자 빛송곳니 옆인 1 로 모두 이동.',
               '[무너짐 + 십자 빛송곳니] 기둥과 빛송곳니 직선이 함께: 숫자 징 끝에서 무사.'
@@ -733,7 +762,7 @@
         wake: '바람의 늑대머리(서) · 땅의 늑대머리(동) · 가운데 8m 는 즉사 장판 · 저주흔을 세 번에 나눠 지움.',
         cards: [
           { h: '빛 늑대 소환 → 풍진의 포효: 선 색 반대편 늑대로', en: 'Tactical Pack → Howling Havoc', cast: '빛 늑대 소환',
-            d: [RIM, { b: HB, xy: [0, -67], r: 11, c: HBC, gq: 1, out: 'fade' }, ...MKS, { b: WW, xy: wW, r: 8, c: WWC, sq: 1 }, { b: WS, xy: wE, r: 8, c: WSC, sq: 1 }, PIT(1, 2, 'warn'), PIT(3, 5), ...ODD.map(r => TE(r, WS, PK0[r], wE, 1, 2, '#d8902a')), ...EVN.map(r => TE(r, WW, PK0[r], wW, 1, 2, GRN)), { b: EW, xy: P(0, 84), r: 6, c: WWC, sq: 3 }, { b: ES, xy: P(180, 84), r: 6, c: WSC, sq: 3 }],
+            d: [RIM, { b: HB, xy: C0, r: 11, c: HBC, gq: 1, out: 'fade' }, ...MKS, { b: WW, xy: wW, r: 8, c: WWC, sq: 1 }, { b: WS, xy: wE, r: 8, c: WSC, sq: 1 }, PIT(1, 2, 'warn'), PIT(3, 5), ...ODD.map(r => TE(r, WS, PK0[r], wE, 1, 2, '#d8902a')), ...EVN.map(r => TE(r, WW, PK0[r], wW, 1, 2, GRN)), { b: EW, xy: P(0, 84), r: 6, c: WWC, sq: 3 }, { b: ES, xy: P(180, 84), r: 6, c: WSC, sq: 3 }],
             cap: '서쪽 바람의 늑대머리 · 동쪽 땅의 늑대머리 → 탱커 하나 · 힐러 하나 · 딜러 둘씩 선으로 이어짐 → 선이 바람의 경종 / 땅의 경종으로 바뀌면 같은 속성 늑대는 못 때림 → 반대 속성 늑대로 · 가운데 반지름 8m 는 터진 뒤 즉사 장판 · 선이 이어지는 사람은 무작위',
             start: 0,
             steps: [
@@ -753,7 +782,7 @@
             kp: ['선 색 반대편', '가운데 금지'] },
 
           { h: '광랑진 → 저주흔 지우기: 바람 먼저, 땅 다음', en: 'Pack Predation → Aether Fonts', cast: '광랑진',
-            d: [RIM, ...MKS, { b: WW, xy: wW, r: 8, c: WWC }, { b: WS, xy: wE, r: 8, c: WSC }, PIT(0, 7), { b: EW, xy: P(0, 84), r: 6, c: WWC, gq: 5, out: 'fade' }, { b: ES, xy: P(180, 84), r: 6, c: WSC, gq: 5, out: 'fade' },
+            d: [RIM, ...MKS, { b: WW, xy: wW, r: 8, c: WWC, gq: 7 }, { b: WS, xy: wE, r: 8, c: WSC, gq: 7 }, PIT(0, 8), { b: EW, xy: P(0, 84), r: 6, c: WWC, gq: 5, out: 'fade' }, { b: ES, xy: P(180, 84), r: 6, c: WSC, gq: 5, out: 'fade' },
               ...[[wW, 'T1', ['H1', 'D1', 'D3'], P(290, 84)], [wE, 'T2', ['H2', 'D2', 'D4'], P(110, 84)]].flatMap(([w, t, q, c]) => { const a = (Math.atan2(PK1[t][0] - w[0], -(PK1[t][1] - w[1])) * 180 / Math.PI + 360) % 360, b = Math.atan2(c[0] - w[0], -(c[1] - w[1])) * 180 / Math.PI; return [CN(w, r1(a), 90, 1, 'warn'), CN(w, r1(a), 90, 2, 'bad', 2, { ok: [t], c: TBC }), BQ(w, P(b, 260, w), 6 * K, 1, 'warn'), BQ(w, P(b, 260, w), 6 * K, 2, 'bad', 2, { ok: q, c: ORA })]; })],
             cap: '광랑진 = 늑대마다 탱커에게 90도 부채꼴 + 가까운 힐러 · 딜러 하나에게 너비 6m 직선(셋이 나눠 맞음) → 맞은 뒤 에테르 덩어리가 같은 속성 늑대 쪽으로 돎 → 저주흔이 짧은 사람부터 같은 속성 덩어리에 부딪혀 지우고 반대편 늑대로 → 세 번 되풀이 → 늑대 둘을 북쪽에 모아 처치',
             start: 0,
@@ -763,22 +792,24 @@
               '[바람의 저주흔] 덩어리가 늑대 쪽으로 돎: 시간이 짧은 D1 이 바람 덩어리에 부딪히고(예시) 동쪽 늑대로 건너감.',
               '[땅의 저주흔] 받는 마법 피해량 증가가 사라지면: D2 가 땅 덩어리에 부딪히고(예시) 서쪽 늑대로 건너감.',
               '[두 번 더] 광랑진 → 바람 → 땅 순서를 두 번 더: 저주흔을 모두 지움.',
-              '[늑대 모으기] 마지막 저주흔을 지우면 두 늑대를 북쪽으로: 두 늑대가 전멸기를 다 쓰기 전에 함께 처치.'
-            ],
+              '[늑대 모으기] 마지막 저주흔을 지우면 두 늑대를 북쪽으로: 광역 공격이 둘에게 함께 닿게 모음.',
+              '[늑대 처치] 두 늑대가 전멸기를 다 쓰기 전에 함께 처치: 둘 다 쓰러짐.'
+            ], av: [[0, 0, 70]],
             seq: [
               { s: '갈라 서기', cast: '광랑진', by: WW, mv: PK1, uface: { [WW]: 180, [WS]: 0 }, tg: { T1: WW, H1: WW, D1: WW, D3: WW, T2: WS, H2: WS, D2: WS, D4: WS }, mk: ['H1', 'H2'], mkc: ORA },
               { s: '부채꼴 + 직선', cast: '광랑진', by: WS, uface: { [WW]: 180, [WS]: 0 }, mk: ['H1', 'H2'], mkc: ORA },
               { s: '바람 지우기', cast: '바람 폭발', by: EW, bm: { [EW]: { to: [P(345, 84), P(330, 84)] }, [ES]: { to: [P(165, 84), P(150, 84)] } }, mv: { D1: [P(330, 90), P(0, 84), P(34, 84), P(56, 84)] }, uface: { [WW]: 180, [WS]: 0 }, tint: { c: '#6ad89a', a: 0.2 }, mk: ['D1'], mkc: GRN },
               { s: '땅 지우기', cast: '땅 폭발', by: ES, mv: { D2: [P(150, 90), P(180, 84), P(214, 84), P(236, 84)] }, uface: { [WW]: 180, [WS]: 0 }, tint: { c: '#e8b86a', a: 0.2 }, mk: ['D2'], mkc: WSC, tg: { T1: WW, H1: WW, D2: WW, D3: WW, T2: WS, H2: WS, D1: WS, D4: WS } },
               { s: '두 번 더', cast: '광랑진', by: WW, uface: { [WW]: 180, [WS]: 0 }, mk: ['H1', 'H2'], mkc: PUR },
-              { s: '북쪽에서 처치', bm: { [WW]: { to: P(338, 84) }, [WS]: { to: P(22, 84) } }, mv: { T1: P(318, 80), T2: P(42, 80), D1: P(6, 92), D2: P(354, 92), H1: P(354, 76), H2: P(6, 76), D3: P(302, 84), D4: P(58, 84) }, uface: { [WW]: 180, [WS]: 180 }, mk: [] }
+              { s: '북쪽에서 처치', bm: { [WW]: { to: P(338, 84) }, [WS]: { to: P(22, 84) } }, mv: { T1: P(326, 80), D2: P(316, 90), H1: P(313, 76), D3: P(303, 85), T2: P(34, 80), D1: P(44, 90), H2: P(47, 76), D4: P(57, 85) }, uface: { [WW]: 180, [WS]: 180 }, mk: [] },
+              { s: '함께 처치', mk: [] }
             ],
             roles: [['부채꼴 혼자', '경감'], ['부채꼴 혼자', '경감'], ['셋이 직선', '광역 치유'], ['셋이 직선', '광역 치유'], ['셋이 직선', ''], ['셋이 직선', ''], ['셋이 직선', ''], ['셋이 직선', '']],
             sw: { 2: '덩어리에 부딪힐 때마다 전체 피해 · 같은 색 늑대가 덩어리에 닿지 않게 탱커가 떼어 놓음.', 4: '저주흔을 지울 때마다 반대 속성 늑대의 체력이 20% 줄어듦.' },
             kp: ['짧은 사람부터', '바람 → 땅'] },
 
           { h: '풍진광랑참 ×5 = 넷째 · 다섯째가 더 아픔', en: 'Ravenous Saber', cast: '풍진광랑참',
-            d: [...B0()],
+            d: [...B0({ sq: 1 })],
             cap: '늑대 둘을 처치하면 가운데 장판이 사라지고 보스가 돌아옴 → 시전 없이 전체 피해가 잇달아 다섯 번 → 짧은 경감은 넷째 · 다섯째에 맞춤',
             start: 0,
             steps: [
@@ -837,7 +868,7 @@
             kp: ['분신 뒤 → 한 칸 옆'] },
 
           { h: '세 번째 군랑검 + 지열파 → 일도양단 = T2 무적', en: 'Reign 3 + Weal of Stone → Great Divide', cast: '군랑검',
-            d: [...B0(), ...SHD3(1, 1), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN(L0, 180, 120, 4, 'warn'), CN(L0, 180, 120, 5), ...BAIT(EMI, 5), ...[-55, 55].map((x, i) => ({ b: NM(WS, i), xy: [x, -80], r: 6, c: WSC, sq: 6, gq: 6, nl: i, small: 1, out: 'fade' })), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 5, 'warn')), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 6)), BQ(L0, [0, -140], 6 * K, 7, 'bad', 7, { ok: ['T2'], c: TBC })],
+            d: [...B0({ sq: 1 }), ...SHD3(1, 2), ...RGN(K, 79, 1, 'warn'), ...RGN(K, 79, 2, 'bad'), DASH(K, 3, 'warn'), DASH(K, 4), CN(L0, 180, 120, 4, 'warn'), CN(L0, 180, 120, 5), ...BAIT(EMI, 5), ...[-55, 55].map((x, i) => ({ b: NM(WS, i), xy: [x, -80], r: 6, c: WSC, sq: 6, gq: 6, nl: i, small: 1, out: 'fade' })), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 5, 'warn')), ...[-55, 55].map(x => BQ([x, -100], [x, 110], 6 * K, 6)), BQ(L0, [0, -140], 6 * K, 7, 'bad', 7, { ok: ['T2'], c: TBC })],
             cap: '세 번째 군랑검은 회전 · 절단 가운데 무작위 → 마지막 공격 때 보스 뒤쪽에 땅의 늑대머리 둘 → 부채꼴을 맞고 바로 너비 6m 직선 둘(지열파)을 피함 → 이어서 일도양단을 T2 가 무적으로 · 그림은 절단이 온 예시 · 줄 자리는 예시',
             start: 0,
             steps: [
@@ -850,7 +881,7 @@
               '[일도양단] T2 가 보스 뒤 끝에서 무적으로 혼자 받음(예시): 나머지는 직선 밖.'
             ],
             seq: [
-              { s: '틈으로', cast: '군랑검', by: HB, mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
+              { s: '틈으로', cast: '군랑검', by: HB, bm: SRUN(79), mv: RING([0, -75]), face: 180, uface: SF3, mk: [] },
               { s: '네 원', cast: '군랑검', by: HB, bm: { [HB]: { to: [0, 79], leap: 1, dl: 0.5 } }, face: 0 },
               { s: '양옆으로', cast: '군랑검', by: HB, mv: EMW, face: 0 },
               { s: '돌진', cast: '군랑검', by: HB, bm: { [HB]: { to: L0 } }, face: 180 },
@@ -867,7 +898,7 @@
         wake: '전반 마지막 큰 기술 · 분신 순서와 표시를 함께 처리.',
         cards: [
           { h: '환영 늑대 + 대지의 분노: 칸을 옮기며 모이기 · 흩어지기', en: "Beckon Moonlight + Terrestrial Rage", cast: '환랑검',
-            d: [...B0({ xy: L0 }), ...MOON(MS, 1, 5), ...NUM(MS, 1, 1), HALF(90, 'R', 3, 'warn'), HALF(0, 'R', 3, 'warn'), HALF(90, 'R', 4), HALF(0, 'R', 4), HALF(270, 'L', 4, 'warn'), HALF(180, 'R', 4, 'warn'), HALF(270, 'L', 5), HALF(180, 'R', 5), ZC([60, 60], 6 * K, 2, 'buf', 3, { c: ORA }), ...DP.map(r => ON(r, MS1[r], 6 * K, 3, 'bad', 3, { ok: [r], c: WSC })), ZC([-62.7, 62.7], 6 * K, 5, 'buf', 6, { c: ORA }), ...TH.map(r => ON(r, MS2[r], 6 * K, 6, 'bad', 6, { ok: [r], c: WSC }))],
+            d: [...B0({ xy: L0 }), ...MOON(MS, 1, 6), ...NUM(MS, 1, 1), HALF(90, 'R', 3, 'warn'), HALF(0, 'R', 3, 'warn'), HALF(90, 'R', 4), HALF(0, 'R', 4, 'bad', 4, 0.4), HALF(270, 'L', 4, 'warn', 4, 0.7), HALF(180, 'R', 4, 'warn', 4, 0.7), HALF(270, 'L', 5, 'bad', 5, 0.45), HALF(180, 'R', 5, 'bad', 5, 0.75), ZC([60, 60], 6 * K, 2, 'buf', 3, { c: ORA }), ...DP.map(r => ON(r, MS1[r], 6 * K, 3, 'bad', 3, { ok: [r], c: WSC })), ZC([-62.7, 62.7], 6 * K, 5, 'buf', 6, { c: ORA }), ...TH.map(r => ON(r, MS2[r], 6 * K, 6, 'bad', 6, { ok: [r], c: WSC }))],
             cap: '분신 넷이 시계 또는 반시계 방향으로 나타나 검 든 쪽 절반을 차례로 벰 → 그 사이 모이기 · 흩어지기가 두 번 → 1 · 2번이 비우는 칸에서 첫 표시, 3 · 4번이 비우는 칸에서 둘째 표시 → 흩어지는 순서는 칸에서 가운데를 보고 왼쪽부터 H1 T1 T2 H2 / D3 D1 D2 D4 · 그림은 예시',
             start: 0,
             steps: [
@@ -879,7 +910,7 @@
               '[대지진 · 거대한 암석] 둘째 표시가 터짐: 넷은 나눠 맞고 넷은 따로 맞음.'
             ],
             seq: [
-              { s: '순서 보기', cast: '환영 늑대 소환', by: HB, bm: { [HB]: { to: C0 } }, mv: HOME, face: 0, uface: MFC(MS), mk: [] },
+              { s: '순서 보기', cast: '환영 늑대 소환', by: HB, bm: { [HB]: { to: C0 } }, mv: S(HOME, { T1: [[-22, -46], [-22, -30], HOME.T1] }), face: 0, uface: MFC(MS), mk: [] },
               { s: '남동쪽 칸', cast: '대지의 분노', by: HB, mv: MS1, face: 0, uface: MFC(MS), mk: DP, mkc: WSC },
               { s: '첫 표시', cast: '거대한 암석', by: HB, face: 0, uface: MFC(MS), mk: DP, mkc: WSC },
               { s: '1 · 2번', cast: '환랑검', by: SH, mv: QUAD(1, 1), face: 0, uface: MFC(MS), mk: [] },
@@ -907,7 +938,7 @@
               { s: '대각 직선', cast: '지열파', by: WS, face: 0, uface: XFC },
               { s: '짝끼리 안으로', cast: '바람의 마기술', by: HB, form: { [HB]: '바람' }, mv: PAIR(0), face: 0, uface: FF4(45), mk: TH, mkc: GRN },
               { s: '도넛 + 부채꼴', cast: '바람의 마기술', by: HB, face: 0, uface: FF4(45), mk: TH, mkc: GRN },
-              { s: '모이기', cast: '연속 지진 공격', by: HB, form: { [HB]: '' }, mv: RING([0, 40]), face: 180, mk: ['H1'], mkc: ORA },
+              { s: '모이기', cast: '연속 지진 공격', by: HB, form: { [HB]: '' }, mv: STK([0, 40]), face: 180, mk: ['H1'], mkc: ORA },
               { s: '여덟 번', cast: '연속 지진 공격', by: HB, face: 180, mk: ['H1'], mkc: ORA, hits: { n: 8 } }
             ],
             roles: [['A 끝', '경감'], ['C 끝', '경감'], ['D 끝', '광역 치유'], ['B 끝', '광역 치유'], ['D 끝', '경감'], ['C 끝', '경감'], ['A 끝', '경감'], ['B 끝', '경감']],
@@ -984,7 +1015,7 @@
             kp: ['발판 하나에 탱커 하나'] },
 
           { h: '개수일촉 = 검 든 절반 + 안이나 밖', en: "Hero's Blow", cast: '개수일촉',
-            d: [...B2(), ...[45, 135, 225, 315].map((a, i) => ({ b: NM(FG, i), xy: P(a, 74), r: 6, c: FGC, sq: 2, gq: 3, nl: i ? 1 : 0, small: 1, out: 'fade' })), CN(C0, 270, 180, 2, 'warn', 2, { len: 200 }), CN(C0, 270, 180, 3, 'bad', 3, { len: 200 }), DN(C0, 15 * Q, 30 * Q, 2, 'warn'), DN(C0, 15 * Q, 30 * Q, 3)],
+            d: [...B2(), ...[45, 135, 225, 315].map((a, i) => ({ b: NM(FG, i), xy: P(a, 74), r: 9, c: FGC, sq: 2, gq: 3, nl: i ? 1 : 0, small: 1, out: 'fade' })), CN(C0, 270, 180, 2, 'warn', 2, { len: 200 }), CN(C0, 270, 180, 3, 'bad', 3, { len: 200 }), DN(C0, 15 * Q, 30 * Q, 2, 'warn'), DN(C0, 15 * Q, 30 * Q, 3)],
             cap: '보스가 사람이 있는 발판을 보고 검을 왼쪽이나 오른쪽으로 듦 → 그쪽 절반 전체가 위험 + 빛송곳니가 바깥을 보면 15m 밖 도넛(선회 빛송곳니), 보스를 보면 22m 원(회전 빛송곳니) → 도넛이면 보스 가까이, 원이면 발판 바깥 끝 · 그림은 서쪽 검 + 도넛인 예시',
             start: 0,
             steps: [
@@ -1021,7 +1052,7 @@
             kp: ['탱커 한 칸 · 나머지 두 칸'] },
 
           { h: '바람지진 각인 → 탐랑검: 표시 탱커 위쪽 발판에 모이기', en: "Elemental Purge → Hunter's Harvest", cast: '바람지진 각인',
-            d: [...B2({}, ['S']), CN(C0, 252, 210, 2, 'warn', 2, { len: 200 }), CN(C0, 252, 210, 3, 'bad', 3, { len: 200, ok: ['T1'] }), ZC(P(117, 112).map(r1), 16 * Q, 3, 'bad', 3, { ok: ['T2'], c: '#3fae6a' }), ZC(PLX.NE, 6 * Q, 2, 'buf', 3, { c: WSC })],
+            d: [...B2({}, ['S']), CN(C0, 252, 210, 2, 'warn', 2, { len: 200 }), CN(C0, 252, 210, 3, 'bad', 3, { len: 200, ok: ['T1'] }), ZC(P(117, 112).map(r1), 16 * Q, 3, 'bad', 3, { ok: ['T2'], c: TBC }), ZC(PLX.NE, 6 * Q, 2, 'buf', 3, { c: WSC })],
             cap: '탱커 하나에게 바람 표시, 힐러 · 딜러 하나에게 땅 표시 → 바람은 반지름 16m 원(시한 바람 공격), 땅은 6m 나눠 맞기(시한 지진 공격) → 같은 때 적개심 1순위에게 210도 부채꼴(탐랑검) → 표시 없는 탱커가 도발해 반대쪽을 보게 함 · 표시 대상은 예시',
             start: 0,
             steps: [
@@ -1031,9 +1062,9 @@
               '[둘씩 흩어지기] T1 H1 남서 · D1 D3 북서 · D2 D4 북동 · T2 H2 남동: 다음 탑 자리로.'
             ],
             seq: [
-              { s: '북동쪽에 모이기', cast: '바람지진 각인', by: HB, mv: on('NE', [[-13, 0], [-6, -11], [6, -11], [13, 0], [6, 11], [-6, 11]], ['H1', 'D1', 'D3', 'H2', 'D4', 'D2']), face: 180, mk: ['T2', 'D4'], mkc: GRN },
-              { s: 'T1 도발', cast: '탐랑검', by: HB, aggro: 'T1', mv: { T2: P(117, 112).map(r1) }, face: 252, mk: ['T2', 'D4'], mkc: GRN },
-              { s: '세 공격 함께', cast: '탐랑검', by: HB, face: 252, mk: ['T2', 'D4'], mkc: GRN },
+              { s: '북동쪽에 모이기', cast: '바람지진 각인', by: HB, mv: on('NE', [[-13, 0], [-6, -11], [6, -11], [13, 0], [6, 11], [-6, 11]], ['H1', 'D1', 'D3', 'H2', 'D4', 'D2']), face: 180, mk: ['T2', 'D4'], mkc: { T2: GRN, D4: WSC } },
+              { s: 'T1 도발', cast: '탐랑검', by: HB, aggro: 'T1', mv: { T2: P(117, 112).map(r1) }, face: 252, mk: ['T2', 'D4'], mkc: { T2: GRN, D4: WSC } },
+              { s: '세 공격 함께', cast: '탐랑검', by: HB, face: 252, mk: ['T2', 'D4'], mkc: { T2: GRN, D4: WSC } },
               { s: '둘씩', cast: '풍랑진', by: HB, mv: PRS(86), face: 252, mk: [] }
             ],
             roles: [['표시 없으면 도발', '경감'], ['표시 있으면 바깥', '경감'], ['위쪽 발판', '광역 치유'], ['위쪽 발판', '광역 치유'], ['위쪽 발판', ''], ['위쪽 발판', ''], ['위쪽 발판', ''], ['위쪽 발판', '']],
@@ -1041,7 +1072,7 @@
             kp: ['표시 없는 탱커 도발'] },
 
           { h: '풍랑진 탑 → 하늘바람 → 쌍아폭풍격 1', en: 'Prowling Gale → Rise of the Howling Wind → Twofold Tempest', cast: '쌍아폭풍격',
-            d: [...B2({}, ['S']), ...['SW', 'NW', 'NE', 'SE'].flatMap(k => TW(PLX[k], 2 * Q, 1, 1)), TE('T1', HB, P(248, 100), C0, 3, 5, ORA), TPS('SW', 4, 5), TPB('NE', 4, 'warn'), TPB('NE', 5, 'bad', 5, { ok: ['D2', 'D4'], c: '#3fae6a' })],
+            d: [...B2({}, ['S']), ...['SW', 'NW', 'NE', 'SE'].flatMap(k => TW(PLX[k], 2 * Q, 1, 1)), TE('T1', HB, P(248, 100), C0, 3, 5, ORA), TPS('SW', 4, 5), TPB('NE', 4, 'warn'), TPB('NE', 5, 'bad', 5, { ok: ['D2', 'D4'], c: ORA }), TPV('SW', 5, 0, 0.8)],
             cap: '발판마다 둘이 밟는 탑(풍랑진) → 마법 늑대 전법: 하늘바람이 끝나면 이동 장치를 7초에 한 번만 씀 → 쌍아폭풍격 = 선이 이어진 사람에게 6m 나눠 맞기 + 보스와 가장 가까운 사람 쪽 너비 16m 직선이 네 번 · 선은 가로챌 수 있음 · 그림은 남서쪽에서 시작하는 예시',
             start: 0,
             steps: [
@@ -1049,38 +1080,40 @@
               '[하늘바람] 시전이 끝나기 전에 딜러는 탱커 · 힐러 발판으로 내려옴: 끝나면 이동 장치 사용 시간이 길어짐.',
               '[선 확인] 남서쪽에 선(예시): T1 이 맨 앞에서 가로채고 딜러는 북쪽 두 발판으로 돌아감.',
               '[쌍아폭풍격 1] T1 H1 은 발판 바깥 끝, D2 D4 는 북동쪽 발판 맨 앞: 나머지는 보스에게서 떨어짐.',
-              '[쌍아폭풍격 1] 나눠 맞기와 직선이 함께: 맞은 자리에 커지는 바람 장판이 남음.'
+              '[쌍아폭풍격 1] 나눠 맞기와 직선이 함께: 맞은 자리에 커지는 바람 장판이 남으므로 T1 H1 은 안쪽으로 비켜 섬.'
             ],
             seq: [
               { s: '둘씩 탑', cast: '풍랑진', by: HB, mv: S(...[['SW', ['T1', 'H1']], ['NW', ['D1', 'D3']], ['NE', ['D2', 'D4']], ['SE', ['T2', 'H2']]].map(([k, l]) => on(k, [[-5.5, 0], [5.5, 0]], l))), face: 252 },
               { s: '아래로 모이기', cast: '마법 늑대 전법: 하늘바람', by: HB, mv: S(on('SW', SQ4, ['D1', 'T1', 'D3', 'H1']), on('SE', SQ4, ['T2', 'D2', 'H2', 'D4'])), face: 252 },
               { s: '선 가로채기', cast: '쌍아폭풍격', by: HB, mv: S(on('SW', [[20, -4], [0, 8]], ['T1', 'H1']), on('SE', [[-6, 0], [10, 6]], ['T2', 'H2']), DUO('NW', 88, ['D1', 'D3']), DUO('NE', 88, ['D2', 'D4'])), face: 252, mk: ['T1'], mkc: ORA },
               { s: '바깥 끝 · 맨 앞', cast: '쌍아폭풍격', by: HB, mv: TMP(['SW', ['H1', 'T1']], ['NE', ['D2', 'D4']], [['NW', ['D1', 'D3']], ['SE', ['T2', 'H2']]].map(([k, l]) => [k, l])), face: 252, mk: ['T1'], mkc: ORA },
-              { s: '첫 번째', cast: '쌍아폭풍격', by: HB, face: 252, mk: ['T1'], mkc: ORA }
+              { s: '첫 번째', cast: '쌍아폭풍격', by: HB, mv: DUO('SW', 60, ['T1', 'H1']), mvAfter: true, face: 252, mk: ['T1'], mkc: ORA }
             ],
             roles: [['첫 선', '경감'], ['남동쪽', ''], ['T1 과 나눠 맞기', '광역 치유'], ['남동쪽', '광역 치유'], ['북서쪽', ''], ['첫 직선 유도', ''], ['북서쪽', ''], ['첫 직선 유도', '']],
             sw: { 0: '아무도 안 밟은 탑은 전체 피해와 지속 피해를 남김.' },
             kp: ['딜러는 내려갔다 올라가기'] },
 
           { h: '쌍아폭풍격 2 → 3 → 4: 선을 옆 발판으로 배달', en: 'Twofold Tempest 2-4', cast: '쌍아폭풍격',
-            d: [...B2({}, ['S']), TPV('SW', 1), TE('D1', HB, P(324, 119), C0, 1, 2, ORA), TPS('NW', 1, 2), TPB('SE', 1, 'warn'), TPB('SE', 2, 'bad', 2, { ok: ['T2', 'H2'], c: '#3fae6a' }), TPV('NW', 3), TE('D2', HB, P(36, 119), C0, 3, 4, ORA), TPS('NE', 3, 4), TPB('SW', 3, 'warn'), TPB('SW', 4, 'bad', 4, { ok: ['T1', 'H1'], c: '#3fae6a' }), TPV('NE', 5), TE('T2', HB, P(108, 119), C0, 5, 6, ORA), TPS('SE', 5, 6), TPB('NW', 5, 'warn'), TPB('NW', 6, 'bad', 6, { ok: ['D1', 'D3'], c: '#3fae6a' })],
+            d: [...B2({}, ['S']), ...DSK(['S']), ...BRK('S', 0, 7).map(o => S(o, { env: 1 })), ...PAD(['S']).map(o => S(o, { sq: 7 })), S(TPV('SW', 0, 7), { env: 1 }), TE('D1', HB, P(324, 119), C0, 1, 2, ORA), TPS('NW', 1, 2), TPB('SE', 1, 'warn'), TPB('SE', 2, 'bad', 2, { ok: ['T2', 'H2'], c: ORA }), TPV('NW', 2, 7, 0.8), TE('D2', HB, P(36, 119), C0, 3, 4, ORA), TPS('NE', 3, 4), TPB('SW', 3, 'warn'), TPB('SW', 4, 'bad', 4, { ok: ['T1', 'H1'], c: ORA }), TPV('NE', 4, 7, 0.8), TE('T2', HB, P(108, 119), C0, 5, 6, ORA), TPS('SE', 5, 6), TPB('NW', 5, 'warn'), TPB('NW', 6, 'bad', 6, { ok: ['D1', 'D3'], c: ORA })],
             cap: '선은 T1 → D1 → D2 → T2 로 옆 발판에 배달(남서쪽 시작) → 직선은 D2 D4 → T2 H2 → T1 H1 → D1 D3 가 맨 앞에서 받음 → 맞은 뒤 9초 동안 받는 마법 피해량 증가라 겹치면 안 됨 · 남동쪽에서 시작하면 T2 → D2 → D1 → T1 로 뒤집음',
             start: 0,
             steps: [
               '[쌍아폭풍격 2] T1 이 북서쪽 발판에 선을 넘기고 돌아옴: D1 D3 가 바깥 끝, T2 H2 가 맨 앞.',
-              '[쌍아폭풍격 2] 북서쪽에서 나눠 맞고 남동쪽에 직선: 바람 장판은 바깥 끝에 하나 더.',
+              '[쌍아폭풍격 2] 북서쪽에서 나눠 맞고 남동쪽에 직선: 바깥 끝에 바람 장판이 하나 더 생겨 D1 D3 은 안쪽으로.',
               '[쌍아폭풍격 3] D1 이 북동쪽 발판에 선을 넘김: D2 D4 가 바깥 끝, T1 H1 이 맨 앞.',
               '[쌍아폭풍격 3] 북동쪽에서 나눠 맞고 남서쪽에 직선: T1 H1 은 장판을 피해 안쪽에.',
               '[쌍아폭풍격 4] D2 가 남동쪽 발판에 선을 넘김: T2 H2 가 바깥 끝, D1 D3 이 맨 앞.',
-              '[쌍아폭풍격 4] 마지막 나눠 맞기와 직선: 끝나면 탱커 · 힐러 발판으로 내려와 다시 생긴 남쪽 발판으로 모임.'
+              '[쌍아폭풍격 4] 마지막 나눠 맞기와 직선이 함께 터짐: 장판 밖에서 받음.',
+              '[남쪽 발판] 바람 장판이 걷히고 남쪽 발판이 다시 생김: 탱커 · 힐러 발판을 거쳐 모두 남쪽으로 모임.'
             ],
             seq: [
               { s: 'D1 에게', cast: '쌍아폭풍격', by: HB, mv: TMP(['NW', ['D3', 'D1']], ['SE', ['T2', 'H2']], [['SW', ['T1', 'H1']], ['NE', ['D2', 'D4']]]), face: 252, mk: ['D1'], mkc: ORA },
-              { s: '두 번째', cast: '쌍아폭풍격', by: HB, face: 252, mk: ['D1'], mkc: ORA },
+              { s: '두 번째', cast: '쌍아폭풍격', by: HB, mv: DUO('NW', 60, ['D1', 'D3']), mvAfter: true, face: 252, mk: ['D1'], mkc: ORA },
               { s: 'D2 에게', cast: '쌍아폭풍격', by: HB, mv: TMP(['NE', ['D2', 'D4']], ['SW', ['T1', 'H1']], [['NW', ['D1', 'D3']], ['SE', ['T2', 'H2']]]), face: 252, mk: ['D2'], mkc: ORA },
-              { s: '세 번째', cast: '쌍아폭풍격', by: HB, face: 252, mk: ['D2'], mkc: ORA },
+              { s: '세 번째', cast: '쌍아폭풍격', by: HB, mv: DUO('NE', 60, ['D2', 'D4']), mvAfter: true, face: 252, mk: ['D2'], mkc: ORA },
               { s: 'T2 에게', cast: '쌍아폭풍격', by: HB, mv: TMP(['SE', ['T2', 'H2']], ['NW', ['D1', 'D3']], [['SW', ['T1', 'H1']], ['NE', ['D2', 'D4']]]), face: 252, mk: ['T2'], mkc: ORA },
-              { s: '네 번째', cast: '쌍아폭풍격', by: HB, face: 252, mk: ['T2'], mkc: ORA }
+              { s: '네 번째', cast: '쌍아폭풍격', by: HB, face: 252, mk: ['T2'], mkc: ORA },
+              { s: '남쪽으로', mv: RN8('S', 20), face: 180, mk: [] }
             ],
             roles: [['3번 직선', '경감'], ['2번 직선 · 4번 선', '경감'], ['3번 직선', '광역 치유'], ['2번 직선 · 4번 선', '광역 치유'], ['2번 선 · 4번 직선', ''], ['3번 선', ''], ['2번 선 · 4번 직선', ''], ['3번 선', '']],
             sw: { 0: '넘겨줄 사람은 이동 장치 바로 앞에서 기다렸다가 선을 가로챔.' },
@@ -1161,7 +1194,7 @@
             sw: { 1: '탑이 다른 발판에 생기지 않게, 탑이 생긴 것을 본 뒤에 떠남.', 4: '여덟 번 가운데 마지막 한 번이 가장 아픔.' },
             kp: ['탑 보고 떠나기', '② T2 · ③ T1 · ④ 둘'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['바람의 마기술 · 땅의 마기술', '어디에 서?', '바람은 안쪽에 둘씩 · 땅은 바깥에 하나씩.'],
       ['회전 군랑검 · 절단 군랑검', '마지막 공격은?', '회전은 큰 원이라 멀리 · 절단은 부채꼴이라 보스 옆.'],
@@ -1223,7 +1256,7 @@
       + ' 자료: 공개 타임라인(cactbot r8s: 순서 · 시각) · 공개 모듈(BossmodReborn M08S: 크기 · 군랑검 자리 · 발판과 이동 장치 자리) · 한국 공략 시트 둘(자리 그림 · 처리 · 나눠 맡는 순서) · 영문 위키(기본 정보).'
       + ' 자료끼리 다른 것: 마광 줄 서기(시트 하나는 탱커 · 근접 · 힐러 · 원거리, 다른 하나는 탱커 · 힐러 · 원거리 · 근접) → 앞쪽 · 바람지진 각인 뒤 둘씩 서는 짝(T1 H1 · D1 D3 · D2 D4 · T2 H2 / T1 D1 · H1 D3 · H2 D4 · T2 D2) → 앞쪽 · 빛 폭탄 두 번째부터 네 번째까지 맡는 사람(T2 · T1 · 둘 / T1 · 둘 · T2) → 앞쪽. 파티마다 미리 맞출 것.'
       + ' 확인 못 함: 후반 시각은 전반을 끝낸 때에 따라 달라짐(타임라인 숫자를 그대로 적음 · 늑대 단계도 처치 속도에 따라 달라짐) · 세 번째 군랑검 뒤 지열파 두 줄의 정확한 자리 · 돌기둥이 쓰러지는 쪽(그림은 두 기둥이 마주 넘어지는 예시) · 회천동지의 시작 모양과 도는 방향 묶음 전부 · 무작위로 정해지는 선 · 표시 대상은 모두 예시 · 영상 공략은 자동 접근이 막혀 보지 못함.'
-      + ' 그림에서 줄인 것: 회천동지는 남쪽 발판만 크게 그림(실제로는 다섯 발판에 함께 옴) · 보스에게서 16m 밖 고리는 남쪽 발판 안에서 곧은 띠로 그림 · 후반 보스 크기는 발판이 보이게 작게 그림 · 후반에 찍는 징은 근거 자료가 없어 그리지 않음 · 돌기둥은 쓰러진 뒤에도 서 있는 채로 보임(쓰러지는 줄은 장판으로 그림) · 늑대 단계의 광랑진 · 저주흔은 세 번 가운데 첫 번째만 그림.'
-      + ' 엔진 바람: 고리의 한 조각(도넛 부채꼴) 장판 · 넘기는 선을 한 줄로 이어 보이기 · 비스듬히 잘려 쓰러지는 기둥.'
+      + ' 그림에서 줄인 것: 회천동지는 남쪽 발판만 크게 그림(실제로는 다섯 발판에 함께 옴) · 후반 보스 크기는 발판이 보이게 작게 그림 · 후반에 찍는 징은 근거 자료가 없어 그리지 않음 · 돌기둥은 쓰러진 뒤에도 서 있는 채로 보임(쓰러지는 줄은 장판으로 그림) · 늑대 단계의 광랑진 · 저주흔은 세 번 가운데 첫 번째만 그림.'
+      + ' 엔진 바람: 넘기는 선을 한 줄로 이어 보이기 · 비스듬히 잘려 쓰러지는 기둥.'
   });
 })();
