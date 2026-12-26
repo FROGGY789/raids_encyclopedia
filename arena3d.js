@@ -1208,7 +1208,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* --- 필드 --- */
     // 전장: {arena:'rect', w, h, rot} · {arena:'poly', pts:[[x,y],…]}(볼록한 모양: 마름모 · 세모 …) · {arena:'none'}(바닥 없이 발판만) · 없으면 둥근 판(반지름 100)
     // 장면 중간에 바꾸기: 전장 항목을 하나 더 적고 sq:N 을 줌 → N번째 장면부터 그 모양 (이때는 {arena:'circle', r} 도 됨). 새 모양 밖의 옛 바닥은 조각나 무너져 떨어지고(old:'sink' = 가라앉음 · 'gone' = 바로 사라짐), 새로 생기는 자리는 솟아올라 붙음 · dl:때(0~1)
-    //   장판 clip · 넉백 가장자리 · 카드 이어 걷기도 그 장면의 전장 모양을 씀
+    //   장판 clip · 넉백 가장자리 · 카드 이어 걷기도 그 장면의 전장 모양을 씀 · lay:'rect:100x100' = 다음 카드와 같은 전장으로 치고 이어 걷게 함
     const ring0 = (r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; });
     const normA = o => { if (!o || (o.arena === 'rect' && !o.rot)) return o; const a = (o.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), w0 = o.w || (o.arena === 'none' ? 100 : 64), h0 = o.h || (o.arena === 'none' ? 100 : 96), rd = /^(circle|round)$/.test(o.arena);
       const pts = o.arena === 'poly' ? o.pts.map(v => xy(v)) : o.arena === 'none' ? null : rd ? ring0(o.r || 100, 96) : [[-w0, -h0], [w0, -h0], [w0, h0], [-w0, h0]].map(([x, z]) => [x * c - z * s, x * s + z * c]);
@@ -1217,7 +1217,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const ARS = items.filter(o => o && o.arena && +o.sq > 0).map(normA).sort((a, b) => a.sq - b.sq), ARX = ARS.length > 0 || !!(AR && (AR.pts || AR.none));
     const arAt = n => { let a = AR; ARS.forEach(x => { if (+x.sq <= n) a = x; }); return a; }; // n번째 장면(sq 와 같은 셈)의 전장
     const arPts = a => !a ? ring0(100, 144) : a.none ? [[-400, -400], [400, -400], [400, 400], [-400, 400]] : a.pts || [[-(a.w || 64), -(a.h || 96)], [a.w || 64, -(a.h || 96)], [a.w || 64, a.h || 96], [-(a.w || 64), a.h || 96]];
-    const arSig = a => !a || (a.rd && (a.r || 100) === 100) ? 'round' : a.rd ? 'round:' + a.r : a.none ? 'none' : a.pts ? 'poly:' + a.pts.map(v => v.map(x => Math.round(x)).join()).join(' ') : 'rect:' + (a.w || 64) + 'x' + (a.h || 96);
+    const arSig = a => a && a.lay ? a.lay : !a || (a.rd && (a.r || 100) === 100) ? 'round' : a.rd ? 'round:' + a.r : a.none ? 'none' : a.pts ? 'poly:' + a.pts.map(v => v.map(x => Math.round(x)).join()).join(' ') : 'rect:' + (a.w || 64) + 'x' + (a.h || 96);
     // 지형: {plat:'hex'|'round'|'box', at|xy, r, h, w?, d?} → 솟은 발판. 폰·보스·장판이 그 높이에 섬
     // path = 두 점(from, to) 사이 너비 w 통로 · box 의 rot = 시계 방향으로 돌린 각도 · poly = 꼭짓점 pts:[[x,y],…](볼록한 모양: 세모 · 마름모 …)
     const PLATS = items.filter(o => o && o.plat).map(o => {
