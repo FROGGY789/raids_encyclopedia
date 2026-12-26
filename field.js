@@ -68,7 +68,19 @@
   // 나온 때: 체크 = 방금 나옴 → 2시간 동안 다시 안 나옴 · 그 뒤 1시간은 「다시 나올 수 있음」 표시만 남김
   const CD = 7200000, CDX = CD + 3600000;
   function prune(o) { const t = Date.now(); for (const k in o) if (!(o[k] > 1e12) || o[k] > t + 60000 || t - o[k] >= CDX) delete o[k]; return o; }
+  let ED = null; // 나온 때 고치는 중 { id, L: 그때 목록 순서 } (고치는 동안 줄이 자리를 안 옮기게)
   const popAt = n => S.done[n.fate] || 0;
+  const agoMin = id => Math.max(0, Math.min(119, Math.floor((Date.now() - S.done[id]) / 60000)));
+  const agoTx = m => m ? `${m >= 60 ? '1시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분'} 전` : '방금';
+  function edOpen(id) { const z = zone(); ED = { id, L: sorted(z, Date.now()).map(o => o.n.fate) }; }
+  function setAgo(id, m) { S.done[id] = Date.now() - Math.max(0, Math.min(119, m)) * 60000 - (m > 0 ? 500 : 0); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; }
+  // 나온 때 고치기: 끌거나 1분씩
+  function edHtml(n) {
+    const m = agoMin(n.fate);
+    return `<div class="ced" role="group" aria-label="${esc(n.ko)} 나온 때"><div class="cet"><span class="nw">언제 나왔어요?</span><b class="nw">${agoTx(m)} <small>${hm(popAt(n))}</small></b><button type="button" class="ceo" data-ceo>확인</button></div>
+      <div class="ces"><button type="button" class="ceb" data-ce="-1" aria-label="1분 늦게"${m <= 0 ? ' disabled' : ''}>−</button><input type="range" class="cer" min="0" max="119" step="1" value="${m}" data-cer="${n.fate}" style="--v:${(m / 119 * 100).toFixed(1)}%" aria-label="몇 분 전에 나왔는지" aria-valuetext="${agoTx(m)}"><button type="button" class="ceb" data-ce="1" aria-label="1분 이르게"${m >= 119 ? ' disabled' : ''}>+</button></div>
+      <div class="cel"><span>방금</span><span>30분</span><span>1시간</span><span>1시간 30분</span><span>2시간 전</span></div></div>`;
+  }
   const cooling = (n, now) => { const t = popAt(n); return t && now - t < CD ? t + CD : 0; };
   // 서버 모양: e = 쉼표로 이은 36진수 6자 = (돌발 번호 - 1300) × 2^24 + 2026-01-01 부터 10초 단위 (예전 모양 = 돌발 번호만 4자 이하 → 때를 모르니 버림)
   const E0 = Date.UTC(2026, 0, 1), EM = 2 ** 24, F0 = 1300;
@@ -236,6 +248,8 @@
     const L = z.nms.map(n => ({ n, s: stat(z, n, now) }));
     const k = o => o.s.cd ? 3 : o.s.live ? 0 : o.s.next ? 1 : 2; // 방금 나온 마물은 맨 아래
     if (S.ord === 'lv') return L.sort((a, b) => a.n.lv0 - b.n.lv0);
+    if (ED && !(now - S.done[ED.id] < CD)) ED = null;
+    if (ED && L.some(o => o.n.fate === ED.id)) return L.sort((a, b) => ED.L.indexOf(a.n.fate) - ED.L.indexOf(b.n.fate));
     return L.sort((a, b) => k(a) - k(b) || (a.s.live ? a.s.until - b.s.until : 0) || (a.s.next || 0) - (b.s.next || 0) || a.n.lv0 - b.n.lv0);
   }
   function listHtml(z, now) {
@@ -247,8 +261,8 @@
     let leg = els.length ? `<div class="elg" aria-label="점 색 = 마물 속성"><span class="nw">점 색 = 속성</span>${els.map(e => `<span class="nw"><i class="el" style="background:${EL[e]}"></i>${e}</span>`).join('')}</div>` : '';
     leg = `<div class="cdh">${dn ? `<b class="nw">⏳ ${dn}마리 기다리는 중</b><button type="button" class="cdx" data-cdx title="다른 방에 새로 들어갔을 때 누르세요">모두 지우기</button>` : '<span>마물이 나오면 체크하세요. 2시간 뒤 다시 나올 때까지 시간을 재 드려요.</span>'}</div>` + leg;
     if (!L.length) return head + leg + '<div class="none">찾는 마물이 없어요</div>';
-    return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!s.cd, bk = !d && popAt(n);
-      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 나옴" title="${d ? hm(popAt(n)) + '에 나옴 · 누르면 취소' : '방금 나왔으면 누르세요'}">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any || bk ? `<span class="r2">${condPills(n)}${bk ? '<span class="pl ok">다시 나올 수 있음</span>' : ''}${stPill(s, now)}</span>` : ''}</button></div>`; }).join('');
+    return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!s.cd, bk = !d && popAt(n), ed = d && ED && ED.id === n.fate;
+      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}${ed ? ' ed' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 나옴" title="${d ? hm(popAt(n)) + '에 나옴 · 누르면 취소' : '방금 나왔으면 누르세요'}">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any || bk ? `<span class="r2">${condPills(n)}${bk ? '<span class="pl ok">다시 나올 수 있음</span>' : ''}${stPill(s, now)}</span>` : ''}</button>${d && !ed ? `<button type="button" class="cdt" data-cdt="${n.fate}" aria-label="${esc(n.ko)} 나온 때 고치기">시각 고치기</button>` : ''}${ed ? edHtml(n) : ''}</div>`; }).join('');
   }
   // 기믹 그림 (보라 점 = 보스 · 주황 = 위험한 곳 · 초록 = 안전한 곳)
   const MO = '#ff8a5c', MB = '<circle cx="20" cy="20" r="4.2" fill="#7c5cf0"/>', AR = 'fill="none" stroke="#e8752f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -525,7 +539,7 @@
     if (!root || !D || S.tab !== 'eureka') return;
     const z = zone(), now = Date.now(); prune(S.done);
     const st = root.querySelector('[data-r="strip"]'); if (st) patch(st, strip(z, now));
-    const ls = root.querySelector('[data-r="list"]'); if (ls) patch(ls, listHtml(z, now));
+    const ls = root.querySelector('[data-r="list"]'); if (ls) { patch(ls, listHtml(z, now)); const cr = ls.querySelector('.cer'); if (cr) cr.value = cr.getAttribute('value'); }
     const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; patch(mp, mapCard(z, now)); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); slide(root, '.ptb', '.ptn.on'); }
   }
   function redrawPart() { // 목록 · 지도만 (검색 입력 중)
@@ -545,9 +559,11 @@
     if (d.ddre != null) { draw(); return; }
     if (d.arm != null) { S.arm = 1; S.eo = 0; S.sel = 0; save(); draw(); return; }
     if (d.zeo != null) { S.eo = 1; S.arm = 0; S.sel = 0; save(); draw(); return; }
-    if (d.z != null) { S.eo = 0; S.arm = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
-    if (d.cdx != null) { zone().nms.forEach(n => delete S.done[n.fate]); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
-    if (d.done) { const k = +d.done; if (S.done[k] && Date.now() - S.done[k] < CD) delete S.done[k]; else S.done[k] = Date.now(); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.z != null) { ED = null; S.eo = 0; S.arm = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
+    if (d.ce) { setAgo(ED.id, agoMin(ED.id) + +d.ce); return; }
+    if (d.ceo != null || d.cdt) { ED = null; if (d.cdt) edOpen(+d.cdt); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.cdx != null) { ED = null; zone().nms.forEach(n => delete S.done[n.fate]); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.done) { const k = +d.done; if (S.done[k] && Date.now() - S.done[k] < CD) { delete S.done[k]; if (ED && ED.id === k) ED = null; } else { ED = null; edOpen(k); S.done[k] = Date.now(); } save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       return; }
@@ -559,7 +575,8 @@
     if (d.lz != null) { S.lz = d.lz; save(); draw(); return; }
   }
   function onInput(e) {
-    const t = e.target; if (!t.classList || !t.classList.contains('srch')) return;
+    const t = e.target; if (t.dataset && t.dataset.cer) { setAgo(+t.dataset.cer, +t.value); return; }
+    if (!t.classList || !t.classList.contains('srch')) return;
     if (S.tab === 'bz' && BZ && BZ.input(t)) return;
     if (S.tab === 'cr' && CR && CR.input(t)) return;
     S.q = t.value; redrawPart();
@@ -638,6 +655,17 @@
 .jfd .it.sel{background:var(--acb);border-radius:12px;border-top-color:transparent;padding-left:8px;padding-right:8px}.jfd .it.sel+.it{border-top-color:transparent}
 .jfd .it.dim{opacity:.45}.jfd .it.dn .nmn{color:var(--sub)}
 .jfd .pl.cd{background:var(--soft);color:var(--tx);font-variant-numeric:tabular-nums}.jfd .cdh{display:flex;align-items:center;gap:8px;min-height:26px;margin:0 0 8px;font-size:12.5px;line-height:20px;color:var(--sub);word-break:keep-all}.jfd .cdh b{color:var(--tx)}
+.jfd .it{position:relative}.jfd .it.dn .r1{padding-right:84px}.jfd .it.ed{flex-wrap:wrap}.jfd .it.ed .r1{padding-right:0}
+.jfd .cdt{all:unset;cursor:pointer;position:absolute;right:4px;top:9px;height:26px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 10px 0;border-radius:999px;border:1px solid var(--ln);background:var(--in);color:var(--sub);font:700 12px/1 ${F};white-space:nowrap}.jfd .cdt:hover{color:var(--tx);border-color:var(--ac)}
+.jfd .ced{flex:1 0 100%;box-sizing:border-box;margin:2px 0 4px;padding:12px 14px 10px;border-radius:14px;background:var(--in);border:1.5px solid var(--ac);color:var(--tx)}
+.jfd .cet{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;color:var(--sub)}.jfd .cet b{font-size:15px;color:var(--act);font-variant-numeric:tabular-nums}.jfd .cet b small{font-size:12px;font-weight:600;color:var(--sub);margin-left:2px}
+.jfd .ceo{all:unset;cursor:pointer;margin-left:auto;height:28px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 13px 0;border-radius:999px;background:#5a3fd0;color:#fff;font:700 12.5px/1 ${F};white-space:nowrap}.jfd .ceo:hover{background:#4a31bb}
+.jfd .ces{display:flex;align-items:center;gap:10px;margin-top:10px}.jfd .ceb{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;flex:none;font:700 18px/1 ${F};color:var(--tx);box-sizing:border-box;padding-bottom:1px;user-select:none}.jfd .ceb:hover{background:var(--acb)}.jfd .ceb:disabled{opacity:.35;cursor:default}
+.jfd .cer{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:30px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.jfd .cer::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#6d4fe0 var(--v),var(--soft) var(--v))}.jfd .cer::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#6d4fe0 var(--v),var(--soft) var(--v))}
+.jfd .cer::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid #6d4fe0;box-shadow:0 2px 6px rgba(20,14,50,.3);box-sizing:border-box}.jfd .cer::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #6d4fe0;box-sizing:border-box}
+.jfd .cel{display:flex;justify-content:space-between;margin:2px 40px 0;font-size:11px;line-height:16px;color:var(--sub);white-space:nowrap}.jfd .cel span{width:0;display:flex;justify-content:center}
+.jfd :is(.cdt,.ceo,.ceb,.cer):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .jfd .cdx{all:unset;cursor:pointer;margin-left:auto;height:26px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 11px 0;border-radius:999px;border:1px solid var(--ln);background:var(--in);color:var(--sub);font:700 12px/1 ${F};white-space:nowrap}.jfd .cdx:hover{color:var(--tx);border-color:var(--ac)}.jfd .cdx:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .jfd .ib{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .jfd .ib:focus-visible,.jfd .ck:focus-visible,.jfd .lay:focus-visible,.jfd .mk.nm:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
