@@ -37,8 +37,39 @@
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면(들어가는 집중 조명은 빼고) 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && !String(o.b).startsWith(LT) && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
   // 여러 장면에 걸친 장판은 장면마다 하나씩(gq 장면 끝에 작아지며 사라지므로)
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d = c.d.flatMap(o => o && o.z && o.k !== 'warn' && !o.env && !o.hole && o.gq > o.sq && o.gq < 90 ? Array.from({ length: Math.min(o.gq, n) - o.sq + 1 }, (_, i) => Object.assign({}, o, { sq: o.sq + i, gq: o.sq + i })) : [o]); c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
 
@@ -96,9 +127,11 @@
   // 댄싱 필드 자리: 홀수 칸(첫 폭발 때 안전) → 바로 옆 짝수 칸
   const DFO = GO(R8, [TL(3, 2), TL(4, 3), TL(2, 3), TL(5, 4), TL(3, 4), TL(4, 5), TL(2, 5), TL(5, 2)]), DFE = GO(R8, [TL(4, 2), TL(5, 3), TL(1, 3), TL(6, 4), TL(2, 4), TL(3, 5), TL(2, 6), TL(5, 1)]);
   const COLP = (x, rows) => GO(['T1', 'D1', 'T2', 'D2', 'H1', 'D3', 'H2', 'D4'], rows.flatMap(y => [[x + 6 * Math.sign(x) * -1, y], [x + 6 * Math.sign(x), y]]));
+  const SP8 = { T1: [0, -34], T2: [0, 34], D1: [-40, 0], D2: [40, 0], H1: [-48, -51], D4: [48, -51], D3: [-48, 51], H2: [48, 51] }; // 8비트: 5m 원이 겹치지 않는 여덟 자리
   const LNX = i => -87.5 + 25 * i;
   // 박자 타기: 안전 줄 s 를 뺀 일곱 줄 · 줄 위에서 a~b 행
   const WAV = (safe, a, b, sq, k = 'bad', gq = sq) => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !safe.includes(i)).map(i => BQ([LNX(i), -100 + 25 * a], [LNX(i), -100 + 25 * b], 25, sq, k, gq, { fall: 0 }));
+  const ARR = (safe, sq, a = 0) => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !safe.includes(i)).map(i => ({ z: 'arrow', a: [LNX(i), -97 + 25 * a], b: [LNX(i), -79 + 25 * a], w: 7, k: 'warn', c: SKY, sq, gq: sq })); // 물결이 올 줄에 뜨는 화살표
   const LAN = (i, a, b, sq, gq = sq) => BQ([LNX(i), -100 + 25 * a], [LNX(i), -100 + 25 * b], 25, sq, 'safe', gq, { fall: 0 });
   const LINE8 = (x, y0, st) => GO(['D3', 'D4', 'H1', 'H2', 'D1', 'D2', 'T1', 'T2'], [0, 1, 2, 3, 4, 5, 6, 7].map(i => [x + (i % 2 ? 6 : -6), r1(y0 + st * Math.floor(i / 2) + (i % 2 ? st / 2 - 1 : 0))]));
   const STRIP = (x, w) => GO(['H1', 'D3', 'T1', 'D1', 'T2', 'D2', 'H2', 'D4'], [0, 1, 2, 3, 4, 5, 6, 7].map(i => [x + (i % 2 ? w : -w), [-68, -56, -34, -26, 24, 34, 56, 68][i]]));
@@ -139,7 +172,7 @@
             steps: [
               '[두 번 흔들고 포즈] 이름의 숫자와 든 손을 봄: 서쪽 손(예시) → 동쪽에서 가운데 선 가까이에 섬.',
               '[흔들기 1] 서쪽 절반이 터짐: 아직 움직이지 않음.',
-              '[흔들기 2] 서쪽이 한 번 더 터짐: 숫자를 다 세었으니 곧바로 서쪽으로 건너감.',
+              '[흔들기 2] 서쪽이 한 번 더 터짐: 숫자를 다 세었으니 바로 건너갈 차례.',
               '[포즈] 동쪽 절반이 터짐: 서쪽에서 무사 · 네 번이면 네 번을 세고 건너감.'
             ],
             seq: [
@@ -180,7 +213,7 @@
               { s: '빈 칸', cast: '댄싱 필드', by: DG, mv: DFO, face: 'T1', mk: [] },
               { s: '첫 폭발', cast: '댄싱 필드', by: DG, face: 'T1' },
               { s: '한 칸 옆', cast: '댄싱 필드', by: DG, mv: DFE, face: 'T1' },
-              { s: '모이기', cast: '1비트', by: DG, mv: CLU([0, 34]), face: 'T1', mk: ['H1'], mkc: GRN }
+              { s: '모이기', cast: '1비트', by: DG, mv: S(CLU([0, 34]), { H1: [0, 34] }), face: 'T1', mk: ['H1'], mkc: GRN }
             ],
             roles: RL(), sw: { 2: '두 칸 이상 움직이지 않음 → 같은 두 칸을 번갈아 밟음.' },
             kp: ['두 칸 번갈아', '1비트 = 모이기'] }
@@ -214,7 +247,7 @@
             kp: ['숫자 0 = 조명 안', '두 번'] },
 
           { h: '이 순간을 즐기자 → 박자 타기: 빈 줄 → 다음 빈 줄', en: 'Celebrate Good Times → Ride the Waves', cast: '박자 타기',
-            d: [...D0(), ...WAV([2], 0, 1, 2, 'warn'), LAN(2, 0, 4, 2, 3), ...WAV([2], 0, 3, 3), ...WAV([2], 2, 5, 4), ...WAV([4], 0, 1, 4, 'warn'), LAN(4, 0, 2, 4), ...WAV([2], 4, 7, 5), ...WAV([4], 0, 3, 5), LAN(4, 0, 3, 5)],
+            d: [...D0(), ...WAV([2], 0, 1, 2, 'warn'), ...ARR([2], 2), LAN(2, 0, 4, 2, 3), ...WAV([2], 0, 3, 3), ...WAV([2], 2, 5, 4), ...WAV([4], 0, 1, 4, 'warn'), ...ARR([4], 4), LAN(4, 0, 2, 4), ...WAV([2], 4, 7, 5), ...WAV([4], 0, 3, 5), LAN(4, 0, 3, 5)],
             cap: '박자 타기 = 북쪽에서 일곱 줄의 물결(세 칸 길이)이 한 칸씩 내려옴 · 비어 있는 한 줄만 안전 → 한 칸 띄우고 둘째 물결이 다른 빈 줄로 내려옴 → 그 틈에 줄을 옮김 · 줄은 예시',
             start: 0,
             steps: [
@@ -266,7 +299,7 @@
             kp: ['서쪽부터 차례', '손의 반대쪽'] },
 
           { h: '컴 온! 개구리 댄서: 달볕 걸음 → 8비트 산개', en: 'Frogtourage · Moonburn · Eighth Beats', cast: '컴 온! 개구리 댄서',
-            d: [...D0(), { b: FG, xy: [-25, -96], r: 7, c: FGC, sq: 1, gq: 3, out: 'fade' }, { b: NM(FG, 1), xy: [25, 96], r: 7, c: FGC, nl: 1, sq: 1, gq: 3, out: 'fade' }, ...MB(1, 1, 2, 'warn'), ...MB(1, 1, 3), ...SPZ(GO(R8, [[-14, -38], [38, 0], [-46, -30], [46, 34], [-38, 6], [12, 40], [-50, 72], [50, -72]]), 25, 4)],
+            d: [...D0({ xy: [0, -62] }), { b: FG, xy: [-25, -96], r: 7, c: FGC, sq: 1, gq: 3, out: 'fade' }, { b: NM(FG, 1), xy: [25, 96], r: 7, c: FGC, nl: 1, sq: 1, gq: 3, out: 'fade' }, ...MB(1, 1, 2, 'warn'), ...MB(1, 1, 3), ...SPZ(SP8, 25, 4)],
             cap: '달볕 걸음 = 개구리 둘이 뒷걸음으로 네모를 그리고 그 안(40m × 15m)이 터짐 · 첫 번째는 가운데 두 줄이 안전 → 약 2초 뒤 8비트 = 저마다 반지름 5m → 방금 터진 자리로 흩어짐',
             start: 0,
             steps: [
@@ -279,7 +312,7 @@
               { s: '개구리 둘', cast: '컴 온! 개구리 댄서', by: DG, form: { [DG]: '' }, bm: { [DG]: [0, 0] }, mv: STRIP(0, 10), face: 'T1', uface: { [FG]: 0, [NM(FG, 1)]: 180 }, mk: [] },
               { s: '네모 긋기', cast: '달볕 걸음', by: FG, bm: { [FG]: [-25, 96], [NM(FG, 1)]: [25, -96] }, face: 'T1', uface: { [FG]: 0, [NM(FG, 1)]: 180 } },
               { s: '바깥 폭발', cast: '달볕 걸음', by: FG, face: 'T1', uface: { [FG]: 0, [NM(FG, 1)]: 180 } },
-              { s: '산개', cast: '8비트', by: DG, mv: GO(R8, [[-14, -38], [38, 0], [-46, -30], [46, 34], [-38, 6], [12, 40], [-50, 72], [50, -72]]), face: 'T1', mk: R8, mkc: ORA }
+              { s: '산개', cast: '8비트', by: DG, mv: SP8, face: 'T1', mk: R8, mkc: ORA }
             ],
             roles: RL(), sw: { 3: '달볕 걸음이 먼저 터짐 → 터지는 것을 본 뒤 흩어지기.' },
             kp: ['안 그은 줄', '터진 뒤 산개'] }
@@ -313,7 +346,7 @@
             cap: '조명이 셋 · 디버프는 약 10초와 44초 → 첫 조명 → 달볕 걸음 안전 줄에서 네 번 흔들고 포즈 → 두 번 흔들고 포즈 → 둘째 달볕 걸음에 안 걸리는 조명으로 · 순서와 줄은 예시',
             start: 0,
             steps: [
-              '[디스코 지옥] 조명 셋과 개구리 둘이 나타남: 개구리는 잠시 두고 조명으로 셋 · 셋 · 둘씩.',
+              '[디스코 지옥] 전체 피해와 함께 조명 셋과 개구리 둘이 나타남: 개구리는 잠시 두고 조명으로 셋 · 셋 · 둘씩.',
               '[첫 디버프] 약 10초 뒤 디버프가 끝남: 조명 안에서 넘김.',
               '[달볕 걸음 + 네 번] 바깥 줄과 동쪽 절반이 터짐(예시): 가운데 두 줄 가운데 서쪽 줄에서 무사.',
               '[포즈] 서쪽 절반이 터짐: 선을 넘어 동쪽으로 · 새 개구리 둘이 나타남.',
@@ -333,11 +366,11 @@
             kp: ['개구리 줄 → 조명 고르기'] },
 
           { h: '반복: 댄서 집합부터 쓰러질 때까지', en: 'Loop', cast: '이 순간을 즐기자',
-            d: [...D0()],
+            d: [...D0(), AIM([-20, -29], 45, 1, 'bad', { ok: ['T1'], dl: 0.5 }), AIM([25, -29], 45, 1, 'bad', { ok: ['T2'], dl: 0.5 })],
             cap: '숨은 명곡 뒤 댄서 집합 → 박자 타기 → 디스코 지옥 2 → 댄싱 필드 순서로 되풀이 · 새 기술은 없음',
             start: 0,
             steps: [
-              '[숨은 명곡] 두 탱커가 북서쪽과 북동쪽으로 벌어짐: 이 공격이 되풀이의 신호.',
+              '[숨은 명곡] 두 탱커가 북서쪽과 북동쪽으로 벌어져 부채꼴을 받음: 이 공격이 되풀이의 신호.',
               '[이 순간을 즐기자] 전체 피해를 넘기고 같은 순서를 다시 풂: 레츠 댄스! → 박자 타기 → 디스코 지옥 → 댄싱 필드.'
             ],
             seq: [
@@ -387,8 +420,8 @@
   const GC = (r, sq, k, o) => AIM(G8[r], 45, sq, k || 'bad', o);
   // 알파 · 베타: 북쪽부터 8 · 13 · 18 · 23초 / s = -1 서쪽 · 1 동쪽
   const AB4 = [['T1', 'D3'], ['T2', 'D4'], ['H1', 'D1'], ['H2', 'D2']], ABY = [-38, -14, 14, 38];
-  const ABP = s => Object.fromEntries(AB4.flatMap(([a, b], i) => [[a, [9 * s, ABY[i]]], [b, [19 * s, ABY[i]]]]));
-  const BOOM = (i, s, sq) => [ON(AB4[i][0], [9 * s, ABY[i]], 10, sq, 'buf', sq, { c: '#ff70c0', ok: AB4[i] }), ON(AB4[i][1], [19 * s, ABY[i]], 10, sq, 'buf', sq, { c: '#60c8ff', ok: AB4[i] })];
+  const ABP = s => Object.fromEntries(AB4.flatMap(([a, b], i) => [[a, [10 * s, ABY[i]]], [b, [17 * s, ABY[i]]]]));
+  const BOOM = (i, s, sq) => [ON(AB4[i][0], [10 * s, ABY[i]], 10, sq, 'buf', sq, { c: '#ff70c0', ok: AB4[i] }), ON(AB4[i][1], [17 * s, ABY[i]], 10, sq, 'buf', sq, { c: '#60c8ff', ok: AB4[i] })];
   const FR4 = (pts, sq, gq, off = 0) => pts.map((p, i) => Object.assign({ b: NM(FG, i + off), xy: p, r: 7, c: FGC, nl: i + off ? 1 : 0, sq }, gq ? { gq, out: 'fade' } : {}));
   const FRC = (from, to, sq, k = 'bad', o) => CN(from, Math.round(Math.atan2(to[0] - from[0], -(to[1] - from[1])) * 180 / Math.PI + 360) % 360, 45, sq, k, sq, o);
   const DIA = d => [[-d, -d], [d, -d], [d, d], [-d, d]], CRO = d => [[0, -d], [d, 0], [0, d], [-d, 0]];
@@ -566,7 +599,7 @@
         wake: '3분 53초 · 신청곡 예약이 먼저 걸리고, 박자 타기가 끝난 뒤 흔들고 포즈에서 나옴.',
         cards: [
           { h: '박자 타기 + 4비트 · 8비트: 빈 줄 둘에 네 명씩', en: 'Ride the Waves + Quarter / Eighth Beats', cast: '박자 타기',
-            d: [...D0(), ...WAV([1, 4], 0, 1, 1, 'warn'), LAN(1, 0, 8, 1), LAN(4, 0, 8, 1), ...WAV([1, 4], 0, 4, 2), ...PAIR([[-62.5, 22], [-62.5, -50], [12.5, 22], [12.5, -50]], 20, 2), ...WAV([1, 4], 4, 8, 3), LAN(2, 0, 4, 3), LAN(5, 0, 4, 3), ...WAV([2, 5], 0, 1, 3, 'warn'), ...WAV([1, 2, 4, 5], 0, 8, 4), BQ([-62.5, -100], [-62.5, -25], 25, 4, 'bad', 4, { fall: 0 }), BQ([12.5, -100], [12.5, -25], 25, 4, 'bad', 4, { fall: 0 }), BQ([-37.5, 0], [-37.5, 100], 25, 4, 'bad', 4, { fall: 0 }), BQ([37.5, 0], [37.5, 100], 25, 4, 'bad', 4, { fall: 0 }), ...SPZ({ T1: [-62.5, 48], D1: [-62.5, 12], H1: [-37.5, -32], D3: [-37.5, -68], T2: [12.5, 48], D2: [12.5, 12], H2: [37.5, -32], D4: [37.5, -68] }, 25, 4)],
+            d: [...D0(), ...WAV([1, 4], 0, 1, 1, 'warn'), ...ARR([1, 4], 1), LAN(1, 0, 8, 1), LAN(4, 0, 8, 1), ...WAV([1, 4], 0, 4, 2), ...PAIR([[-62.5, 22], [-62.5, -50], [12.5, 22], [12.5, -50]], 20, 2), ...WAV([1, 2, 4, 5], 0, 7, 3), ...WAV([0, 1, 3, 4, 6, 7], 3, 7, 3), LAN(2, 0, 3, 3), LAN(5, 0, 3, 3), ...WAV([0, 2, 3, 5, 6, 7], 0, 1, 3, 'warn'), ...ARR([0, 2, 3, 5, 6, 7], 3), /* 바깥 줄(0 · 3 · 6 · 7)은 두 물결이 이어져 내내 위험 */ ...WAV([1, 2, 4, 5], 0, 8, 4), BQ([-62.5, -100], [-62.5, -25], 25, 4, 'bad', 4, { fall: 0 }), BQ([12.5, -100], [12.5, -25], 25, 4, 'bad', 4, { fall: 0 }), BQ([-37.5, 0], [-37.5, 100], 25, 4, 'bad', 4, { fall: 0 }), BQ([37.5, 0], [37.5, 100], 25, 4, 'bad', 4, { fall: 0 }), ...SPZ({ T1: [-62.5, 48], D1: [-62.5, 12], H1: [-37.5, -32], D3: [-37.5, -68], T2: [12.5, 48], D2: [12.5, 12], H2: [37.5, -32], D4: [37.5, -68] }, 25, 4)],
             cap: '박자 타기 = 북쪽에서 물결이 한 칸씩 내려옴 · 빈 줄은 둘(1조 서쪽 줄 · 2조 동쪽 줄) → 둘째 물결부터 북쪽 절반의 빈 줄이 한 칸 옆으로 바뀜 · 그 사이 4비트(둘씩 4m 쉐어)와 8비트(저마다 5m)가 한 번씩, 순서는 시전 이름으로 · 줄과 순서는 예시 · 북쪽부터 원거리 딜러 → 힐러 → 근거리 딜러 → 탱커',
             start: 0,
             steps: [
@@ -586,7 +619,7 @@
             kp: ['1조 서 · 2조 동', '북쪽 넷만 한 칸 옆'] },
 
           { h: '안에서 밖으로 · 밖에서 안으로 → 세 번 흔들고 포즈 → 신청곡', en: 'Inside Out / Outside In → 3-snap Twist & Drop the Needle', cast: '안에서 밖으로',
-            d: [...D0({ xy: [0, 0] }), ...WAV([1, 4], 4, 8, 1), ZC(C0, 35, 1), DN(C0, 25, 200, 2), HF('E', 3), HF('W', 4), BQ([0, 0], [0, -110], 40, 5, 'buf', 5, { c: GRN }), BQ([0, 0], [0, 110], 40, 5, 'buf', 5, { c: GRN })],
+            d: [...D0({ xy: [-24, 18] }), ...WAV([2, 5], 5, 8, 1), ZC(C0, 35, 1), DN(C0, 25, 200, 2), HF('E', 3), HF('W', 4), BQ([0, 0], [0, -110], 40, 5, 'buf', 5, { c: GRN }), BQ([0, 0], [0, 110], 40, 5, 'buf', 5, { c: GRN })],
             cap: '물결이 남쪽 절반을 지나는 동안 시전 → 모두 북쪽 절반에서: 안에서 밖으로 = 7m 원 → 5m 밖 도넛 · 밖에서 안으로 = 도넛 → 원 → 흔들고 포즈와 예약해 둔 신청곡 → 숨은 명곡 · 이 순간을 즐기자 · 이름과 방향은 예시',
             start: 0,
             steps: [
@@ -621,7 +654,7 @@
               '[8비트] 달볕 걸음과 저마다 5m 원이 함께 터짐: 네 꼭짓점에서 무사 · 4비트면 둘씩 가운데로 모임.'
             ],
             seq: [
-              { s: '개구리 넷', cast: '컴 온! 개구리 댄서', by: DG, mv: { T1: [0, -26], T2: [0, 26], D1: [-24, -16], D2: [24, 16], H1: [24, -34], H2: [-24, 34], D3: [-24, -44], D4: [24, 44] }, face: 0, uface: { [FG]: 0, [NM(FG, 1)]: 0, [NM(FG, 2)]: 270, [NM(FG, 3)]: 270 }, mk: [] },
+              { s: '개구리 넷', cast: '컴 온! 개구리 댄서', by: DG, mv: { T1: [0, -26], T2: [0, 26], D1: [-40, -12], D2: [40, 12], H1: [40, -16], H2: [-40, 16], D3: [-46, -32], D4: [46, 32] }, face: 0, uface: { [FG]: 0, [NM(FG, 1)]: 0, [NM(FG, 2)]: 270, [NM(FG, 3)]: 270 }, mk: [] },
               { s: '꺾는 쪽', cast: '달볕 걸음', by: FG, bm: { [FG]: [[-25, 96], [-96, 96]], [NM(FG, 1)]: [[25, 96], [96, 96]], [NM(FG, 2)]: [[96, -50], [96, -4]], [NM(FG, 3)]: [[96, 50], [96, 14]] }, face: 0 },
               { s: '북 · 남', cast: '달볕 걸음', by: FG, mv: { D3: [-19.5, -94], H1: [19.5, -94], D1: [-19.5, -57], T1: [19.5, -57], T2: [-19.5, 57], D2: [19.5, 57], H2: [-19.5, 94], D4: [19.5, 94] }, face: 0 },
               { s: '산개', cast: '8비트', by: DG, face: 0, mk: R8, mkc: ORA }
@@ -658,7 +691,7 @@
         wake: '6분 14초 · 두 번째 댄서 집합. 알파 · 베타 디버프는 없음.',
         cards: [
           { h: '밤의 열기 앙코르 → 레츠 댄스, 댄스, 댄스!: 앞뒤까지 네 방향', en: 'Arcady Night Encore · Let\'s Dance! Remix · Let\'s Pose!', cast: '레츠 댄스, 댄스, 댄스!',
-            d: [...D0(), ...FRS(), FT(0, 2), HF('N', 2), FT(1, 3), HF('E', 3), FT(2, 4), HF('S', 4), FT(3, 5), HF('W', 5)],
+            d: [...D0(), ...FRS(), ZC(C0, 35, 1, 'bad', 1, { dl: 0.5 }), FT(0, 2), HF('N', 2), FT(1, 3), HF('E', 3), FT(2, 4), HF('S', 4), FT(3, 5), HF('W', 5)],
             cap: '아르카디아의 밤의 열기 앙코르 = 겟 다운! 여덟 번(첫 번째와 같은 자리) → 레츠 댄스, 댄스, 댄스! = 동서남북 가운데 한 방향 절반이 1.5초마다 여덟 번 · 개구리 넷씩 네 방향이 한 번씩 두 묶음 → 레츠 포즈! · 순서는 예시',
             start: 0,
             steps: [
@@ -705,8 +738,8 @@
             kp: ['손 반대쪽 둘이 겹치는 곳'] },
 
           { h: '달볕 걸음 + 백업 댄스 두 번: 탱커 · 힐러 유도 → 딜러 유도', en: 'Moonburn + Back-up Dance ×2', cast: '백업 댄스',
-            d: [...D0(), ...FR4([[-25, -96], [25, 96]], 1, 2), ...MB(1, 1, 1, 'warn'), ...FR4(DIA(25), 1, 2, 2), ...MB(1, 1, 2), ...[[-19, -39], [19, -39], [19, 39], [-19, 39]].map((p, i) => FRC(DIA(25)[i], p, 2, 'bad', { ok: [['T1'], ['H2'], ['T2'], ['H1']][i] })),
-              ...FR4([[-50, -96], [50, 96]], 3, 4, 6), ...MB(1, 0, 3, 'warn'), ...FR4(DIA(25), 3, 4, 8), ...MB(1, 0, 4), ...[[-57, -32], [57, -32], [57, 32], [-57, 32]].map((p, i) => FRC(DIA(25)[i], p, 4, 'bad', { ok: [['D3'], ['D4'], ['D2'], ['D1']][i] }))],
+            d: [...D0(), ...FR4([[-25, -96], [25, 96]], 1, 2), ...MB(1, 1, 1, 'warn'), ...FR4(DIA(25), 1, 4, 2), ...MB(1, 1, 2), ...[[-19, -39], [19, -39], [19, 39], [-19, 39]].map((p, i) => FRC(DIA(25)[i], p, 2, 'bad', { ok: [['T1'], ['H2'], ['T2'], ['H1']][i] })),
+              ...FR4([[-50, -96], [50, 96]], 3, 4, 6), ...MB(1, 0, 3, 'warn'), ...MB(1, 0, 4), ...[[-64, -36], [64, -36], [64, 36], [-64, 36]].map((p, i) => FRC(DIA(25)[i], p, 4, 'bad', { ok: [['D3'], ['D4'], ['D2'], ['D1']][i] }))],
             cap: '개구리 둘의 달볕 걸음(안쪽 또는 바깥쪽 안전)과 대각선 개구리 넷의 백업 댄스가 함께 → 첫 번째는 탱커와 힐러가 유도하고 딜러는 가운데, 두 번째는 반대 · 1번 T1 · D3 / 2번 H2 · D4 / 3번 T2 · D2 / 4번 H1 · D1 · 첫 번째가 안쪽이면 두 번째는 바깥쪽 · 배치는 예시',
             start: 0,
             steps: [
@@ -716,10 +749,10 @@
               '[백업 댄스 2] 부채꼴 넷이 딜러에게: 탱커와 힐러는 서쪽 끝과 동쪽 끝 가운데 높이에서 무사.'
             ],
             seq: [
-              { s: '안쪽 안전', cast: '달볕 걸음', by: FG, form: { [DG]: '' }, bm: { [FG]: [-25, 40], [NM(FG, 1)]: [25, -40] }, mv: { T1: [-19, -39], H2: [19, -39], T2: [19, 39], H1: [-19, 39], D3: [-8, -15], D4: [8, -15], D1: [-8, 15], D2: [8, 15] }, face: 0, uface: { [FG]: 0, [NM(FG, 1)]: 180, [NM(FG, 2)]: 315, [NM(FG, 3)]: 45, [NM(FG, 4)]: 135, [NM(FG, 5)]: 225 }, mk: TH, mkc: ORA },
-              { s: '부채꼴 1', cast: '백업 댄스', by: FG, bm: { [FG]: [-25, 96], [NM(FG, 1)]: [25, -96] }, face: 0, uface: { [FG]: 0, [NM(FG, 1)]: 180, [NM(FG, 2)]: 24, [NM(FG, 3)]: 336, [NM(FG, 4)]: 204, [NM(FG, 5)]: 156 } },
-              { s: '바깥쪽 안전', cast: '달볕 걸음', by: FG, bm: { [NM(FG, 6)]: [-50, 40], [NM(FG, 7)]: [50, -40] }, mv: { D3: [-57, -32], D4: [57, -32], D2: [57, 32], D1: [-57, 32], T1: [-82, -7], H1: [-70, 7], H2: [82, -7], T2: [70, 7] }, face: 0, uface: { [NM(FG, 6)]: 0, [NM(FG, 7)]: 180, [NM(FG, 8)]: 315, [NM(FG, 9)]: 45, [NM(FG, 10)]: 135, [NM(FG, 11)]: 225 }, mk: DP, mkc: ORA },
-              { s: '부채꼴 2', cast: '백업 댄스', by: FG, bm: { [NM(FG, 6)]: [-50, 96], [NM(FG, 7)]: [50, -96] }, face: 0, uface: { [NM(FG, 6)]: 0, [NM(FG, 7)]: 180, [NM(FG, 8)]: 282, [NM(FG, 9)]: 78, [NM(FG, 10)]: 102, [NM(FG, 11)]: 258 } }
+              { s: '안쪽 안전', cast: '달볕 걸음', by: FG, form: { [DG]: '' }, bm: { [FG]: [[-96, -96], [-96, 40]], [NM(FG, 1)]: [[96, 96], [96, -40]] }, mv: { T1: [-19, -39], H2: [19, -39], T2: [19, 39], H1: [-19, 39], D3: [-8, -15], D4: [8, -15], D1: [-8, 15], D2: [8, 15] }, face: 0, uface: { [FG]: 0, [NM(FG, 1)]: 180, [NM(FG, 2)]: 315, [NM(FG, 3)]: 45, [NM(FG, 4)]: 135, [NM(FG, 5)]: 225 }, mk: TH, mkc: ORA },
+              { s: '부채꼴 1', cast: '백업 댄스', by: FG, bm: { [FG]: [[-96, 96], [-25, 96]], [NM(FG, 1)]: [[96, -96], [25, -96]] }, face: 0, uface: { [FG]: 90, [NM(FG, 1)]: 270, [NM(FG, 2)]: 24, [NM(FG, 3)]: 336, [NM(FG, 4)]: 204, [NM(FG, 5)]: 156 } },
+              { s: '바깥쪽 안전', cast: '달볕 걸음', by: FG, bm: { [NM(FG, 6)]: [-50, 40], [NM(FG, 7)]: [50, -40] }, mv: { D3: [-64, -36], D4: [64, -36], D2: [64, 36], D1: [-64, 36], T1: [-82, -7], H1: [-70, 7], H2: [82, -7], T2: [70, 7] }, face: 0, uface: { [NM(FG, 6)]: 0, [NM(FG, 7)]: 180, [NM(FG, 2)]: 286, [NM(FG, 3)]: 74, [NM(FG, 4)]: 106, [NM(FG, 5)]: 254 }, mk: DP, mkc: ORA },
+              { s: '부채꼴 2', cast: '백업 댄스', by: FG, bm: { [NM(FG, 6)]: [-50, 96], [NM(FG, 7)]: [50, -96] }, face: 0, uface: { [NM(FG, 6)]: 0, [NM(FG, 7)]: 180, [NM(FG, 2)]: 286, [NM(FG, 3)]: 74, [NM(FG, 4)]: 106, [NM(FG, 5)]: 254 } }
             ],
             roles: [['1번 · 첫 유도', ''], ['3번 · 첫 유도', ''], ['4번 · 첫 유도', '광역 치유'], ['2번 · 첫 유도', '광역 치유'], ['4번 · 둘째 유도', ''], ['3번 · 둘째 유도', ''], ['1번 · 둘째 유도', ''], ['2번 · 둘째 유도', '']],
             sw: { 1: '유도하지 않는 네 명은 개구리에서 더 멀어야 함 → 먼저 맞은 사람이 또 맞으면 사망.' },
@@ -833,7 +866,7 @@
     audit: '크루저급(영웅) 1 새로 씀(황금 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 1020 아르카디아 선수권: 크루저급(영웅) 1 · 댄싱 그린(BNpcName 13778) · 개구리 댄서(13779) · 집중 조명(13780) · 숨은 명곡(A721 · A722 45도) · 신청곡 A / B 예약(A780 · A781) · 두 번 / 세 번 / 네 번 흔들고 포즈 후 신청곡(A728~A742 · A4DB~A4E0) · 신청곡 A(A783 45도) · 신청곡 B(A784 50m × 8m) · 이 순간을 즐기자(A723) · 디스코 지옥(A756) · 야유 폭탄(A758) · 댄싱 필드(A752 · A753 5m 칸) · 안에서 밖으로 / 밖에서 안으로(A77C~A77F · 93C2~93C5 7m · 5~40m) · 댄서 집합(9A32) · 아르카디아의 밤의 열기(A760) · 겟 다운!(9BE4 · A762~A765) · 레츠 댄스!(A76A · A76D · A76E · 9BDD) · 음향 폭발 · 무음 폭발 · 음향 대폭발(A766~A769 · 9A33~9A36 2m) · 레츠 포즈!(A76F · A770) · 박자 타기(A754 · A755) · 4비트(A75B · A75C 4m) · 8비트(A75D · A75E 5m) · 컴 온! 개구리 댄서(A75F) · 달볕 걸음(A773 · A774 40m × 15m) · 백업 댄스(A777 · A778 45도) · 아르카디아의 밤의 열기 앙코르(A370) · 레츠 댄스, 댄스, 댄스!(A390~A395) · 신나게 춤추자(A724 · A725 · A775 · A776 180도) · 최종 집합(A4E1) · 광적인 밤의 열기(A779).'
       + ' 자료: 한국 공략 시트 둘(시각 · 징 · 산개 자리 · 조명 담당 · 유도 순서) · 공개 타임라인(cactbot r5s) · 공개 모듈(BossmodReborn M05S: 조명 여덟의 자리 · 물결의 빈 줄 · 원과 도넛 크기 · 겟 다운! 순서) · 일본 공략 글(안전지대 보는 법). 시트의 자리는 한국 파티 찾기에서 널리 쓰는 방식으로 다른 한국 글에도 같은 이름으로 나옴.'
       + ' 확인 못 함: 영문 위키의 영웅 문서에는 기술 설명이 없음 · 박자 타기 물결이 비트가 터지는 순간 정확히 몇째 칸에 있는지(그림은 앞 절반 · 뒤 절반으로 나눔) · 개구리가 네모를 긋는 정확한 길 · 댄서 집합 때 보스와 개구리가 보는 방향(그림은 남쪽 · 손의 동서남북만 봄) · 대상 · 방향 · 배치는 모두 무작위라 그림은 예시 · 영상 공략은 자동 접근이 막혀 보지 못함.'
-      + ' 그림에서 줄인 것: 백업 댄스는 조명과 개구리 배치 네 가지 가운데 하나만 그림 · 디스코 지옥 1의 바둑판 여덟 번 가운데 네 번만 그림.'
+      + ' 신청곡 A 는 영문 자료들이 역할별로 모여 받는 부채꼴로 적음 → 여기서는 한국 공략 시트의 고정 산개(한 명씩 따로 받음)를 따름. 그림에서 줄인 것: 백업 댄스는 조명과 개구리 배치 네 가지 가운데 하나만 그림 · 디스코 지옥 1의 바둑판 여덟 번 가운데 네 번만 그림.'
       + ' 엔진 바람: 바둑판 바닥을 한 장으로 그리는 장판(지금은 칸마다 따로 그림) · 디버프 남은 시간 표시 · 개구리의 뒷걸음(지금은 앞으로 걸음).'
   });
 })();
