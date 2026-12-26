@@ -109,7 +109,7 @@ H.add({
 
 **자주 쓰는 엔진 기능** — 정확한 문법과 예시 카드는 `arena3d.js` 에서 키워드로 찾는다.
 - 17-c: `pface` · `beam{from,to,part}` · 장판 `on:'H1'`(사람 따라감) · 유닛 `dead:1` / `up` · `out:'swap'|'fade'` · `form` · 몹별 `face` · `part`(머리 여럿) · `coil`
-- 17-d(선택 사항): `paint` / `rim` / `occ` · `recolor` / `size` / `spin` / `pose` / `idle` · `bm` 의 `dl` / `end` / `leap` / `tp` · 날기 `blink` · 연속 돌진 · `slide` · `mvAfter` 목록 · `hop` 경로 · 유닛 `on`(사람 위) / `carry` · 장판 `chase` / `path` · 직선 `aim` / `rot` · 몹 머리 징 · `clip`(`clip:1` = 전장 모양 · `clip:'plat'` = 가운데 바닥과 발판 위에만) · `til` · 넉백 화살표 · 날아가는 직선 · `z:'shadow'` · `falloff` · `walkIn` `avoid`/`via` · `ride y:'top'` · `float` · `hide` / `show` · `dim` · `pre`
+- 17-d(선택 사항): `paint` / `rim` / `occ` · `recolor` / `size` / `spin` / `pose` / `idle` · `bm` 의 `dl` / `end` / `leap` / `tp` · 날기 `blink` · 연속 돌진 · `slide` · `mvAfter` 목록 · `hop` 경로 · 유닛 `on`(사람 위) / `carry` · 장판 `chase` / `path` · 직선 `aim` / `rot` · 몹 머리 징 · `clip`(`clip:1` = 전장 모양 · `clip:'plat'` = 전장 바닥과 발판 위에만 · `clip:'plats'` = 발판 위에만(길 · 돌린 네모 · 여섯모 발판 포함) · 사람을 따라가거나 도는 장판도 그때그때 다시 잘림) · `til` · 넉백 화살표 · 날아가는 직선 · `z:'shadow'` · `falloff` · `walkIn` `avoid`/`via` · `ride y:'top'` · `float` · `hide` / `show` · `dim` · `pre`
 - 엔진에 없는 효과가 필요하면 데이터로 가장 가깝게 만들고, `audit` 에 「엔진 바람」으로 적는다. 엔진(`arena3d.js`)은 공략 작업 중에 고치지 않는다.
 
 **3D 원칙**

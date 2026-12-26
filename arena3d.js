@@ -969,10 +969,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       fragmentShader: 'varying float vH;uniform vec3 uColor;uniform float uOp;uniform float uPulse;void main(){float a=uOp*uPulse*pow(1.0-vH,1.6);gl_FragColor=vec4(uColor,a);}',
       transparent: true, depthWrite: false, side: T.DoubleSide
     }));
-    function wallGeo(loops, h) {
+    function wallGeo(loops, h, seg, nt) { // seg = 닫지 않은 선분([a, b] 두 점씩)
       const pos = [], uv = [];
       loops.forEach(pts => {
-        for (let i = 0; i < pts.length; i++) {
+        for (let i = 0; i < (seg ? 1 : pts.length); i++) {
           const a = pts[i], b = pts[(i + 1) % pts.length];
           pos.push(a.x, 0, a.y, b.x, 0, b.y, b.x, h, b.y, a.x, 0, a.y, b.x, h, b.y, a.x, h, a.y);
           uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
@@ -981,9 +981,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      return track(g);
+      return nt ? g : track(g);
     }
 
+    let CUTE = null; const cutEdges = (loops, skip) => { const out = []; loops.forEach(q => q.forEach((a, i) => { const b = q[(i + 1) % q.length], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3)); let run = null;
+      for (let k = 0; k < n; k++) { const p0 = { x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n }, p1 = { x: a.x + (b.x - a.x) * (k + 1) / n, y: a.y + (b.y - a.y) * (k + 1) / n }; if (skip((p0.x + p1.x) / 2, (p0.y + p1.y) / 2)) { run = null; continue; } if (run) run[1] = p1; else out.push(run = [p0, p1]); } })); return out; };
     let NOLIFT = false, zIndex = 0, ZCOL = null; // ZCOL: 장판 하나에 c(색)를 따로 준 경우 (보라 장판 등)
     function zone(shape, kind, flat) {
       let fill = pal[kind] || pal.bad, stroke = pal[kind + 'S'] || pal.badS;
@@ -1000,12 +1002,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const lineOp = Math.max(0.6, stroke.a);
       // 예고(warn) 장판은 점선 테두리 + 옅은 채움 → 진짜 장판(bad)과 바로 구분
       const lineMat = track(kind === 'warn' ? new T.LineDashedMaterial({ color: stroke.hex, transparent: true, opacity: 1, dashSize: 2.2, gapSize: 1.6 }) : new T.LineBasicMaterial({ color: stroke.hex, transparent: true, opacity: lineOp }));
-      loops.forEach(pts => {
-        const lg = track(new T.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p => V(p.x, y + 0.05, p.y))));
-        const l = new T.Line(lg, lineMat); if (kind === 'warn') l.computeLineDistances(); l.renderOrder = 2; g.add(l);
-      });
+      const segs = CUTE ? cutEdges(loops, CUTE.skip) : null; // 이웃 발판과 맞닿은 안쪽 경계는 선 · 벽을 안 그림
+      if (CUTE) [m.material].forEach(q => { q.stencilWrite = true; q.stencilRef = CUTE.ref; q.stencilFunc = T.NotEqualStencilFunc; q.stencilZPass = T.ReplaceStencilOp; });
+      const lines = segs ? [new T.LineSegments(track(new T.BufferGeometry().setFromPoints(segs.flat().map(p => V(p.x, y + 0.05, p.y)))), lineMat)] : loops.map(pts => new T.Line(track(new T.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p => V(p.x, y + 0.05, p.y)))), lineMat));
+      lines.forEach(l => { if (kind === 'warn') l.computeLineDistances(); l.renderOrder = 2; g.add(l); });
       const wm = wallMat(stroke, kind === 'bad' ? 0.55 : 0.4);
-      const wall = new T.Mesh(wallGeo(loops, ZH[kind] || 8), wm);
+      const wall = new T.Mesh(segs ? wallGeo(segs, ZH[kind] || 8, 1) : wallGeo(loops, ZH[kind] || 8), wm);
       wall.position.y = y; wall.renderOrder = 3;
       g.add(wall);
       if (kind === 'bad') animators.push(t => { wm.uniforms.uPulse.value = 0.75 + 0.25 * Math.sin(t * 3); });
@@ -1018,7 +1020,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (sh && flat !== 1 && !NOLIFT) { const h = liftOf(sh); if (h > zy && zy >= 0) zy = h; }
       if (zy < 0) { const sz = new T.Box3().setFromObject(g).getSize(V(0, 0, 0)), rr = Math.max(sz.x, sz.z) / 2; if (PITS.some(p => Math.hypot(c.x - p.x, c.z - p.z) + rr > p.r * 0.62)) zy = 0; } // 구덩이보다 큰 장판은 바닥 높이
       g.position.set(c.x, zy, c.z);
-      g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone() };
+      g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone(), lines, kind };
       if (sh && !NOLIFT && flat !== 1) { const n = sh.o.length, st = Math.max(1, Math.round(n / 14)); g.userData.z.smp = sh.o.filter((_, j) => j % st === 0).map(p => [(p[0] - c.x) * 0.86, (p[1] - c.z) * 0.86]); } // 움직이는 장판이 낮은 발판을 밟았는지 볼 점
       if (zy > 0 && TALLT.some(p => onPlat(p, c.x, c.z))) g.userData.z.live = 1; // 때가 있는 높은 발판 위 장판: 발판이 오기 전 · 사라진 뒤엔 바닥으로
       G.zones.add(g);
@@ -1342,7 +1344,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
      *  z:'shadow' {from:'보스'|[x,y]|{at}, block:['바위', [x,y], …], len:반지름(기본 110), br:가리는 반지름} → from 에서 퍼지는 큰 장판에서
      *          가리는 것 뒤쪽 그림자만 도려냄(초록 = 숨는 자리) · safe:0 이면 초록 없이 구멍만
      *  z:'donut' n1:8 (clip 과 함께) → 안쪽 구멍이 여러 각(8 = 팔각형) · r1 = 가운데에서 변까지
-     *  clip:1 → 전장 모양대로 자름 · clip:'plat' (원 · 부채꼴 · 띠) → 가운데 바닥과 발판 위에만 그림
+     *  clip:1 → 전장 모양대로 자름 · clip:'plat' (원 · 부채꼴 · 띠 · 도넛) → 가운데 바닥과 발판(통로 · 돌린 네모 포함) 위에만 그림 · clip:'plats' → 가운데 바닥을 빼고 발판 위에만
+     *          on · aim · rot · chase · path 로 움직이는 장판도 지금 자리 · 지금 방향에서 다시 자름
      *  falloff:1 (원 · 도넛 · 부채꼴) → 가운데가 진하고 멀수록 옅어지는 장판(거리 감쇠) · 경계 벽 없음 · falloff:0.3 = 안쪽 30% 까지는 꽉 찬 색 */
     const pt0 = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v);
     const clipArea = o => { const R = typeof o.clip === 'number' && o.clip > 1 ? o.clip : 100;
@@ -1355,10 +1358,17 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         for (let j = 0; j < inp.length; j++) { const P0 = inp[j], Q0 = inp[(j + 1) % inp.length], cp = cr(P0), cq = cr(Q0);
           if (cp >= 0) out.push(P0); if ((cp >= 0) !== (cq >= 0)) { const t = cp / (cp - cq); out.push([P0[0] + (Q0[0] - P0[0]) * t, P0[1] + (Q0[1] - P0[1]) * t]); } } }
       return out; };
-    // clip:'plat' → 가운데 바닥과 네모 · 둥근 발판 위에만 그림(발판 사이 허공은 비움). 바닥마다 한 조각씩
-    const platAreas = () => [clipArea({ clip: 1 }), ...PLATS.filter(p => p.o.plat !== 'pit' && p.o.plat !== 'path').map(p => p.o.plat === 'box' ? [[p.x - p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z + p.d / 2], [p.x - p.w / 2, p.z + p.d / 2]] : ringPts(p.x, p.z, p.r, 48))];
+    // clip:'plat' · 'plats' → (가운데 바닥과) 발판 위에만 그림(발판 사이 허공은 비움). 바닥마다 한 조각씩 · 그 장판이 나오는 장면에 없는 발판은 뺌
+    const platPts = p => p.pts || (p.a ? (() => { const L = p.len || 1, nx = -(p.b[1] - p.a[1]) / L * p.w / 2, nz = (p.b[0] - p.a[0]) / L * p.w / 2; return [[p.a[0] + nx, p.a[1] + nz], [p.b[0] + nx, p.b[1] + nz], [p.b[0] - nx, p.b[1] - nz], [p.a[0] - nx, p.a[1] - nz]]; })() : p.o.plat === 'box' ? [[p.x - p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z + p.d / 2], [p.x - p.w / 2, p.z + p.d / 2]] : p.o.plat === 'hex' ? Array.from({ length: 6 }, (_, i) => { const a = (30 + i * 60 - (p.o.rot || 0)) * Math.PI / 180 + Math.PI / 6; return [p.x + Math.cos(a) * p.r, p.z + Math.sin(a) * p.r]; }) : ringPts(p.x, p.z, p.r, 48));
+    const platAreas = o => [...(o.clip === 'plats' ? [] : [clipArea({ clip: 1 })]), ...PLATS.filter(p => p.o.plat !== 'pit' && p.o.topple == null && !(+p.o.sq > (+o.sq || 0)) && !(p.o.gq != null && p.o.gq !== false && +p.o.gq < (+o.sq || 0))).map(p => Object.assign(platPts(p).slice(), { ah: p.h }))];
+    const insetC = C => { const x = C.reduce((s, p) => s + p[0], 0) / C.length, z = C.reduce((s, p) => s + p[1], 0) / C.length; return C.map(p => [x + (p[0] - x) * 0.995, z + (p[1] - z) * 0.995]); };
     const polyArea = q => Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
-    const platZones = (pts, k, idx) => platAreas().forEach(C => { const q = clipPoly(pts, C); if (q.length > 2 && polyArea(q) > 1) add('zone', zone(polyShape(q), k), { idx }); });
+    let CREF = 0; const platZones = (o, pts, hole, k, idx, done) => { const A = platAreas(o), move = !!(o.on || o.aim != null || (o.rot && typeof o.rot === 'object') || typeof o.chase === 'string' || (o.path && typeof o.path === 'object')), ref = (CREF++ % 250) + 1;
+      const bb = A.map(q => [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]);
+      A.forEach((C, ci) => { const q = clipPoly(pts, C), on = q.length > 2 && polyArea(q) > 1; if (!on && !move) return; const h = hole ? clipPoly(hole, insetC(C)) : null;
+        const nb = A.filter((D, di) => di !== ci && bb[di][0] < bb[ci][2] && bb[di][2] > bb[ci][0] && bb[di][1] < bb[ci][3] && bb[di][3] > bb[ci][1] && polyArea(clipPoly(C, D).concat()) > 0.5);
+        CUTE = nb.length ? { ref, skip: (x, z) => nb.some(D => inPoly(x, z, D)) } : null; if (CUTE) CUTE.nb = nb;
+        const g = zone(polyShape(on ? q : [], on && h && h.length > 2 ? [h.reverse()] : null), k), e = add('zone', g, { idx, area: C, cut: CUTE, ah: C.ah || 0 }); g.position.y = g.userData.z.home.y = C.ah || 0; g.userData.z.live = 0; CUTE = null; if (done) done(g); return e; }); };
     const polyShape = (pts, holes) => { if (pts.length < 3) { pts = [[0, 0], [0.01, 0], [0, 0.01]]; holes = null; } /* 전장 밖이라 다 잘려 나간 장판: 안 보이는 점으로 (빈 모양이면 3D 가 안 열림) */ const s = new T.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.lineTo(pts[0][0], pts[0][1]);
       (holes || []).forEach(h => { if (h.length < 3) return; const hp = new T.Path(); h.forEach((p, i) => i ? hp.lineTo(p[0], p[1]) : hp.moveTo(p[0], p[1])); hp.lineTo(h[0][0], h[0][1]); s.holes.push(hp); }); return s; };
     const ringPts = (x, y, r, n, rev) => Array.from({ length: n }, (_, i) => { const a = (rev ? -1 : 1) * i / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
@@ -1390,8 +1400,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const k = o.k || 'bad';
       ZCOL = o.z && o.c ? o.c : null; NOLIFT = !!(o.env || o.flat || (o.k === 'shade' && !o.sq));
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
-      if (o.clip === 'plat' && (o.z === 'c' || o.z === 'cone' || o.z === 'band')) {
-        platZones(o.z === 'c' ? ringPts(at(o)[0], at(o)[1], o.r, 96) : o.z === 'cone' ? conePts(o) : bandPts(o), k, idx);
+      if (/^plats?$/.test(o.clip) && /^(c|cone|band|donut)$/.test(o.z)) {
+        const c0 = o.z === 'band' ? null : at(o); platZones(o, o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), o.z === 'donut' ? ringPts(c0[0], c0[1], o.r1, 96) : null, k, idx, FO != null && c0 ? g => falloffZone(g, c0[0], c0[1], o.r2 || o.r || o.len, FO) : null);
       } else if (o.z === 'c') {
         const [x, y] = at(o); let s; if (o.clip) s = polyShape(clipPoly(ringPts(x, y, o.r, 96), clipArea(o))); else { s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); } const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
       } else if (o.z === 'donut') {
@@ -2339,6 +2349,25 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (!o.on || typeof o.on !== 'string') return; const Z = e.g.userData.z; if (!Z) return;
       const an = o.at || o.xy ? at(o) : o.a ? xy(o.a) : [Z.home.x, Z.home.z]; e.follow = { key: o.on, off: [Z.home.x - an[0], Z.home.z - an[1]] }; });
     const FOLLOWZ = ENT.filter(e => e.follow);
+    // 움직이는(on · chase · path · aim · rot) 장판의 clip: 지금 자리 · 방향에서 다시 자름. 전장 안에 다 들어와 있는 동안은 원래 모양 그대로라 아무것도 안 함
+    const swapGeo = (m, g2) => { const g = m.geometry; g.dispose(); Object.keys(g2.attributes).forEach(k => g.setAttribute(k, g2.attributes[k])); g.setIndex(g2.index); g.computeBoundingSphere(); };
+    const RECLIP = ENT.filter(e => { const o = items[e.idx] || {}, Z = e.g.userData.z; if (e.kind !== 'zone' || !o.clip || !Z || e.grow || e.sweep || !(e.follow || e.turn || e.zmove) || !/^(c|cone|band|donut)$/.test(o.z)) return false;
+      const c0 = o.z === 'band' ? null : at(o), base = o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), hole = o.z === 'donut' ? (o.n1 ? nPts(c0[0], c0[1], o.r1, o.n1) : ringPts(c0[0], c0[1], o.r1, 96)) : null;
+      const C = e.area || clipArea(o), q = Z.fill.position, off = v => [v[0] + q.x, v[1] + q.z], sg = Math.sign(C.reduce((s, p, i) => { const n = C[(i + 1) % C.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) || 1;
+      const inside = P0 => P0.every(p => C.every((a, i) => { const b = C[(i + 1) % C.length]; return sg * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= -0.02; }));
+      e.rc = { base: base.map(off), hole: hole && hole.map(off), C, inside, full: inside(base), key: '', fo: o.falloff ? c0 && { c: off(c0), R: o.r2 || o.r || o.len } : null }; return true; });
+    function reclip(e) { const R = e.rc, g = e.g, Z = g.userData.z, th = g.rotation.y, c = Math.cos(th), s = Math.sin(th), key = g.position.x.toFixed(2) + ',' + g.position.z.toFixed(2) + ',' + th.toFixed(3); if (R.key === key) return; R.key = key;
+      const W = p => [g.position.x + p[0] * c + p[1] * s, g.position.z - p[0] * s + p[1] * c], w = R.base.map(W), full = R.inside(w); if (full && R.full) return; R.full = full; // 계속 다 들어와 있으면 그대로
+      const q = Z.fill.position, L = p => { const x = p[0] - g.position.x, z = p[1] - g.position.z; return [x * c - z * s - q.x, x * s + z * c - q.z]; };
+      const out = full ? w : clipPoly(w, R.C), hole = R.hole ? clipPoly(R.hole.map(W), insetC(R.C)) : null, ok = out.length > 2 && polyArea(out) > 0.3, hs = ok && hole && hole.length > 2 ? [hole.map(L).reverse()] : null;
+      const sh = polyShape(ok ? out.map(L) : [], hs), ex = sh.extractPoints(48), loops = [ex.shape, ...ex.holes], y = Z.fill.position.y, geo = new T.ShapeGeometry(sh, 48); geo.rotateX(Math.PI / 2);
+      if (R.fo) { const pos = geo.attributes.position, uv = geo.attributes.uv; for (let j = 0; j < pos.count; j++) uv.setXY(j, 0.5 + (pos.getX(j) + q.x - R.fo.c[0]) / (2 * R.fo.R), 0.5 + (pos.getZ(j) + q.z - R.fo.c[1]) / (2 * R.fo.R)); }
+      swapGeo(Z.fill, geo);
+      const segs = e.cut ? cutEdges(loops, (x, z) => { const [a, b] = W([x + q.x, z + q.z]); return e.cut.nb.some(D => inPoly(a, b, D)); }) : null;
+      if (segs) swapGeo(Z.lines[0], new T.BufferGeometry().setFromPoints(segs.flat().map(p => V(p.x, y + 0.05, p.y)))); else { while (Z.lines.length < loops.length) { const l = new T.Line(track(new T.BufferGeometry()), Z.lineMat); l.position.copy(Z.lines[0].position); l.renderOrder = 2; g.add(l); Z.lines.push(l); }
+        Z.lines.forEach((l, j) => { l.visible = j < loops.length; if (l.visible) { const pts = loops[j]; swapGeo(l, new T.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p => V(p.x, y + 0.05, p.y)))); } }); }
+      if (Z.kind === 'warn') Z.lines.forEach(l => { if (l.visible) l.computeLineDistances(); });
+      swapGeo(Z.wall, segs ? wallGeo(segs, ZH[Z.kind] || 8, 1, 1) : wallGeo(loops, ZH[Z.kind] || 8, 0, 1)); }
     const BEAMP = [];
     function beamObj(k) { if (BEAMP[k]) return BEAMP[k];
       const g = new T.Group(), AB = (op) => track(new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
@@ -2371,12 +2400,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function drawFx2(i, u) { const uu = u == null ? 1 : u;
       // 따라다니는 장판
       FOLLOWZ.forEach(e => { if (!e.g.visible && !(e.grow)) return; const k = e.follow.key, pw = pawns[k], ue = !pw && unitBy(k), tp = pw ? pw.g.position : ue && ue.g.position; if (!tp) return;
-        const x = tp.x + e.follow.off[0], z = tp.z + e.follow.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = moveY(e.g.userData.z, x, z);
+        const x = tp.x + e.follow.off[0], z = tp.z + e.follow.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = e.ah != null ? e.ah : moveY(e.g.userData.z, x, z);
         if (e.grow) e.grow.waves.forEach(W => [W.f, W.cr, W.wl].forEach(m => { m.position.x = x; m.position.z = z; })); });
       // 쫓아가는 · 길 따라 움직이는 장판(chase · path) + 지나간 자리 자국(trail) · 도는 띠 · 부채꼴(aim · rot)  (17-d P3)
       if (ZMOVE.length || TURNZ.length) { const TT = i + uu; let nt = 0;
         ZMOVE.forEach(e => { const M = e.zmove;
-          if (e.g.visible) { const q = zoneAt(e, TT); if (q) { const x = q[0] + M.off[0], z = q[1] + M.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = moveY(e.g.userData.z, x, z); } }
+          if (e.g.visible) { const q = zoneAt(e, TT); if (q) { const x = q[0] + M.off[0], z = q[1] + M.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = e.ah != null ? e.ah : moveY(e.g.userData.z, x, z); } }
           const Tr = M.trail; if (!Tr || e.at < 0) return; const Ta = e.at + e.delay, end = Math.min(TT, zEnd(e)), ev = Math.max(0.05, +Tr.every || 0.25), life = Math.max(0.1, +Tr.life || 1.5), Z = e.g.userData.z;
           for (let s = Ta + ev, j = 0; s <= end && j < 48; s += ev, j++) { const age = (TT - s) / life; if (age >= 1) continue; const q = zoneAt(e, s); if (!q) continue; const O = trailObj(nt++, e);
             O.disc.material.color.copy(Z.fill.material.color); O.ring.material.color.copy(Z.lineMat.color); const a = clamp01((1 - age) / 0.35), g0 = clamp01((TT - s) / 0.08);
@@ -2385,6 +2414,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         TURNZ.forEach(e => { if (!e.g.visible) return; const Tn = e.turn;
           if (Tn.aim) { const pw = pawns[Tn.aim], ue = !pw && unitBy(Tn.aim), tp = pw ? pw.g.position : ue && ue.g.visible !== false && ue.g.position; if (tp) { const dx = tp.x - e.g.position.x, dz = tp.z - e.g.position.z; if (dx * dx + dz * dz > 0.25) { e.g.rotation.y = Math.atan2(dx, dz) - Tn.yaw0; return; } } }
           if (Tn.rot) { const Ta = e.at + e.delay, end = Tn.rot.n ? e.at + Tn.rot.n : e.goneAt != null ? e.goneAt + 1 : e.at + 1, s = clamp01((TT - Ta) / Math.max(0.05, end - Ta)); e.g.rotation.y = yawOfC(Tn.rot.from + (Tn.rot.to - Tn.rot.from) * s) - Tn.yaw0; } }); }
+      RECLIP.forEach(e => { if (e.g.visible) reclip(e); });
       // 끊어지는 줄(teP + break:n): 두 끝이 n 보다 멀어지는 순간 툭 끊겨 사라짐 · 앞 장면으로 돌아가면 다시 이어짐
       TETHB.forEach(e => { const TT = i + uu; if (e.brkAt != null && TT < e.brkAt - 1e-6) e.brkAt = null; if (!e.g.visible) return;
         if (e.brkAt == null) { const [a, b] = e.te.pos(); if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > e.brk) e.brkAt = TT; }
