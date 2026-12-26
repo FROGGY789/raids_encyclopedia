@@ -142,18 +142,45 @@
   /* ---------- 지도 ---------- */
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
   const at = (z, x, y) => `left:${pct(x, z).toFixed(3)}%;top:${pct(y, z).toFixed(3)}%`;
+  // 부르는 몹이 모여 있는 곳 [[x, y, 반지름], …] (자료에 폭이 없으면 좌표 둘레 1.2칸)
+  const areasOf = n => n.trig && n.trig.x ? n.trig.ar || [[n.trig.x, n.trig.y, 1.2]] : [];
   function mapHtml(z, now) {
     const L = S.L, band = S.band >= 0 && z.bands[S.band], sel = z.nms.find(n => n.fate === S.sel);
     let h = `<div class="map" data-pz="fd:${esc(z.ko)}"><div class="ml" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.img)}" draggable="false"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
-    if (sel && sel.trig && sel.trig.x && sel.x) h += `<line x1="${pct(sel.trig.x, z)}" y1="${pct(sel.trig.y, z)}" x2="${pct(sel.x, z)}" y2="${pct(sel.y, z)}" stroke="#fff" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/><line x1="${pct(sel.trig.x, z)}" y1="${pct(sel.trig.y, z)}" x2="${pct(sel.x, z)}" y2="${pct(sel.y, z)}" stroke="#221d3d" stroke-width="1.6" stroke-dasharray="1 5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
     h += '</svg>';
     if (L.ar) h += z.areas.map(a => `<span class="mk ar" style="${at(z, a.x, a.y)}">${esc(a.ko)}</span>`).join('');
-    if (L.tr || sel) h += z.nms.filter(n => n.trig && n.trig.x && (L.tr || n === sel)).map(n => `<span class="mk tr${n === sel ? ' on' : ''}" style="${at(z, n.trig.x, n.trig.y)}" aria-label="부르는 몹 ${esc(n.trig.ko)}"></span>`).join('');
-    if (sel && sel.trig && sel.trig.x) h += `<span class="mk tl" style="${at(z, sel.trig.x, sel.trig.y)}">부르는 몹 · ${esc(sel.trig.ko)}</span>`;
+    if (L.tr) h += z.nms.filter(n => n.trig && n.trig.x && n !== sel).map(n => `<span class="mk tr" style="${at(z, n.trig.x, n.trig.y)}" aria-label="부르는 몹 ${esc(n.trig.ko)}"></span>`).join('');
+    const A = sel ? areasOf(sel) : []; // 고른 마물을 부르는 몹이 모여 있는 곳 = 보라 동그라미 + 몹 사진 이름표
+    h += A.map(a => `<span class="mk tga" style="${at(z, a[0], a[1])};width:${(a[2] * 2 * (z.sf || 100) / 100 / 41 * 100).toFixed(2)}%"></span>`).join('');
     if (L.ae) h += (z.aetherytes || []).map(a => `<span class="mk ae" style="${at(z, a.x, a.y)}" aria-label="에테라이트 ${esc(a.ko)}"></span>`).join('');
     if (L.nm || sel) h += z.nms.filter(n => n.x && (L.nm || n === sel)).map(n => { const s = stat(z, n, now), dim = band && (n.lv0 < band[0] || n.lv0 > band[1]);
       return `<button type="button" class="mk nm${s.live ? ' live' : ''}${n === sel ? ' sel' : ''}${dim ? ' dim' : ''}${S.done[n.fate] ? ' dn' : ''}" data-sel="${n.fate}" style="${at(z, n.x, n.y)};background:${EL[n.els[0]] || '#777'}" aria-label="${esc(n.ko)} Lv ${n.lv0}">${n.lv0}</button>`; }).join('');
+    h += A.map((a, i) => `<span class="mk tgp" style="${at(z, a[0], a[1])}"><i></i><span class="tgb">${sel.ph & 2 ? `<img src="${BASE}assets/eumob/t${sel.fate}.webp?v=${VER}" alt="">` : ''}<span><b>${esc(sel.trig.ko)}</b><small>${A.length > 1 ? `잡을 곳 ${i + 1}` : '여기서 잡기'}</small></span></span></span>`).join('');
     return h + '</div><span class="mmsg">지도 불러오는 중…</span></div>';
+  }
+  // 부르는 몹 사진 이름표: 동그라미 밖 빈자리에 두고 가는 선으로 이음 (번호 · 지도 단추 · 다른 이름표를 안 가리게)
+  function placeTp(m, R) {
+    const T = [...m.querySelectorAll('.mk.tgp')]; if (!T.length) return;
+    const C = [...m.querySelectorAll('.mk.tga')], rel = e => { const r = e.getBoundingClientRect(); return [r.left - R.left, r.top - R.top, r.width, r.height]; };
+    const obs = [...m.querySelectorAll('.mk.nm,.mk.ae,.mk.tga')].map(rel), ui = [...m.querySelectorAll(':scope>.pz-ct,:scope>.pz-rs')].map(rel);
+    const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    const N = [...m.querySelectorAll('.mk.nm:not(.sel),.mk.ae')].map(rel); // 가는 선이 다른 번호 위를 지나가는지
+    const cross = (x, y, dx, dy, r0, o) => { const L = Math.hypot(dx, dy), ox = o[0] + o[2] / 2 - x, oy = o[1] + o[3] / 2 - y, t = (ox * dx + oy * dy) / L; return t > r0 && t < L && Math.abs(ox * dy - oy * dx) / L < o[2] / 2 + 2; };
+    T.forEach((t, i) => {
+      const b = t.querySelector('.tgb'), ln = t.querySelector('i'), c = rel(C[i]), cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, w = b.offsetWidth, h = b.offsetHeight, rr = c[2] / 2;
+      const off = cx < 0 || cy < 0 || cx > R.width || cy > R.height; t.style.visibility = off ? 'hidden' : ''; if (off) return;
+      let best = null;
+      for (const g of [12, 30, 50, 75, 105]) for (let k = 0; k < 16; k++) { // 동그라미 밖 16방향 · 가까운 곳부터
+        const ux = Math.cos((k - 4) * Math.PI / 8), uy = Math.sin((k - 4) * Math.PI / 8), dx = ux * (rr + g + w / 2 * Math.abs(ux)), dy = uy * (rr + g + h / 2 * Math.abs(uy)), q = [cx + dx - w / 2 - 3, cy + dy - h / 2 - 3, w + 6, h + 6];
+        const out = q[0] < 2 || q[1] < 2 || q[0] + q[2] > R.width - 2 || q[1] + q[3] > R.height - 2;
+        const sc = (out ? 1e6 : 0) + ui.reduce((s, o) => s + over(q, o) * 8, 0) + obs.reduce((s, o) => s + (over(q, o) ? 120 + over(q, o) : 0), 0) + g * 2 + N.reduce((s, o) => s + (cross(cx, cy, dx, dy, rr, o) ? 70 : 0), 0);
+        if (!best || sc < best.sc) best = { sc, dx, dy, q };
+      }
+      const L = Math.hypot(best.dx, best.dy), a = Math.atan2(best.dy, best.dx);
+      b.style.transform = `translate(calc(-50% + ${best.dx.toFixed(1)}px),calc(-50% + ${best.dy.toFixed(1)}px))`;
+      ln.style.cssText = `left:${(Math.cos(a) * rr).toFixed(1)}px;top:${(Math.sin(a) * rr).toFixed(1)}px;width:${Math.max(0, L - rr).toFixed(1)}px;transform:rotate(${a.toFixed(3)}rad)`;
+      obs.push(best.q);
+    });
   }
   // 지역 이름표가 표시 · 다른 이름표와 겹치지 않게 자리를 옮김 (자리가 없으면 숨김)
   function fixLabels() {
@@ -163,7 +190,8 @@
       if (S.tab === 'cr' && CR) CR.spread(m);
       const R = m.getBoundingClientRect(); if (!R.width) return;
       const box = e => { const r = e.getBoundingClientRect(); return [r.left - R.left, r.top - R.top, r.width, r.height]; };
-      const obs = [...m.querySelectorAll('.mk.ae,.mk.nm,.mk.tr,.mk.tl,.mk.bzbig,.mk.crbig')].map(e => { const b = box(e); return [b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4]; });
+      placeTp(m, R);
+      const obs = [...m.querySelectorAll('.mk.ae,.mk.nm,.mk.tr,.mk.tl,.tgb,.mk.tga,.mk.bzbig,.mk.crbig')].map(e => { const b = box(e); return [b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4]; });
       const placed = [], ov = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
       m.querySelectorAll('.mk.ar').forEach(e => {
         e.style.display = ''; e.style.transform = 'translate(-50%,-50%)'; const b = box(e), w = b[2], h = b[3];
@@ -262,7 +290,7 @@
     if (cw.length && t) st.push(`마물은 <b>${esc(cw.join(' · '))} 날씨</b>에만 나와요${n.call ? '' : '. 날씨가 오기 전에 미리 잡아 두세요'}`);
     if (n.call) st.push(esc(n.call));
     if (n.respawnMin) st.push(`한 번 나왔으면 <b>실제 ${Math.round(n.respawnMin / 60)}시간</b> 뒤에 다시 나올 수 있어요`);
-    return `${t ? `<div class="pcl">${n.ph & 2 ? `<img src="${BASE}assets/eumob/t${n.fate}.webp?v=${VER}" alt="${esc(t.ko)} 생김새" draggable="false">` : ''}<div><small class="nw">부르는 몹</small><b class="nw">${esc(t.ko)}</b><span class="prw">${t.lv ? pill('', '레벨 ' + t.lv) : ''}${xy(t.x, t.y)}</span></div></div>${t.n ? `<div class="pbg"><b class="nw">${esc(t.n)}마리</b><span><span class="nw">쯤 잡으면 나와요</span> <span class="nw">(이용자 경험)</span></span></div>` : ''}` : '<div class="pno">부르는 몹 없이 조건이 맞으면 나와요</div>'}
+    return `${t ? `<div class="pcl">${n.ph & 2 ? `<img src="${BASE}assets/eumob/t${n.fate}.webp?v=${VER}" alt="${esc(t.ko)} 생김새" draggable="false">` : ''}<div><small class="nw">부르는 몹</small><b class="nw">${esc(t.ko)}</b><span class="prw">${t.lv ? pill('', '레벨 ' + t.lv) : ''}${areasOf(n).map(a => xy(a[0], a[1])).join('')}</span></div></div><div class="pwh"><i></i><span>지도의 <b class="nw">보라 동그라미</b> ${areasOf(n).length > 1 ? `${areasOf(n).length}곳에 나와요. 가까운 곳에서 잡으세요` : '안에 모여 있어요'}</span></div>${t.n ? `<div class="pbg"><b class="nw">${esc(t.n)}마리</b><span><span class="nw">쯤 잡으면 나와요</span> <span class="nw">(이용자 경험)</span></span></div>` : ''}` : '<div class="pno">부르는 몹 없이 조건이 맞으면 나와요</div>'}
       <ol class="pst">${st.map((x, i) => `<li><u>${i + 1}</u><span>${x}</span></li>`).join('')}</ol>`;
   }
   const dropHtml = n => n.drops && n.drops.length ? n.drops.map(x => `<div class="pdr"><span>${esc(x.ko)}</span>${x.n ? `<em class="nw">${fmt(x.n)}개</em>` : ''}</div>`).join('') : '<div class="none">보상 자료가 없어요</div>';
@@ -289,7 +317,7 @@
     p.style.left = (L + mb.offsetLeft) + 'px'; p.style.top = (T + mb.offsetTop) + 'px';
   }
   function legend() {
-    return `<div class="mleg"><span><i class="sw-ae"></i>에테라이트</span><span><i class="sw-nm"></i>악명 높은 마물 (숫자 = 레벨 · 색 = 속성)</span><span><i class="sw-tr"></i>부르는 몹</span><span><i class="sw-lv"></i>지금 나올 수 있음</span></div>`;
+    return `<div class="mleg"><span><i class="sw-ae"></i>에테라이트</span><span><i class="sw-nm"></i>악명 높은 마물 (숫자 = 레벨 · 색 = 속성)</span><span><i class="sw-ta"></i>고른 마물을 부르는 몹이 모인 곳</span><span><i class="sw-tr"></i>다른 부르는 몹</span><span><i class="sw-lv"></i>지금 나올 수 있음</span></div>`;
   }
   function sideHtml(z, now) {
     const lay = [['ae', '에테라이트', (z.aetherytes || []).length], ['nm', '악명 높은 마물', z.nms.length], ['tr', '부르는 몹', z.nms.filter(n => n.trig && n.trig.x).length], ['ar', '지역 이름', z.areas.length]];
@@ -472,6 +500,7 @@
       if (!x) { a.appendChild(y.cloneNode(true)); continue; }
       if (x.nodeType !== y.nodeType || (x.nodeType === 1 && (x.tagName !== y.tagName || (x.tagName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src'))))) { a.replaceChild(y.cloneNode(true), x); continue; }
       if (x.nodeType === 1 && x.outerHTML === y.outerHTML) continue;
+      if (x.nodeType === 1 && y.classList.contains('mk') && (x.classList[1] !== y.classList[1] || x.style.left !== y.style.left || x.style.top !== y.style.top)) { a.replaceChild(y.cloneNode(true), x); continue; } // 지도 표시: 다른 자리 것이면 통째로 바꿈 (안 그러면 앞 마물 자리에 글자만 바뀜)
       morph(x, y);
     }
     for (let i = B.length; i < A.length; i++) A[i].remove();
@@ -618,6 +647,14 @@
 .jfd .mk.ar{color:#3d3424;font:700 11px/1 ${F};text-shadow:0 0 3px #f3ecd9,0 0 3px #f3ecd9,0 0 3px #f3ecd9;padding-top:1px;pointer-events:none}
 .jfd .mk.tr{width:12px;height:12px;border-radius:3px;background:#fff;border:2px solid #333;opacity:.9;pointer-events:none}
 .jfd .mk.tr.on{width:16px;height:16px;border-color:var(--ac);border-width:3px;opacity:1;z-index:2}
+.jfd .mk.tga{min-width:54px;aspect-ratio:1/1;border-radius:50%;background:rgba(109,79,224,.2);border:2.5px dashed #6d4fe0;box-shadow:0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 2px rgba(255,255,255,.45);pointer-events:none;z-index:1}
+.jfd .mk.tgp{width:0;height:0;overflow:visible;pointer-events:none;z-index:4}.jfd .mk.tgp>i{position:absolute;height:0;border-top:3px solid #6d4fe0;margin-top:-1.5px;transform-origin:0 1.5px;filter:drop-shadow(0 0 1.5px #fff)}
+.jfd .tgb{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;box-sizing:border-box;height:50px;padding:4px 13px 4px 5px;border-radius:25px;background:#fff;color:#1d1a2b;border:2.5px solid #6d4fe0;box-shadow:0 6px 16px rgba(20,14,50,.35);white-space:nowrap}
+.jfd .map .ml .tgb img{position:static;inset:auto;width:36px;height:36px;border-radius:50%;object-fit:cover;opacity:1;flex:none}.jfd .tgb>span{display:flex;flex-direction:column;gap:3px;padding-top:1px}.jfd .tgb:not(:has(img)){padding-left:14px}
+.jfd .tgb b{font:800 13.5px/16px ${F}}.jfd .tgb small{font:700 11.5px/14px ${F};color:#5a3fd0}
+.jfd .sw-ta{width:12px;height:12px;border-radius:50%;background:rgba(109,79,224,.2);border:2px dashed #6d4fe0;box-sizing:border-box;display:inline-block;flex:none}
+.jfd .pwh{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:14px;line-height:22px;word-break:keep-all}.jfd .pwh i{width:16px;height:16px;margin-top:3px;border-radius:50%;background:rgba(109,79,224,.2);border:2px dashed #7d62ea;box-sizing:border-box;flex:none}
+@media(max-width:520px){.jfd .tgb{height:42px;gap:6px;padding:3px 10px 3px 4px}.jfd .map .ml .tgb img{width:30px;height:30px}.jfd .tgb b{font-size:12.5px;line-height:15px}.jfd .tgb small{font-size:11px;line-height:13px}.jfd .mk.tga{min-width:42px}}
 .jfd .mk.tl{height:20px;padding:1px 7px 0;border-radius:6px;background:rgba(29,26,43,.82);color:#fff;font:700 11px/1 ${F};transform:translate(-50%,calc(-50% - 20px));pointer-events:none;z-index:3}
 .jfd .mleg{display:flex;gap:6px 12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--sub)}
 .jfd .mleg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
