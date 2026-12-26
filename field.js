@@ -49,7 +49,7 @@
   let D = null, dP = null, host = null, root = null, S = null, saveT = 0, tickT = 0, popT = 0;
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 1 }, ba(무기고 펼침), lz(로고스 지역) }
+  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), pt(설명 탭 0 부르기 · 1 기믹 · 2 보상), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 1 }, ba(무기고 펼침), lz(로고스 지역) }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, arm: 0, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
@@ -208,38 +208,55 @@
     return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!S.done[n.fate];
       return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 잡음">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any ? `<span class="r2">${condPills(n)}${stPill(s, now)}</span>` : ''}</button></div>`; }).join('');
   }
+  // 기믹 그림 (보라 점 = 보스 · 주황 = 위험한 곳 · 초록 = 안전한 곳)
+  const MO = '#ff8a5c', MB = '<circle cx="20" cy="20" r="4.2" fill="#7c5cf0"/>', AR = 'fill="none" stroke="#e8752f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
+  const MI = {
+    fan: `<path d="M20 32 6 12a17 17 0 0 1 28 0z" fill="${MO}" fill-opacity=".85"/><circle cx="20" cy="32" r="4.2" fill="#7c5cf0"/>`,
+    back: `<path d="M20 10 6 30a17 17 0 0 0 28 0z" fill="${MO}" fill-opacity=".85"/><path d="m20 2.5 6.5 8.5h-13z" fill="#7c5cf0"/>`,
+    both: `<path d="M20 20 8 7a17 17 0 0 1 24 0zM20 20 8 33a17 17 0 0 0 24 0z" fill="${MO}" fill-opacity=".85"/>${MB}`,
+    out: `<circle cx="20" cy="20" r="14" fill="${MO}" fill-opacity=".85"/>${MB}`,
+    ring: `<path d="M20 4a16 16 0 1 0 0 32 16 16 0 0 0 0-32zm0 8.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15z" fill="${MO}" fill-opacity=".85"/><circle cx="20" cy="20" r="7" fill="#22b07d" fill-opacity=".35"/>${MB}`,
+    pt: `<circle cx="13" cy="14" r="8" fill="${MO}" fill-opacity=".85"/><circle cx="28" cy="25" r="8" fill="${MO}" fill-opacity=".85"/><circle cx="12" cy="31" r="4" fill="${MO}" fill-opacity=".5"/>`,
+    line: `<path d="M14.5 5h11v25h-11z" fill="${MO}" fill-opacity=".85"/><circle cx="20" cy="33" r="4.2" fill="#7c5cf0"/>`,
+    eye: `<path d="M4 20q16-19 32 0-16 19-32 0z" fill="${MO}" fill-opacity=".35" stroke="#e8752f" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="5.2" fill="#e8752f"/>`,
+    stack: `<circle cx="20" cy="20" r="14" fill="#22b07d" fill-opacity=".22" stroke="#22b07d" stroke-width="2" stroke-dasharray="4 3"/><g fill="#1d9c6e"><circle cx="20" cy="14.5" r="3.8"/><circle cx="14.5" cy="23.5" r="3.8"/><circle cx="25.5" cy="23.5" r="3.8"/></g>`,
+    pull: `${MB}<path d="M3 20h9M8.5 15.5 13 20l-4.5 4.5M37 20h-9M31.5 15.5 27 20l4.5 4.5M20 3v9M15.5 8.5 20 13l4.5-4.5M20 37v-9M15.5 31.5 20 27l4.5 4.5" ${AR} style="stroke-width:2.6"/>`,
+    kb: `${MB}<path d="M12.5 20H4M8 15.5 3.5 20 8 24.5M27.5 20H36M32 15.5l4.5 4.5-4.5 4.5M20 12.5V4M15.5 8 20 3.5 24.5 8M20 27.5V36M15.5 32l4.5 4.5 4.5-4.5" ${AR} style="stroke-width:2.6"/>`,
+    up: `<ellipse cx="20" cy="31" rx="12" ry="5" fill="${MO}" fill-opacity=".5"/><path d="M20 28V6M12.5 13 20 5.5 27.5 13" ${AR}/>`,
+    walk: `<path d="M9 34V20a8 8 0 0 1 8-8h14M24.5 5 32 12l-7.5 7" ${AR}/>`,
+    add: `<circle cx="20" cy="15" r="6.5" fill="${MO}"/><circle cx="10.5" cy="27.5" r="5.2" fill="${MO}" fill-opacity=".75"/><circle cx="29.5" cy="27.5" r="5.2" fill="${MO}" fill-opacity=".75"/><g fill="#3b1c10"><circle cx="17.8" cy="14.5" r="1.2"/><circle cx="22.2" cy="14.5" r="1.2"/></g>`,
+    orb: `<circle cx="20" cy="20" r="8" fill="${MO}"/><circle cx="17.5" cy="17.5" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="20" cy="20" r="14" fill="none" stroke="#e8752f" stroke-width="2.2" stroke-dasharray="4 4"/>`,
+    tank: `<path d="M20 4.5 33 9v10.5c0 8-5.5 13-13 16-7.5-3-13-8-13-16V9z" fill="#4b83e8" fill-opacity=".9"/><path d="M20 11.5v16M13.5 18h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    buff: `<path d="m10 21 10-10 10 10M10 31l10-10 10 10" ${AR}/>`,
+    all: `<rect x="5" y="5" width="30" height="30" rx="8" fill="${MO}" fill-opacity=".5"/><path d="M20 12v16M12 20h16" stroke="#22a06f" stroke-width="4.6" stroke-linecap="round"/>`,
+    warn: `<path d="M20 5.5 36 33.5H4z" fill="#ffb84d" stroke="#e8942f" stroke-width="2" stroke-linejoin="round"/><path d="M20 15v8.5" stroke="#5a3208" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="28.6" r="1.9" fill="#5a3208"/>`,
+    ok: '<circle cx="20" cy="20" r="14" fill="#22b07d" fill-opacity=".22"/><path d="m12.5 20.5 5.2 5.2L28 15" fill="none" stroke="#1a9a6b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  // mech = { ko 기술 이름(없어도 됨), do 할 일, d 설명, k 그림 }
   function mechHtml(n) {
-    const M = Array.isArray(n.mech) ? n.mech.filter(Boolean) : [];
-    const un = Array.isArray(n.unverified) && n.unverified.includes('mech');
-    const rows = M.map(m => { if (typeof m === 'string') return `<li>${esc(m)}</li>`;
-      const nm = m.ko || m.en || '', d = m.desc || m.d || '';
-      return `<li><b class="${m.ko ? '' : 'en'}">${esc(nm)}</b>${m.unverified || !m.ko ? chk : ''}${d ? `<span> — ${esc(d)}</span>` : ''}</li>`; }).join('');
-    return `<div class="sec"><div class="st">⚔️ 기믹${M.length && un ? chk : ''}</div>${M.length ? `<ul class="mech">${rows}</ul>` : '<div class="none">기믹 설명 준비 중</div>'}</div>`;
+    const M = n.mech || [], un = (n.unverified || []).includes('mech');
+    if (!M.length) return '<div class="none">기믹 설명 준비 중</div>';
+    return `${un ? `<div class="pun">${chk}<span>이용자 자료로 정리했어요. 실제와 조금 다를 수 있어요.</span></div>` : ''}${M.map(m => `<div class="pm"><svg viewBox="0 0 40 40" aria-hidden="true">${MI[m.k] || MI.warn}</svg><div>${m.ko || m.en || m.unverified ? `<i>${esc(m.ko || m.en || '')}${m.unverified ? chk : ''}</i>` : ''}<b>${esc(m.do)}</b><p>${esc(m.d)}</p></div></div>`).join('')}`;
   }
-  // 생김새 사진 (assets/eumob/<돌발 번호>.webp · 부르는 몹은 t<번호>.webp · ph: 1 마물 / 2 부르는 몹 / 3 둘 다)
-  function phHtml(n) {
-    const f = (b, k, nm, l) => n.ph & b ? `<figure class="${k}"><img src="${BASE}assets/eumob/${k === 't' ? 't' : ''}${n.fate}.webp?v=${VER}" alt="${esc(nm)} 생김새" loading="lazy" draggable="false"><figcaption class="nw">${l}</figcaption></figure>` : '';
-    return n.ph ? `<div class="mph">${f(1, 'm', n.ko, '이 마물')}${f(2, 't', n.trig && n.trig.ko || '', '부르는 몹')}</div>` : '';
-  }
-  // 부르는 요령: 마물마다 적은 글(call)이 먼저, 없으면 날씨 · 밤 조건으로
+  const eul = w => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c % 28 ? '을' : '를'); };
+  // 부르는 법: 부르는 몹 → 몇 마리 → 순서 (조건은 자료의 날씨 · 밤에서)
   function callHtml(n) {
-    const t = n.trig, cw = (n.cond && n.cond.weather) || [];
-    const m = n.call || (!t ? '' : cw.length && !(t.weather && t.weather.length) ? `부르는 몹은 아무 때나 있어요. ${cw.join(' · ')} 날씨가 오기 전에 미리 잡아 두면 날씨가 바뀔 때 바로 나올 수 있어요.` : '');
-    return m ? `<div class="sec"><div class="st">📣 부르는 요령</div><div class="ka">${esc(m)}</div></div>` : '';
+    const t = n.trig && n.trig.ko ? n.trig : null, tw = t && t.weather || [], cw = (n.cond && n.cond.weather || []).filter(w => !tw.includes(w)), st = [];
+    if (t) st.push(tw.length ? `<b>${esc(tw.join(' · '))} 날씨</b>에만 나오는 ${esc(eul(t.ko))} 잡으세요` : t.night ? `<b>밤(에오르제아 19시~6시)</b>에만 나오는 ${esc(eul(t.ko))} 잡으세요` : `<b>${esc(eul(t.ko))}</b> 잡으세요. 아무 때나 있어요`);
+    if (cw.length && t) st.push(`마물은 <b>${esc(cw.join(' · '))} 날씨</b>에만 나와요${n.call ? '' : '. 날씨가 오기 전에 미리 잡아 두세요'}`);
+    if (n.call) st.push(esc(n.call));
+    if (n.respawnMin) st.push(`한 번 나왔으면 <b>실제 ${Math.round(n.respawnMin / 60)}시간</b> 뒤에 다시 나올 수 있어요`);
+    return `${t ? `<div class="pcl">${n.ph & 2 ? `<img src="${BASE}assets/eumob/t${n.fate}.webp?v=${VER}" alt="${esc(t.ko)} 생김새" draggable="false">` : ''}<div><small class="nw">부르는 몹</small><b class="nw">${esc(t.ko)}</b><span class="prw">${t.lv ? pill('', '레벨 ' + t.lv) : ''}${xy(t.x, t.y)}</span></div></div>${t.n ? `<div class="pbg"><b class="nw">${esc(t.n)}마리</b><span><span class="nw">쯤 잡으면 나와요</span> <span class="nw">(이용자 경험)</span></span></div>` : ''}` : '<div class="pno">부르는 몹 없이 조건이 맞으면 나와요</div>'}
+      <ol class="pst">${st.map((x, i) => `<li><u>${i + 1}</u><span>${x}</span></li>`).join('')}</ol>`;
   }
+  const dropHtml = n => n.drops && n.drops.length ? n.drops.map(x => `<div class="pdr"><span>${esc(x.ko)}</span>${x.n ? `<em class="nw">${fmt(x.n)}개</em>` : ''}</div>`).join('') : '<div class="none">보상 자료가 없어요</div>';
+  const tipHtml = L => L && L.length ? `<div class="ptp">${L.map(x => `<p>💡 ${esc(x)}</p>`).join('')}</div>` : '';
   function popHtml(z, n, now) {
-    const s = stat(z, n, now), t = n.trig, d = !!S.done[n.fate];
-    const tip = Array.isArray(n.tip) ? n.tip.join(' ') : n.tip;
-    return `<div class="pop" role="region" aria-label="${esc(n.ko)}"><div class="ph1">${dots(n)}<b class="nw">${esc(n.ko)}</b>${pill('', 'Lv ' + n.lv0)}<button type="button" class="px" data-close aria-label="닫기">✕</button></div>
-      ${phHtml(n)}<div class="fk">돌발 「${esc(n.fk || '')}」${n.x ? ' ' + xy(n.x, n.y) : ''}</div>
-      ${t && t.ko ? `<div class="rw"><span class="nw sub">부르는 몹</span><b class="nw">${esc(t.ko)}</b>${t.lv ? pill('', 'Lv ' + t.lv) : ''}${xy(t.x, t.y)}</div>${t.n ? `<div class="rw"><span class="nw sub">잡는 수</span><b class="nw">약 ${esc(t.n)}마리</b><span class="nw sub">이용자 경험 · 운에 따라 달라요</span></div>` : ''}` : '<div class="rw sub">부르는 몹 없이 조건이 맞으면 나타나요</div>'}
-      <div class="rw">${condPills(n) || pill('', '조건 없음')}${stPill(s, now)}</div>
-      ${n.respawnMin ? `<div class="rw sub ka">한 번 나오면 같은 인스턴스에서 실제 ${Math.round(n.respawnMin / 60)}시간 뒤에 다시 나올 수 있어요</div>` : ''}
-      ${callHtml(n)}
-      ${n.drops && n.drops.length ? `<div class="sec"><div class="st">🎁 보상</div><div class="drops">${n.drops.map(x => `<span class="dr"><span class="nw">${esc(x.ko)}</span>${x.n ? `<em>×${fmt(x.n)}</em>` : ''}</span>`).join('')}</div></div>` : ''}
-      ${mechHtml(n)}
-      ${tip ? `<div class="tip">💡 ${esc(tip)}</div>` : ''}
-      </div>`;
+    const s = stat(z, n, now), pt = S.pt === 1 || S.pt === 2 ? S.pt : 0, T = n.tips || {}, tb = [['부르기', 0], ['기믹', (n.mech || []).length], ['보상', (n.drops || []).length]];
+    return `<div class="pop pe" role="region" aria-label="${esc(n.ko)}"><div class="phr">${n.ph & 1 ? `<img src="${BASE}assets/eumob/${n.fate}.webp?v=${VER}" alt="${esc(n.ko)} 생김새" draggable="false">` : ''}<button type="button" class="phx" data-close aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button><div class="pht"><b class="${n.ko.length > 11 ? 'lg' : ''}">${dots(n)}${esc(n.ko)}</b><small><span class="nw">레벨 ${n.lv0}</span> · <span class="nw">돌발 「${esc(n.fk || '')}」</span>${n.x ? ` · <span class="nw">${n.x.toFixed(1)}, ${n.y.toFixed(1)}</span>` : ''}</small></div></div>
+      <div class="pcs">${stPill(s, now)}${n.w.map(w => `<span class="pl wx">${esc(w)} 날씨에만</span>`).join('')}${n.night ? '<span class="pl warn">밤에만</span>' : ''}${s.any ? pill('ok', '날씨 · 시간 상관없음') : ''}</div>
+      <div class="ptw"><div class="ptb" role="tablist" aria-label="마물 설명"><i class="sld" aria-hidden="true"></i>${tb.map(([t, c], i) => `<button type="button" role="tab" class="ptn${i === pt ? ' on' : ''}" data-pt="${i}" aria-selected="${i === pt}">${t}${c ? `<em>${c}</em>` : ''}</button>`).join('')}</div></div>
+      <div class="pbd" data-t="${pt}">${pt === 1 ? mechHtml(n) + tipHtml(T.m) : pt === 2 ? dropHtml(n) + tipHtml(T.r) : callHtml(n) + tipHtml(T.c)}</div></div>`;
   }
   // 넓은 화면: 고른 마물 옆에 띄움 (오른쪽에 자리가 없으면 왼쪽) · 좁은 화면: 지도 아래
   function placePop() {
@@ -268,7 +285,7 @@
   function mapCard(z, now) {
     const sel = z.nms.find(n => n.fate === S.sel), sync = (D.systems.overview.zones || []).find(x => x.ko === z.ko);
     return `<div class="mbar"><span class="pl wt2 nw">${esc(z.short)}</span>${sync ? `<span class="pl wt2">레벨 맞춤 ${sync.syncCap}</span>` : ''}<span class="pl wt2">지금 ${esc(wAt(z, now))}</span></div>
-      <div class="mrow"><div class="mbox">${mapHtml(z, now)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 마물을 누르면 여기에 돌발 · 부르는 몹 · 조건 · 보상 · 기믹이 나와요.</div>'}</div>${legend()}
+      <div class="mrow me"><div class="mbox">${mapHtml(z, now)}</div>${sel ? popHtml(z, sel, now) : '<div class="phint">목록이나 지도에서 마물을 누르면 여기에 돌발 · 부르는 몹 · 조건 · 보상 · 기믹이 나와요.</div>'}</div>${legend()}
       <div class="aes">${(z.aetherytes || []).map(a => `<span class="ae1"><i class="sw-ae"></i><b class="nw">${esc(a.ko)}</b>${xy(a.x, a.y)}${a.unlockLv ? pill('', '엘리멘탈레벨 ' + a.unlockLv) : ''}</span>`).join('')}</div>`;
   }
   function stepsHtml(z) {
@@ -415,7 +432,7 @@
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
-    slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
+    slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on'); slide(root, '.ptb', '.ptn.on');
     const xm = S.tab === 'bz' ? BZ : S.tab === 'cr' ? CR : null; if (xm && window.JamOpenAt && xm.openAt) xm.openAt();
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
@@ -426,6 +443,7 @@
     if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
     if (!top) {
       for (const at of [...a.attributes]) if (at.name !== 'style' && at.name !== 'class' && !b.hasAttribute(at.name)) a.removeAttribute(at.name);
+      if (!b.hasAttribute('class') && a.hasAttribute('class')) { const keep = [...a.classList].filter(c => PZK.test(c) || c === 'ok').join(' '); if (keep) a.setAttribute('class', keep); else a.removeAttribute('class'); }
       for (const at of [...b.attributes]) {
         if (at.name === 'style') { if (!a.hasAttribute('style')) a.setAttribute('style', at.value); continue; }
         if (at.name === 'class') { const keep = [...a.classList].filter(c => PZK.test(c) || c === 'ok'); const v = [...new Set(at.value.split(/\s+/).filter(Boolean).concat(keep))].join(' '); if (a.getAttribute('class') !== v) a.setAttribute('class', v); continue; }
@@ -449,7 +467,7 @@
     const z = zone(), now = Date.now();
     const st = root.querySelector('[data-r="strip"]'); if (st) patch(st, strip(z, now));
     const ls = root.querySelector('[data-r="list"]'); if (ls) patch(ls, listHtml(z, now));
-    const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; patch(mp, mapCard(z, now)); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); }
+    const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; patch(mp, mapCard(z, now)); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); slide(root, '.ptb', '.ptn.on'); }
   }
   function redrawPart() { // 목록 · 지도만 (검색 입력 중)
     const z = zone(), now = Date.now();
@@ -473,6 +491,7 @@
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       return; }
+    if (d.pt != null) { S.pt = +d.pt; save(); const p = b.closest('.pop'), h = p && p.querySelector('.ptw'), top = h ? h.offsetTop : 0; if (p) p.scrollTop = Math.min(p.scrollTop, top); tick(); const bd = root.querySelector('.jfd .pbd'); if (bd) { bd.classList.remove('go'); void bd.offsetWidth; bd.classList.add('go'); } return; }
     if (d.close != null) { S.sel = 0; save(); tick(); return; }
     if (d.lay) { S.L[d.lay] = S.L[d.lay] ? 0 : 1; save(); const y = host ? host.scrollTop : 0; const sd = root.querySelector('.jfd .side'); if (sd) { sd.innerHTML = sideHtml(zone(), Date.now()); } tick(); if (host) host.scrollTop = y; return; }
     if (d.band != null) { S.band = +d.band; save(); draw(); return; }
@@ -605,6 +624,25 @@
 .jfd .mech{margin:0;padding-left:16px}.jfd .mech li{margin:3px 0;color:var(--sub)}.jfd .mech li b{color:var(--tx)}.jfd .mech li b.en{font-style:italic;font-weight:600}
 .jfd .tip,.jfd .tp{margin-top:10px;background:var(--wb);border-radius:12px;padding:8px 11px;font-size:12.5px;color:var(--wt)!important;line-height:20px;word-break:keep-all}
 .jfd .pop .bt{margin-top:12px;width:100%}
+/* 에우레카 마물 설명 (사진 + 탭 3개) */
+.jfd .mrow.me{grid-template-columns:minmax(0,1fr) clamp(350px,27vw,400px)}
+.jfd .pop.pe{padding:0;border-radius:18px;font-size:15px;line-height:24px;word-break:keep-all;background:var(--in)}
+.jfd .phr{position:relative;height:190px;background:#17151f;border-radius:17px 17px 0 0;overflow:hidden}.jfd .phr img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}.jfd .phr:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(14,10,26,.88));pointer-events:none}
+.jfd .pht{position:absolute;z-index:1;left:18px;right:18px;bottom:13px;color:#fff}.jfd .pht b{display:flex;align-items:center;gap:7px;font-size:24px;line-height:32px;font-weight:800;white-space:nowrap}.jfd .pht b.lg{font-size:20px}.jfd .pht .el{width:11px;height:11px;flex:none}.jfd .pht small{display:block;font-size:14px;line-height:21px;color:#f1edff}
+.jfd .phx{all:unset;cursor:pointer;position:absolute;z-index:2;right:12px;top:12px;width:34px;height:34px;border-radius:50%;background:rgba(20,16,34,.62);display:flex;align-items:center;justify-content:center}.jfd .phx:hover{background:rgba(20,16,34,.85)}.jfd .phx:focus-visible{outline:2px solid #fff}.jfd .phx svg{width:16px;height:16px;stroke:#fff;stroke-width:2;stroke-linecap:round;fill:none}
+.jfd .pcs{display:flex;gap:6px;flex-wrap:wrap;padding:14px 16px 0}.jfd .pe .pl{height:28px;line-height:28px;padding:0 12px;border-radius:14px;font-size:14px;font-weight:700}
+.jfd .ptw{position:sticky;top:0;z-index:2;padding:12px 16px 8px;background:var(--in)}.jfd .ptb{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;border-radius:14px;background:var(--soft)}.jfd .ptb>.sld{background:var(--in);box-shadow:0 2px 6px rgba(40,30,80,.14)}
+.jfd .ptn{all:unset;cursor:pointer;position:relative;z-index:1;box-sizing:border-box;height:38px;line-height:38px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;font-size:15px;font-weight:700;color:var(--sub);white-space:nowrap}.jfd .ptn em{font-style:normal;font-weight:800;color:var(--act)}.jfd .ptn.on{color:var(--tx)}.jfd .ptn:focus-visible{outline:2px solid var(--ac)}
+.jfd .pbd{padding:6px 18px 20px}.jfd .pbd.go{animation:jfdPb .22s ease}@keyframes jfdPb{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.jfd .pbd.go{animation:none}}
+.jfd .pcl{display:flex;gap:14px;align-items:center;padding-top:4px}.jfd .pcl img{width:92px;height:92px;border-radius:14px;object-fit:cover;flex:none;background:#17151f}.jfd .pcl>div{min-width:0}.jfd .pcl small{display:block;font-size:13.5px;line-height:20px;color:var(--sub)}.jfd .pcl b{display:block;font-size:18px;line-height:26px;font-weight:800}.jfd .prw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}.jfd .pe .pl:not(.ok):not(.ac):not(.warn):not(.wx):not(.ck2){background:var(--soft);color:var(--tx)}.jfd .pe .xy{height:28px;line-height:28px;padding:0 11px;border-radius:14px;font-size:14px}
+.jfd .pbg{display:flex;align-items:baseline;gap:2px 9px;flex-wrap:wrap;margin:16px 0 2px}.jfd .pbg b{font-size:26px;line-height:34px;font-weight:800;color:var(--act)}.jfd .pbg>span{font-size:14.5px;color:var(--sub)}
+.jfd .pno{padding:6px 0 0;font-size:16px;font-weight:800}
+.jfd .pst{list-style:none;margin:0;padding:0}.jfd .pst li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;margin-top:12px}.jfd .pst u{text-decoration:none;box-sizing:border-box;width:26px;height:26px;line-height:26px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;font-size:14px;text-align:center}.jfd .pst li>span{padding-top:1px}
+.jfd .pm{display:flex;gap:13px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--ln)}.jfd .pm:first-of-type{border-top:0;padding-top:8px}.jfd .pm svg{width:44px;height:44px;flex:none;border-radius:12px;background:var(--soft)}.jfd .pm>div{min-width:0}.jfd .pm i{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-style:normal;font-size:14px;line-height:21px;font-weight:600;color:var(--sub)}.jfd .pm b{display:block;font-size:16px;line-height:24px;font-weight:800;color:var(--tx)}.jfd .pbd .pm p{margin:2px 0 0;font-size:14px;line-height:22px;color:var(--sub)}
+.jfd .pe .pl.ck2{height:22px;line-height:22px;padding:1.5px 8px 0;border-radius:11px;font-size:12px}.jfd .pun{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;line-height:20px;color:var(--sub);padding:4px 0 6px}
+.jfd .pdr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln);font-weight:600}.jfd .pdr:first-child{border-top:0}.jfd .pdr em{font-style:normal;font-weight:800;color:var(--act)}
+.jfd .ptp{margin-top:16px;background:var(--wb);border-radius:14px;padding:12px 14px}.jfd .pbd .ptp p{margin:0;font-size:14px;line-height:22px;color:var(--wt)}.jfd .pbd .ptp p+p{margin-top:8px}
+@media(max-resolution:.95dppx){.jfd .ptn{padding-top:2px}.jfd .pe .pl.ck2{padding-top:.5px}}@media(max-resolution:.85dppx){.jfd .pst u{padding-top:1.5px}.jfd .ptn{padding-top:3.5px}.jfd .pe .pl:not(.ck2){padding-top:2px}}
 /* 아래 줄 */
 .jfd .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px;align-items:start}
 .jfd .steps{margin-top:6px}
@@ -652,9 +690,9 @@
 .jfd .top2{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-bottom:20px}.jfd .top2 h1{margin:0;font:700 40px/50px "Gowun Batang",${F};letter-spacing:-.02em}.jfd .top2 .tabs{margin:0}.jfd .top2 .tab{line-height:34px;padding-top:0}@media(max-resolution:.85dppx){.jfd .top2 .tab{padding-top:0}.jfd .top2 .tab{padding-bottom:1px}}
 @media(max-width:760px){.jfd .top2 .tab{padding-top:2px}@media(min-resolution:1.9dppx){.jfd .top2 .tab{padding-top:.75px}}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
 @media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(6,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
-@media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}}
+@media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}.jfd .pop.pe{width:360px}}
 @media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
-@media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}}
+@media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}.jfd .pop.pe{width:auto;background:var(--in)}.jfd .ptw{position:static}.jfd .phr{height:220px}}
 @media(max-width:760px){.jfd .now{flex-direction:column;align-items:stretch}.jfd .wl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.jfd{padding:16px 0 60px}.jfd h1{font-size:30px}.jfd .card{padding:14px;border-radius:18px}.jfd .mapc{padding:10px}.jfd .side{padding:12px}
   .jfd .zbar{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.jfd .zt{flex-direction:column;height:44px;gap:3px;padding:3px 2px 0;font-size:13px}
