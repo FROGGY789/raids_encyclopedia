@@ -241,7 +241,7 @@
       <div class="card ba crrel"><div><h3 class="nw">🗡️ 팬텀 웨폰</h3><p>초승달 섬을 돌면 함께 만들 수 있는 유물 무기예요. 돌발 임무와 비상 조우에서 나오는 데미아트마가 재료예요. 단계마다 모을 것은 퀘스트 페이지에 정리해 두었어요.</p></div><button type="button" class="bt" data-rgq>유물 무기 보러 가기</button></div></div>`;
   }
   /* 📖 입문 강의 — field-crdeck.js 를 누를 때만 받아 옴 · data-crlec: 처음 열 장 또는 부 이름 */
-  const LECT = '그림을 넘기면서 하나씩 따라가는 첫 탐사';
+  const LECT = '10부 57장 · 그림을 넘기면서 하나씩 따라가는 첫 탐사';
   const lz = (n, t) => `<button type="button" class="lecz" data-crlec="${n}">📖 ${t}</button>`;
   let dkP = null;
   function deckJs() {
