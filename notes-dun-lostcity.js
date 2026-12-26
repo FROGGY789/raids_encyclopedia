@@ -30,7 +30,7 @@
   // 디아볼로스: 문 8개(가장자리 · 예시) · 같은 문양 한 쌍 예시 = 1번(북)과 5번(남)
   const DOORS = [0, 45, 90, 135, 180, 225, 270, 315].map(a => P(a, 60));
   // skip = 앞 카드에서 이미 써서 사라진 문 · pair = 이 카드에서 쓰고 사라지는 문
-  const DOORU = (o = {}) => DOORS.map((xy, i) => (o.skip || []).includes(i) ? null : B(NM(DOOR, i), xy, BC[DOOR], Object.assign({ r: 6, plain: 1 }, (o.pair || []).includes(i) ? { gq: 4, out: 'fade' } : {}))).filter(Boolean);
+  const DOORU = (o = {}) => DOORS.map((xy, i) => (o.skip || []).includes(i) ? null : B(NM(DOOR, i), xy, BC[DOOR], Object.assign({ r: 6 }, (o.pair || []).includes(i) ? { gq: 4, out: 'fade' } : {}))).filter(Boolean);
   const NEAR = { T1: [0, -32], D1: [-18, -3], H1: [-9, 10], D2: [9, 10] };   // 보스 바로 가까이(도넛 안쪽)
   const AT = (i, s = 0) => { const p = P(i * 45, 52); return { T1: [p[0] - 5, p[1] - 3 * s], D1: [p[0] + 5, p[1] - 3 * s], H1: [p[0] - 5, p[1] + 5], D2: [p[0] + 5, p[1] + 5] }; };
   const DHOME = { T1: [0, -34], D1: [-30, 8], H1: [-14, 30], D2: [-30, 22] };   // 자동 공격 부채꼴 = 파티 반대쪽
@@ -210,7 +210,7 @@
 
           { h: '중력 구체 = 문 · 파티에서 떨어진 곳에 · 어둠의 공포 = 발밑 원 · 악몽 = 수면 → 에스나', cast: '중력 구체',
             cap: '중력 구체 = 한 명에게 조준 표식 · 구체 근처에 가면 폭발(중간 피해 + 과중력) → 문과 파티에서 떨어진 곳에 놓기 · 과중력은 에스나 · 어둠의 공포 = 한 명 발밑 중간 원 → 밖으로 · 악몽 = 방 전체 · 짧은 수면(피해를 받으면 풀림) → 에스나 가능',
-            d: [BOSS(DI), ...DOORU({ skip: [0, 2, 4, 6] }), B(ORB, ORBX, BC[ORB], { r: 5, sq: 1, plain: 1 }), ZC(HOME.D2, 16, 3, 'warn', 3), ZC(HOME.D2, 16, 4, 'bad', 4, { c: VOID })],
+            d: [BOSS(DI), ...DOORU({ skip: [0, 2, 4, 6] }), B(ORB, ORBX, BC[ORB], { r: 5, sq: 1 }), ZC(HOME.D2, 16, 3, 'warn', 3), ZC(HOME.D2, 16, 4, 'bad', 4, { c: VOID })],
             start: DHOME,
             steps: [
               '[중력 구체] 한 명(예: H1)에게 조준 표식: 문과 파티에서 떨어진 곳으로 이동해 구체를 받습니다.',

@@ -52,7 +52,7 @@
   const WR = 18;
   const LX = [-72, -40, 0, 40, 72], BY0 = -64;
   const PD = [[-72, -24], [-40, 4], [0, 40], [40, 18], [72, 46]];
-  const BRU = (i, o = {}) => B(NM(BR, i), [LX[i], BY0], BC[BR], Object.assign({ r: 7, plain: 1, gq: i < 2 ? 6 : 8, out: 'fade' }, i !== 4 ? { nl: 1 } : {}, o));
+  const BRU = (i, o = {}) => B(NM(BR, i), [LX[i], BY0], BC[BR], Object.assign({ r: 7, gq: i < 2 ? 6 : 8, out: 'fade' }, i !== 4 ? { nl: 1 } : {}, o));
   const PDR = 12, BIG = 26;
   const TRB = { T1: [-20, -14], D1: [58, -14], H1: [-64, 14], D2: [-26, 48] };
   const SHK = { H1: [[-50, 30], [20, 14], [88, -34]], D2: [[0, 60], [24, 35], [57, 33], [88, -8]] };
@@ -69,7 +69,7 @@
   const DROP1 = { T1: [-75, -75], D1: [75, -75], H1: [-75, 75], D2: [25, 75] };
   const SON = 10; // 사람은 씨앗 남쪽에 서서 씨앗 이름표를 가리지 않음
   const AT = o => MAP(o, v => ADD(v, [0, SON]));
-  const SDU = (r, i, xy, o = {}) => B(NM(SD, i), xy, BC[SD], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const SDU = (r, i, xy, o = {}) => B(NM(SD, i), xy, BC[SD], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
   const FW8 = [45, 135, 225, 315].map(a => P(a, 45)).concat([0, 90, 180, 270].map(a => P(a, 85)));
   const FWR = 24, FPR = 16;
   const SAFE2 = { T1: P(0, 45), D1: P(90, 45), H1: P(270, 45), D2: P(180, 45) };
@@ -83,7 +83,7 @@
   const LGB = (o = {}) => B(LG, C0, BC[LG], Object.assign({ r: 15 }, o));
   const HOME3 = { T1: [0, -32], D1: [26, 10], H1: [-20, 46], D2: [20, 46] };
   const FUR = [[PI, [-84, -50]], [ST, [84, -50]], [SF, [-84, 50]], [CU, [84, 50]], [NM(CU, 1), [84, 0]]];
-  const FU = (i, o = {}) => B(FUR[i][0], FUR[i][1], BC[FUR[i][0].split('#')[0]], Object.assign({ r: 8, plain: 1 }, o));
+  const FU = (i, o = {}) => B(FUR[i][0], FUR[i][1], BC[FUR[i][0].split('#')[0]], Object.assign({ r: 8 }, o));
   const WEST = { T1: [-10, -30], D1: [-30, 0], H1: [-40, 44], D2: [-18, 46] };
   const SPR3 = { T1: [-30, -40], D1: [30, -40], H1: [-30, 40], D2: [30, 40] };
   const DIAG3 = { T1: [-52, -62], D1: [52, -62], H1: [-52, 62], D2: [52, 62] };
@@ -93,7 +93,7 @@
   const DS = { T1: [-30, -64], D1: [30, -64], H1: [-30, 64], D2: [30, 64] };
   const IREW = 90, IREL = 60;
   const CHX = [[-50, -50], [-46, 46], [46, 46]];
-  const CHU = (i, o = {}) => B(NM(CH, i), CHX[i], BC[CH], Object.assign({ r: 8, plain: 1 }, i !== 0 ? { nl: 1 } : {}, o));
+  const CHU = (i, o = {}) => B(NM(CH, i), CHX[i], BC[CH], Object.assign({ r: 8 }, i !== 0 ? { nl: 1 } : {}, o));
   const AFTER = { T1: [0, -30], D1: [26, 10], H1: [-20, 74], D2: [20, 74] };
   const TOCH = { T1: [-36, -44], D1: [70, 8], H1: [-46, 58], D2: [46, 58] };
 

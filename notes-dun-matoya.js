@@ -41,7 +41,7 @@
   const DRZ = (sq, gq) => DRX.map(xy => ZC(xy, 10, sq, 'shade', gq, { c: DRAIN, clip: 1 }));
   const QX = { T1: [-30, -30], D1: [30, -30], H1: [-30, 30], D2: [30, 30] };
   const QR = 18;
-  const MBU = (r, i, o = {}) => B(NM(MB, i), QX[r], BC[MB], Object.assign({ r: 7, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
+  const MBU = (r, i, o = {}) => B(NM(MB, i), QX[r], BC[MB], Object.assign({ r: 7 }, i !== 2 ? { nl: 1 } : {}, o));
   const SPRQ = { T1: [-48, -46], D1: [48, -46], H1: [-48, 46], D2: [48, 46] };
   const DOF = { T1: 0, D1: 1, H1: 2, D2: 3 };   // 사람마다 가까운 배수구
   const AIM = { T1: [-56, -56], D1: [56, -56], H1: [-56, 56], D2: [56, 56] };
@@ -55,7 +55,7 @@
   const NXB = (xy = [0, -50], o = {}) => B(NX, xy, BC[NX], Object.assign({ r: 14 }, o));
   const HOME2 = { T1: [0, -24], D1: [30, -44], H1: [-34, 40], D2: [30, 40] };
   const ICX = (t) => [[t[0], -96], [96, t[1]], [t[0], 96], [-96, t[1]]];
-  const ICU = (t, i, o = {}) => B(NM(IC, i), ICX(t)[i], BC[IC], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const ICU = (t, i, o = {}) => B(NM(IC, i), ICX(t)[i], BC[IC], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
   const OFF = { T1: [0, -24], D1: [30, -50], H1: [-34, 40], D2: [30, 40] };
   const PY = [-75, -25, 25, 75];
   const PIPE = (i, sq, gq, k = 'shade', c = DRAIN) => ZC([-91, PY[i]], 8, sq, k, gq, { c });
@@ -158,8 +158,8 @@
             d: [FIELD(), MMB(), ...DRZ(0, 0),
               CN(C0, 270, 270, 33, 1, 'warn', 1), CN(C0, 270, 270, 33, 2, 'bad', 2), RC(C0, 270, 270, 33, 64, 2, 'warn', 2), RC(C0, 270, 270, 33, 64, 3, 'bad', 3),
               RC(C0, 270, 270, 64, 95, 3, 'warn', 3), RC(C0, 270, 270, 64, 95, 4, 'bad', 4),
-              ...MDX.map((xy, i) => B(NM(MD, i), xy, BC[MD], Object.assign({ r: 8, plain: 1, sq: 5, gq: 7, out: 'fade' }, i !== 1 ? { nl: 1 } : {}))),
-              ...RN.map((r, i) => B(NM(MB, i), QX2[r], BC[MB], Object.assign({ r: 7, plain: 1, sq: 5, gq: 7, out: 'fade' }, i !== 2 ? { nl: 1 } : {}))),
+              ...MDX.map((xy, i) => B(NM(MD, i), xy, BC[MD], Object.assign({ r: 8, sq: 5, gq: 7, out: 'fade' }, i !== 1 ? { nl: 1 } : {}))),
+              ...RN.map((r, i) => B(NM(MB, i), QX2[r], BC[MB], Object.assign({ r: 7, sq: 5, gq: 7, out: 'fade' }, i !== 2 ? { nl: 1 } : {}))),
               ZC(STK.D2, 16, 8, 'warn', 8, { on: 'D2', c: STACK }), ZC(STK.D2, 16, 9, 'bad', 9, { c: STACK })],
             start: AIM,
             steps: [

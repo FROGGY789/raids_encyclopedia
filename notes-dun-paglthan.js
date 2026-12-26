@@ -39,14 +39,14 @@
   const HOME1 = { T1: [0, 30], D1: [28, -8], H1: [-26, 54], D2: [26, 54] };
   const RODA = [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5];
   const RODX = RODA.map(a => P(a, 92));
-  const RODS = (o = {}) => RODX.map((xy, i) => B(NM(ROD, i), xy, BC[ROD], Object.assign({ r: 5, plain: 1 }, i !== 4 ? { nl: 1 } : {}, o)));
+  const RODS = (o = {}) => RODX.map((xy, i) => B(NM(ROD, i), xy, BC[ROD], Object.assign({ r: 5 }, i !== 4 ? { nl: 1 } : {}, o)));
   const ATROD = { T1: P(22.5, 70), D1: P(112.5, 70), D2: P(202.5, 70), H1: P(292.5, 70) }; // 따라다니는 원(반지름 24)이 바닥 밖으로 넘치지 않는 만큼만 피뢰침에 다가감
   const OFFROD = { T1: P(22.5, 58), D1: P(112.5, 58), D2: P(202.5, 58), H1: P(292.5, 58) };
   const BR = 24;
   const ORBA = [67.5, 157.5, 247.5, 337.5];
   const ORBX = ORBA.map(a => P(a, 76));
   const ORBR = [16, 30, 16, 30];
-  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, plain: 1, sq: 1 }, i === 1 || i === 2 ? { nl: 1 } : {}));
+  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, sq: 1, plain: i % 2 ? 0 : 1 }, i === 1 || i === 2 ? { nl: 1 } : {}));
   const MID1 = { T1: [0, 22], D1: [20, -6], H1: [-18, 30], D2: [18, 30] };
   const SIDE = { T1: [-42, -4], H1: [-60, 12], D1: [42, -4], D2: [60, 12] };
 
@@ -58,20 +58,20 @@
   const TB = (i, sq, gq) => ZC([TUBE[i], -84], 8, sq, 'shade', gq, { c: GLOW });
   const LANE = (i, sq, k, gq) => BD([TUBE[i], -84], [TUBE[i], 100], LW, sq, k, gq, { c: GLOW });
   const W1X = [[-18, 30], [0, 32], [18, 30], [-10, 46], [12, 48]];
-  const W1 = (sq, gq) => W1X.map((xy, i) => i < 3 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 7, plain: 1, sq, gq }, i ? { nl: 1 } : {}))
-    : B(NM(PRD, i - 3), xy, BC[PRD], Object.assign({ r: 8, plain: 1, sq, gq }, i !== 4 ? { nl: 1 } : {})));
+  const W1 = (sq, gq) => W1X.map((xy, i) => i < 3 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 7, sq, gq }, i ? { nl: 1 } : {}))
+    : B(NM(PRD, i - 3), xy, BC[PRD], Object.assign({ r: 8, sq, gq }, i !== 4 ? { nl: 1 } : {})));
   const WEST1 = { T1: [-60, 10], D1: [-40, 46], D2: [-82, 46], H1: [-60, 74] };
   const W1W = [[-60, 27], [-45, 28], [-75, 28], [-53, 44], [-68, 44]];
   const SPOTX = [0, 40];
   const ONSPOT = { T1: [-21, 40], H1: [-7, 40], D1: [7, 40], D2: [21, 40] };
   const ATCORE = { T1: [-27, -46], H1: [-9, -46], D1: [9, -46], D2: [27, -46] };
   const W2X = [[-46, -12], [-31, -10], [-16, -12], [16, -10], [31, -12], [46, -10], [-28, 5], [28, 5], [0, 64]];
-  const W2 = (sq, gq) => W2X.map((xy, i) => i < 6 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 6, plain: 1, sq, gq }, i !== 5 ? { nl: 1 } : {}))
-    : i < 8 ? B(NM(SKY, i - 6), xy, BC[SKY], Object.assign({ r: 7, plain: 1, sq, gq }, i !== 6 ? { nl: 1 } : {}))
-      : B(COL, xy, BC[COL], { r: 10, plain: 1, sq, gq }));
+  const W2 = (sq, gq) => W2X.map((xy, i) => i < 6 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 6, sq, gq }, i !== 5 ? { nl: 1 } : {}))
+    : i < 8 ? B(NM(SKY, i - 6), xy, BC[SKY], Object.assign({ r: 7, sq, gq }, i !== 6 ? { nl: 1 } : {}))
+      : B(COL, xy, BC[COL], { r: 10, sq, gq }));
   const W2P = { T1: [[0, 22], [0, -36]], D1: [58, 6], H1: [-40, 74], D2: [66, 40] };
   const LY = [-60, -30, 0, 30, 60], LFROM = [-1, 1, -1, 1, -1];
-  const MSLU = (i, o = {}) => B(NM(MSL, i), [LFROM[i] * 96, LY[i]], BC[MSL], Object.assign({ r: 6, plain: 1, sq: 1, gq: 4, out: 'fade' }, i !== 1 ? { nl: 1 } : {}, o));
+  const MSLU = (i, o = {}) => B(NM(MSL, i), [LFROM[i] * 96, LY[i]], BC[MSL], Object.assign({ r: 6, sq: 1, gq: 4, out: 'fade' }, i !== 1 ? { nl: 1 } : {}, o));
   const ROWE = { T1: [36, 0], H1: [52, 0], D1: [68, 0], D2: [84, 0] };
   const ROWN = { T1: [36, -30], H1: [52, -30], D1: [68, -30], D2: [84, -30] };
   const CENT = { T1: [-18, 12], H1: [-6, 12], D1: [6, 12], D2: [18, 12] };
@@ -80,14 +80,14 @@
   const LBB = (o = {}) => B(LB, C0, BC[LB], Object.assign({ r: 16 }, o));
   const HOME3 = { T1: [0, 30], D1: [30, -8], H1: [-26, 56], D2: [26, 56] };
   const NXC = [-66, -22, 22, 66], NYY = 42, NR = 52;
-  const NAILU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), [NXC[k], s ? NYY : -NYY], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 5 ? { nl: 1 } : {}, o));
+  const NAILU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), [NXC[k], s ? NYY : -NYY], BC[NAIL], Object.assign({ r: 5 }, k * 2 + s !== 5 ? { nl: 1 } : {}, o));
   const WAITS = { T1: [76, -30], H1: [80, -12], D1: [80, 6], D2: [76, 24] };
   const GOTO1 = { T1: [-76, -30], H1: [-80, -12], D1: [-80, 6], D2: [-76, 24] };
   const AKH = { H1: [-30, 36], T1: [-16, 46], D1: [-44, 46], D2: [-30, 56] };
   const MEGA = { T1: P(200, 84), H1: P(240, 84), D1: P(120, 84), D2: P(160, 84) };
   const MEGA2 = { T1: P(184, 84), H1: P(256, 84), D1: P(104, 84), D2: P(140, 64) };
   const DN1 = [[-66, -50], [66, 50]], DN2 = [[-66, 50], [66, -50]], DR = 44;
-  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 0 ? { nl: 1 } : {}, o));
+  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5 }, k * 2 + s !== 0 ? { nl: 1 } : {}, o));
   const WAITD = { T1: [-78, 42], H1: [-52, 64], D1: [52, -64], D2: [78, -42] };
   const GOTOD = { T1: [-74, -50], H1: [-58, -50], D1: [34, 60], D2: [48, 76] };
   const KRX = [56, 58];

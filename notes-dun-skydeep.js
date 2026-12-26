@@ -32,7 +32,7 @@
   const FLASH = { c: '#f66', a: 0.16 }, HIT = { c: '#f33', a: 0.24 };
   const C0 = [0, 0];
   const ENTRY = stack([0, 70], RN, 0.8);
-  const NOMD = [QU, PK, SM];
+  const NOMD = [];
   const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, NOMD.includes(n) ? { plain: 1 } : n === BU ? { md: '파도치는' } : {}, i ? { nl: 1 } : {}, o));
   const ALL = b => ({ T1: b, D1: b, D2: b });
   const EDGE = (c, sq, gq) => [[[-104, -100], [-104, 100]], [[104, -100], [104, 100]], [[-108, -104], [108, -104]], [[-108, 104], [108, 104]]].map(([a, b]) => BD(a, b, 8, sq, 'warn', gq, { c, clip: 0 }));

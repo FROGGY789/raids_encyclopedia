@@ -18,7 +18,8 @@
  *   window.JamUnlock.mount(el, ctx) — ctx 는 없어도 됨 ({ toast, dataUrl } 를 주면 씀)
  *   window.JamUnlock.unmount()
  *
- * 해금함 체크: localStorage 'jamkeon.unlock' 에만 저장 ({번호: 체크한 때}) · 계정 저장 · 권한은 나중에 붙임
+ *   가는 길: 「지금 할 것」 한 단계만 크게(지도 · 가장 가까운 에테라이트), 나머지는 줄로. 지도 자료 data/unlock/maps.json (tools/unlock-map.py)
+ * 해금함 체크: localStorage 'jamkeon.unlock' 에만 저장 ({번호: 체크한 때} · 'q퀘스트' = 가는 길에서 여기까지 했다고 표시한 단계) · 계정 저장 · 권한은 나중에 붙임
  */
 (function () {
   'use strict';
@@ -35,6 +36,7 @@
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
   let host = null, root = null, body = null, C = {}, D = null, dP = null, dErr = null, io = null, qT = 0, gT = 0, saveErr = false;
+  let MP = null, mP = null;
   let S = { view: 'map', mx: -1, x: -1, g: -1, todo: false, q: '', open: 0, sel: null, route: 0, hl: false, fold: {}, nq: {}, gq: '', gi: 0, past: false };
   let done = {}, items = [], shown = 0;
 
@@ -44,6 +46,7 @@
     return dP || (dP = fetch(C.dataUrl || './data/unlock/unlock.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(j => { D = j; dErr = null; index(); return j; }, e => { dErr = e; dP = null; throw e; }));
   }
+  function loadMaps() { if (MP || mP) return; mP = fetch('./data/unlock/maps.json?v=' + VER).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { MP = j; if (S.route) drawRoute(); }).catch(() => { mP = null; }); } // 못 받으면 지도만 빼고 보여 줌
   // 검색용 글자 (임무 이름 · 퀘스트 이름 · NPC · 장소 · 종류) + 노선도용 찾아보기
   let HAY = null, byId = null, byQ = null, U = {}, R = {}, KN = {}, HN = {}, kids = null, LN = {}, PS = null, GO = null;
   function index() {
@@ -283,37 +286,66 @@
     visit(q0, true);
     // 지나온 단계: 체크한 임무를 연 퀘스트와, 그 퀘스트가 거쳐 온 앞 단계
     const P = new Set();
-    for (let i = order.length - 1; i >= 0; i--) { const q = order[i]; if ((byQ.get(q) || []).some(c => done[c[0]])) P.add(q); if (P.has(q)) (dep.get(q) || []).forEach(p => P.add(p)); }
+    for (let i = order.length - 1; i >= 0; i--) { const q = order[i]; if (done['q' + q] || (byQ.get(q) || []).some(c => done[c[0]])) P.add(q); if (P.has(q)) (dep.get(q) || []).forEach(p => P.add(p)); }
     const steps = [];
-    if (msq) steps.push({ q: msq, m: 1, ps: P.has(msq) });
+    if (msq) steps.push({ q: msq, m: 1, ps: P.has(msq) || !!done['q' + msq] });
     order.forEach(q => steps.push({ q, m: D.Q[q][9] ? 1 : 0, ps: P.has(q), opens: byQ.get(q) || [], need: (R[q] || []).map(c => byId.get(c)).filter(Boolean), alt: alt.get(q) || [], first: !D.Q[q][9] && !D.Q[q][7].length }));
     steps.forEach((s, i) => { s.n = i + 1; });
     return { d, steps, unk };
   }
-  function stepHtml(s, now, target) {
-    const q = D.Q[s.q], w = where(q);
-    const op = (s.opens || []).slice(0, 6).map(c => `<button type="button" class="uopn${isDone(c[0]) ? ' on' : ''}${c[0] === target ? ' tg' : ''}" data-uck="${c[0]}" aria-pressed="${isDone(c[0])}" aria-label="${esc(c[1])} ${isDone(c[0]) ? '해금 표시 지우기' : '해금함'}"><i class="ubox">${isDone(c[0]) ? '✓' : ''}</i><span class="uct">${esc(c[1])}</span></button>`).join('');
-    const more = (s.opens || []).length > 6 ? `<span class="uco">외 ${s.opens.length - 6}곳</span>` : '';
-    return `<li class="ukp${now ? ' now' : ''}${s.ps ? ' ps' : ''}"><span class="ugn">${s.n}</span><div class="ugb">
-      <div class="uk1">${now ? pill('지금 할 것', 'unow') : ''}${s.m ? pill('메인 퀘스트', 'um') : ''}<b class="ugq">${s.m ? `「${esc(q[0])}」까지 진행하기` : s.q >= TALK ? esc(q[0]) : `「${esc(q[0])}」`}</b>${pill('Lv ' + q[1], 'un')}</div>
-      ${w ? `<div class="uk2">${s.m ? '이 퀘스트 받는 곳 ' : s.q >= TALK ? '' : '시작 '}${w}</div>` : ''}
-      ${s.m ? '<div class="uk2">메인 퀘스트는 순서대로 이어져서 한 줄로 접었어요.</div>' : ''}
-      ${s.first ? '<div class="uk2">앞 퀘스트 없이 레벨만 되면 받을 수 있어요.</div>' : ''}
-      ${KN[s.q] ? `<div class="uk2">${esc(KN[s.q])}</div>` : ''}
-      ${(s.need || []).length ? `<div class="uk2">${s.q >= TALK ? '' : '받기 전에 '}먼저 깨야 해요 · <b>${s.need.map(c => esc(c[1])).join(' · ')}</b></div>` : ''}
-      ${(s.alt || []).length ? `<div class="uk2">앞 단계는 ${s.alt.map(n => `「${esc(n)}」`).join(' · ')} 쪽으로 해도 돼요.</div>` : ''}
-      ${op ? `<div class="uk3"><span class="ugo">${s.q >= TALK ? '이러면 열려요' : '이 퀘스트로 열려요'}</span>${op}${more}</div>` : ''}</div></li>`;
+  const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
+  const stTitle = s => { const q = D.Q[s.q]; return s.m ? `「${esc(q[0])}」까지 진행하기` : s.q >= TALK ? esc(q[0]) : `「${esc(q[0])}」`; };
+  function notes(s) { // 단계에 딸린 말 (없으면 빈 글)
+    const o = [];
+    if ((s.need || []).length) o.push(`${s.q >= TALK ? '' : '받기 전에 '}먼저 깨야 해요 · <b>${s.need.map(c => esc(c[1])).join(' · ')}</b>`);
+    if ((s.alt || []).length) o.push(`앞 단계는 ${s.alt.map(n => `「${esc(n)}」`).join(' · ')} 쪽으로 해도 돼요`);
+    if (s.first) o.push('앞 퀘스트 없이 레벨만 되면 받을 수 있어요');
+    if (KN[s.q]) o.push(esc(KN[s.q]));
+    return o;
+  }
+  const opened = s => (s.opens || []).length ? `${esc(s.opens[0][1])}${s.opens.length > 1 ? ` <span class="unw1">외 ${s.opens.length - 1}곳</span>` : ''}` : '';
+  // 지도: 받는 곳과 가장 가까운 에테라이트가 한 화면에 들어오게 자름 (확대 · 끌기는 mapzoom.js)
+  function mapBox(qid) {
+    const q = D.Q[qid], z = MP && MP.Q[qid] != null ? MP.Z[MP.Q[qid]] : null; if (!z || z[0] === 'default/00' || !q[5]) return ['', ''];
+    const ph = window.matchMedia && matchMedia('(max-width:760px)').matches, r = ph ? .62 : .5, W = ph ? 340 : 640, f = v => (v - 1) * (z[1] / 100) / 41 * 100, cl = (v, a, b) => Math.max(a, Math.min(b, v)), px = f(q[5]), py = f(q[6]);
+    const ae = z[2].slice().sort((a, b) => Math.hypot(a[1] - q[5], a[2] - q[6]) - Math.hypot(b[1] - q[5], b[2] - q[6]))[0], gx = ae ? f(ae[1]) : px, gy = ae ? f(ae[2]) : py, lo = z[1] >= 400 ? 25 : 0, hi = 100 - lo; // 실내 지도는 그림 가운데 절반에만 그려져 있음
+    const sx = Math.min(hi - lo, Math.max(z[1] >= 400 ? 34 : z[1] >= 200 ? 40 : 46, Math.abs(gx - px) * 1.6 + 8, (Math.abs(gy - py) * 1.7 + 8) / r)), sy = sx * r, x0 = cl((px + gx) / 2 - sx / 2, lo, hi - sx), y0 = cl((py + gy) / 2 - sy / 2, lo, hi - sy);
+    const X = x => (x - x0) / sx * 100, Y = y => (y - y0) / sy * 100, c = v => v.toFixed(2) + '%', ax = X(px), ay = Y(py), bx = X(gx), by = Y(gy), lb = ae ? (ae[0].length > 11 ? ae[0].replace(/\(.*$/, '') : ae[0]) : '', near = ae && Math.hypot((ax - bx) * W / 100, (ay - by) * W * r / 100) < 26;
+    const al = ae && (bx > ax ? bx > 100 - (lb.length * 13 + 40) / W * 100 || bx > (lb.length * 13 + 40) / W * 100 && bx > 60 : bx > (lb.length * 13 + 40) / W * 100); // 이름은 길의 반대쪽, 좁으면 안쪽
+    // 확대 단추는 핀 · 이름이 없는 구석에
+    const cn = ['', 'cl', 'cb', 'cb cl'].find(k => { const L = k.includes('cl'), B = k.includes('cb'), wx = 116 / W * 100, hy = 74 / (W * r) * 100; return ![[ax, ay], ...(ae ? [[bx, by], [al ? bx - lb.length * 7 / W * 100 : bx + lb.length * 7 / W * 100, by]] : [])].some(([x, y]) => (L ? x < wx : x > 100 - wx) && (B ? y > 100 - hy * .6 : y < hy)); }) || '';
+    const html = `<div class="umx ${cn}" data-pz="unlock:${qid}" style="aspect-ratio:1/${r}"><div data-pz-layer><img src="https://v2.xivapi.com/api/asset/map/${z[0]}" alt="${esc(q[4] >= 0 ? D.P[q[4]] : '')} 지도" decoding="async" draggable="false" style="width:${c(1e4 / sx)};left:${c(-x0 / sx * 100)};top:${c(-y0 / sy * 100)}" onerror="this.remove()">${ae && !near ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${['a', 'b'].map(k => `<path class="${k}" d="M${bx.toFixed(2)} ${by.toFixed(2)}L${ax.toFixed(2)} ${ay.toFixed(2)}"/>`).join('')}</svg>` : ''}${ae ? `<i class="ae${al ? ' l' : ''}" style="left:${c(bx)};top:${c(by)}">${near ? '' : `<em>${esc(lb)}</em>`}</i>` : ''}<i class="pn" style="left:${c(ax)};top:${c(ay)}"></i></div></div>`;
+    return [html, ae ? `${ae[3] && ae[3] !== ae[0] ? `<b>${esc(ae[3])}</b>${josa(ae[3], '으로', '로')} 텔레포한 뒤 <b>${esc(ae[0])}</b> 에테라이트로 이동` : `<b>${esc(ae[0])}</b>${josa(ae[0], '으로', '로')} 텔레포`}` : ''];
+  }
+  const cdt = q => q[5] ? `<span class="ucd">${q[5].toFixed(1)}, ${q[6].toFixed(1)}</span>` : '';
+  function nowHtml(s) { // 지금 할 것
+    const q = D.Q[s.q], [mp, go] = mapBox(s.q), pl = q[4] >= 0 ? D.P[q[4]] : q[8] >= 0 ? D.P[q[8]] : '', op = opened(s), nt = notes(s);
+    return `<div class="unw">${mp}<div class="unb"><p class="una">지금 할 것 · ${s.n}단계${s.m || q[1] < 2 ? '' : `<span>Lv ${q[1]}</span>`}</p>
+      <h3>${s.m ? `「${esc(q[0])}」까지<br>메인 퀘스트 진행하기` : stTitle(s)}</h3>
+      ${pl || q[3] >= 0 ? `<p class="unp">${s.m ? '<span class="unl">퀘스트 받는 곳</span>' : ''}${q[3] >= 0 ? `<b>${esc(D.N[q[3]])}</b>` : ''}<span class="unz">${esc(pl)}${cdt(q)}</span></p>` : ''}
+      ${go ? `<p class="unt">${go}</p>` : ''}
+      ${nt.map(t => `<p class="unk">${t}</p>`).join('')}
+      ${op ? `<p class="uno">하고 나면 <b>${op}</b> 열려요</p>` : ''}
+      <button type="button" class="ungo" data-uwent="${s.q}">${TICK}<span>여기까지 했어요</span></button></div></div>`;
+  }
+  function stepHtml(s) { // 그다음 줄 하나
+    const q = D.Q[s.q], pl = q[4] >= 0 ? D.P[q[4]] : q[8] >= 0 ? D.P[q[8]] : '', op = opened(s), nt = notes(s);
+    return `<li class="ukp${s.ps ? ' ps' : ''}">${s.ps ? `<span class="ugn">${TICK}</span>` : `<button type="button" class="ugn" data-uwent="${s.q}" aria-label="${s.n}단계 「${esc(q[0])}」까지 했다고 표시"><span>${s.n}</span>${TICK}</button>`}<div class="ugb"><b class="ugq">${stTitle(s)}</b>
+      <p class="uk2">${q[3] >= 0 && s.q < TALK ? `<span>${esc(D.N[q[3]])}</span>` : ''}<span>${esc(pl)}${cdt(q)}</span></p>
+      ${nt.map(t => `<p class="uk4">${t}</p>`).join('')}</div>${op ? `<span class="ukr">${op}<i>열림</i></span>` : ''}</li>`;
   }
   function routeHtml() {
     if (!S.route) return '';
-    const r = route(S.route), d = r.d; if (!d) return '';
-    const head = `<div class="urh"><span class="ull" style="${lcss(d[2])}">${GRP[d[2]]} 줄</span><b class="urt">${esc(d[1])}</b><span class="urs">까지 가는 길</span><span class="usp"></span><button type="button" class="ufp upr usm" data-umapgo>노선도에서 보기</button><button type="button" class="ufp usm" data-urx>닫기</button></div>`;
-    if (r.none) return `<section class="urt0" aria-label="길찾기 결과">${head}<p class="umt">${noq(d)}${HN[d[0]] ? '' : '<br>그 앞 순서는 정보가 없어요.'}</p><div class="uk3"><span class="ugo">해금했으면 표시해 두세요</span><button type="button" class="uopn tg${isDone(d[0]) ? ' on' : ''}" data-uck="${d[0]}" aria-pressed="${isDone(d[0])}"><i class="ubox">${isDone(d[0]) ? '✓' : ''}</i><span class="uct">${esc(d[1])}</span></button></div></section>`;
-    const past = r.steps.filter(s => s.ps), todo = r.steps.filter(s => !s.ps), now = todo[0];
-    return `<section class="urt0" aria-label="길찾기 결과">${head}
-      ${r.unk ? '<p class="umt">그 앞 순서는 정보가 없어요.</p>' : ''}
-      ${past.length ? `<details class="ugp"${S.past ? ' open' : ''}><summary>지나온 단계 ${past.length}개</summary><ol class="ugl">${past.map(s => stepHtml(s, false, d[0])).join('')}</ol></details>` : ''}
-      ${todo.length ? `<ol class="ugl">${todo.map(s => stepHtml(s, s === now, d[0])).join('')}</ol>` : `<p class="umt udone">모든 단계를 지나왔어요. ${isDone(d[0]) ? '' : '마지막으로 임무에 해금함 표시만 남았어요.'}</p>`}
+    const r = route(S.route), d = r.d; if (!d) return ''; loadMaps();
+    const past = r.steps.filter(s => s.ps), todo = r.steps.filter(s => !s.ps), n = r.steps.length;
+    const head = `<div class="urh"><h3 class="urt">${esc(d[1])}</h3>${r.none ? '' : `<span class="urs">${todo.length ? `까지 ${todo.length}단계${past.length ? ' 남았어요' : ''}` : '열렸어요'}</span><span class="urb" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${past.length}" aria-label="진행"><i style="width:${Math.max(3, past.length / n * 100).toFixed(1)}%"></i></span>`}<span class="urx"><button type="button" class="umg" data-umapgo>노선도에서 보기</button><button type="button" class="umc" data-urx aria-label="가는 길 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></span></div>`;
+    if (r.none) return `<section class="urt0" aria-label="가는 길">${head}<div class="urq"><p>${noq(d)}${HN[d[0]] ? '' : '<br>그 앞 순서는 정보가 없어요.'}</p><button type="button" class="ungo${isDone(d[0]) ? ' on' : ''}" data-uck="${d[0]}" aria-pressed="${isDone(d[0])}">${TICK}<span>${isDone(d[0]) ? '해금함' : '해금했어요'}</span></button></div></section>`;
+    return `<section class="urt0" aria-label="가는 길">${head}<div class="ura${todo.length === 1 ? ' one' : ''}">
+      ${todo.length ? nowHtml(todo[0]) : `<div class="urf">${TICK}<h3>${esc(d[1])}</h3><p>가는 길을 모두 지나왔어요</p></div>`}
+      <div class="unx">${todo.length > 1 ? `<h4>그다음<span>이미 한 단계는 번호를 누르세요</span></h4><ol class="ugl">${todo.slice(1).map(stepHtml).join('')}</ol>` : ''}
+      ${r.unk ? '<p class="uk4">1단계보다 앞 순서는 정보가 없어요</p>' : ''}
+      ${past.length ? `<details class="ugp"${S.past || !todo.length ? ' open' : ''}><summary>지나온 단계 ${past.length}개</summary><ol class="ugl">${past.map(stepHtml).join('')}</ol><button type="button" class="umg" data-uback="${past[past.length - 1].q}">마지막 단계 되돌리기</button></details>` : ''}</div></div>
     </section>`;
   }
   function goBoxHtml() {
@@ -482,6 +514,14 @@
     const x = t.closest('[data-ux]'); if (x) { S.x = +x.dataset.ux; S.open = 0; drawView(); return; }
     const g = t.closest('[data-ug]'); if (g) { S.g = +g.dataset.ug; S.open = 0; drawView(); return; }
     if (t.closest('[data-utodo]')) { S.todo = !S.todo; drawView(); return; }
+    const wt = t.closest('[data-uwent]'); if (wt) { // 여기까지 했어요: 이 단계와 앞 단계 모두 지나온 것 · 이 퀘스트로 열리는 임무는 해금함
+      const q = +wt.dataset.uwent, L = route(S.route).steps, i = L.findIndex(s => s.q === q); if (i < 0) return;
+      L.slice(0, i + 1).forEach(s => { if (!s.ps) done['q' + s.q] = Date.now(); }); (L[i].opens || []).forEach(d => { done[d[0]] = done[d[0]] || Date.now(); });
+      PS = null; saveErr = !wr(KEY, done); refresh();
+      const nb = body.querySelector('.urt0 .unw,.urt0 .urf'); if (nb) { if (nb.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) nb.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); const b = nb.getBoundingClientRect(); if (b.top < 0) nb.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+      return;
+    }
+    const bk = t.closest('[data-uback]'); if (bk) { const q = +bk.dataset.uback; delete done['q' + q]; (byQ.get(q) || []).forEach(d => { delete done[d[0]]; }); S.past = true; PS = null; saveErr = !wr(KEY, done); refresh(); return; }
     const ck = t.closest('[data-uck]'); if (ck) {
       const id = +ck.dataset.uck, on = !isDone(id), ok = setDone(id, on), card = ck.closest('.ur');
       if (card) { // 목록: 그 줄만 고침
@@ -521,7 +561,7 @@
   let css = null;
   function addCss() {
     if (css) return; css = document.createElement('style'); css.id = 'jul-css'; css.textContent = `
-.jul{--u-sub:var(--sub,#6f6c78);--u-line:#e7e3f3;--u-card:#fff;--u-soft:#f4f2fa;--u-pri:#6d4fe0;--u-ac:#efedff;--u-ok:#16a36a;--u-okb:#effaf4;--u-ink:#1d1a2b;--u-glass:rgba(255,255,255,.72)}
+.jul{--u-sub:var(--sub,#6f6c78);--u-line:#e7e3f3;--u-card:#fff;--u-soft:#f4f2fa;--u-pri:#6d4fe0;--u-ac:#efedff;--u-ok:#16a36a;--u-okb:#effaf4;--u-ink:#1d1a2b;--u-glass:rgba(255,255,255,.72);--u-okt:#177a4f}
 .jul .uhd{display:flex;align-items:center;gap:8px 10px;margin:2px 0 10px;flex-wrap:wrap;line-height:28px}.jul .uhd h2{margin:0;font-size:19px;line-height:28px;white-space:nowrap}.jul .usp{flex:1}
 .jul .utot{font-size:13px;font-weight:700;color:var(--u-sub);white-space:nowrap}
 .jul .ulc{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:0 9px;border-radius:999px;background:var(--u-soft);color:var(--u-sub);font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all}
@@ -565,21 +605,30 @@
 .jul .ugi{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border:0;border-radius:8px;background:none;font:inherit;color:inherit;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap;box-sizing:border-box}.jul .ugi.on,.jul .ugi:hover{background:var(--u-ac)}.jul .ugi b{font-weight:700}.jul .ugi span{margin-left:auto;padding-left:14px;font-size:11.5px;color:var(--u-sub)}.jul .ugi .udot{position:static;flex:none;width:10px;height:10px;border-width:0;background:var(--lc)}
 .jul .ugz{padding:10px;font-size:12.5px;color:var(--u-sub);white-space:nowrap}
 .jul .usg{display:inline-flex;gap:4px;margin-left:auto}
-/* 길찾기 결과 */
-.jul .urt0{margin-bottom:12px;padding:12px 14px;border-radius:14px;background:var(--u-card);border:1px solid #d6cffc;box-shadow:0 6px 18px rgba(60,40,140,.10)}
-.jul .urh{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-bottom:8px}.jul .urt{font-size:15.5px;white-space:nowrap}.jul .urs{font-size:13px;color:var(--u-sub);white-space:nowrap}
-.jul .ugl{list-style:none;margin:0;padding:0}
-.jul .ukp{position:relative;display:flex;gap:10px;padding:7px 0 7px 2px}.jul .ukp::before{content:'';position:absolute;left:13px;top:31px;bottom:-7px;width:2px;background:var(--u-line)}.jul .ukp:last-child::before{display:none}
-.jul .ugn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--u-soft);color:var(--u-sub);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;position:relative;z-index:1}
-.jul .ugb{min-width:0;flex:1}.jul .uk1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:24px}.jul .ugq{font-size:13.5px;white-space:nowrap}
-.jul .uk2{margin-top:2px;font-size:12.5px;line-height:19px;color:var(--u-sub);word-break:keep-all}.jul .uk2 b{color:var(--u-ink);font-weight:700;white-space:nowrap}
-.jul .uk3{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.jul .ugo{font-size:12px;font-weight:700;color:var(--u-sub);white-space:nowrap}
-.jul .ukp.now{margin:4px 0;padding:11px 12px;border-radius:12px;background:var(--u-ac);box-shadow:inset 0 0 0 1.5px #cfc5fb}.jul .ukp.now::before{display:none}.jul .ukp.now .ugn{background:var(--u-pri);color:#fff}.jul .ukp.now .ugq{font-size:16px}
-.jul .ukp.ps{opacity:.55}
-.jul .ugp{margin-bottom:4px}.jul .ugp summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--u-sub);white-space:nowrap;padding:4px 0}
-.jul .udone{color:var(--u-ok);font-weight:700}
-.jul .uopn{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;line-height:30px;padding:0 10px 0 6px;border-radius:999px;border:1px solid var(--u-line);background:var(--u-card);color:inherit;font:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer}.jul .uopn.tg{border-color:var(--u-pri);box-shadow:0 0 0 2px var(--u-ac)}.jul .uopn.on{background:var(--u-okb);border-color:#bfe6d2}
-.jul .ubox{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:5px;border:1.5px solid #cfc9e4;background:var(--u-card);color:#fff;font-size:10px;font-weight:900;font-style:normal;line-height:1;box-sizing:border-box}.jul .uopn.on .ubox{background:var(--u-ok);border-color:var(--u-ok)}
+/* 가는 길 */
+.jul .urt0{margin-bottom:14px;border-radius:20px;background:var(--u-card);border:1px solid var(--u-line);overflow:hidden;color:var(--u-ink);word-break:keep-all;scroll-margin-top:70px}.jul .urt0 p,.jul .urt0 h3,.jul .urt0 h4{margin:0;padding:0}.jul .urt0 svg{width:22px;height:22px;flex:none;display:block}
+.jul .urh{display:flex;align-items:center;gap:8px 16px;padding:20px 24px 16px}.jul .urt{font-size:24px;line-height:32px;font-weight:800;letter-spacing:-.02em}.jul .urs{font-size:16px;font-weight:600;color:var(--u-sub);white-space:nowrap;margin-left:-8px}
+.jul .urb{flex:1;min-width:80px;height:8px;border-radius:9px;background:var(--u-ac);overflow:hidden}.jul .urb i{display:block;height:100%;border-radius:9px;background:var(--u-pri);transition:width .3s}
+.jul .urx{display:flex;gap:8px;flex:none;margin-left:auto}.jul .umg,.jul .umc{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:38px;line-height:38px;padding:0 16px;border-radius:12px;background:var(--u-ac);color:var(--u-pri);font-size:14.5px;font-weight:700;white-space:nowrap;cursor:pointer}.jul .umc{width:38px;padding:0;background:none;color:var(--u-sub)}
+.jul .umg:focus-visible,.jul .umc:focus-visible,.jul .ungo:focus-visible,.jul button.ugn:focus-visible{outline:2px solid var(--u-pri);outline-offset:2px}
+.jul .ura{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 32px;align-items:start;padding:0 24px 24px}.jul .unw{border-radius:18px;overflow:hidden;background:var(--u-ac)}
+.jul .umx{position:relative;overflow:hidden;background:#cdbf8f;isolation:isolate}.jul .umx img{position:absolute;max-width:none;display:block}.jul .umx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.jul .umx path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}.jul .umx .a{stroke:#fff;stroke-width:6px;opacity:.85}.jul .umx .b{stroke:#2a2346;stroke-width:2.6px;stroke-dasharray:1px 7px}
+.jul .umx i{position:absolute;width:0;height:0;font-style:normal}.jul .umx i::before{content:'';position:absolute;box-sizing:border-box}.jul .umx .ae::before{width:16px;height:16px;left:-8px;top:-8px;background:#2f8fe0;border-radius:3px;transform:rotate(45deg);box-shadow:0 0 0 2.5px #fff,0 1px 5px #0006}.jul .umx .pn{z-index:2}.jul .umx .pn::before{width:28px;height:28px;left:-14px;top:-34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e0332f;border:4px solid #fff;box-shadow:-1px 2px 6px #0006}.jul .umx .pn::after{content:'';position:absolute;width:8px;height:8px;left:-4px;top:-24px;border-radius:50%;background:#fff}
+.jul .umx.cl .pz-ct{right:auto;left:8px}.jul .umx.cb .pz-ct{top:auto;bottom:8px}.jul .unw1{white-space:nowrap}
+.jul .umx em{position:absolute;left:16px;top:-14px;height:28px;line-height:28px;padding:0 10px;border-radius:8px;background:#2069b8;color:#fff;font:650 13.5px/28px "Pretendard Variable",Pretendard,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 5px #0003}.jul .umx .l em{left:auto;right:16px}
+.jul .unb{padding:20px 22px 22px}.jul .una{font-size:15px;line-height:22px;font-weight:700;color:var(--u-pri)}.jul .una span{margin-left:10px;color:var(--u-sub);font-weight:600}.jul .unb h3{margin:4px 0 10px;font-size:25px;line-height:34px;font-weight:800;letter-spacing:-.02em}
+.jul .unp{display:flex;flex-wrap:wrap;gap:0 10px;font-size:17px;line-height:27px}.jul .unp b,.jul .unz{white-space:nowrap}.jul .unl{flex-basis:100%;font-size:14.5px;line-height:21px;color:var(--u-sub)}.jul .urt0 .ucd{margin-left:8px;color:var(--u-pri);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jul .unt{margin-top:4px;font-size:15px;line-height:23px;color:var(--u-sub)}.jul .unt b,.jul .uno b{color:var(--u-ink);white-space:nowrap}.jul .unk,.jul .uk4{font-size:14.5px;line-height:22px;color:var(--u-sub)}.jul .unk{margin-top:8px}.jul .uk4 b,.jul .unk b{color:var(--u-ink)}.jul .uno{margin-top:8px;font-size:15px;line-height:23px;color:var(--u-okt)}.jul .uno b{color:inherit}
+.jul .ungo{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin-top:18px;border-radius:14px;background:#4a2fc0;color:#fff;font-size:17px;font-weight:700;line-height:52px;white-space:nowrap;cursor:pointer;transition:background .15s}.jul .ungo:hover{background:#3b22a6}.jul .ungo.on{background:var(--u-ok)}
+.jul .unx{min-width:0}.jul .unx h4{font-size:17px;line-height:26px;font-weight:800;margin:0 0 4px}.jul .unx h4 span{margin-left:10px;font-size:13.5px;font-weight:600;color:var(--u-sub);white-space:nowrap}
+.jul .ugl{list-style:none;margin:0;padding:0}.jul .ukp{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--u-line)}.jul .ukp:first-child{border-top:0}.jul .ugb{flex:1;min-width:0}.jul .ugq{display:block;font-size:16px;line-height:24px;font-weight:700}
+.jul .uk2{display:flex;flex-wrap:wrap;gap:0 10px;font-size:14.5px;line-height:21px;color:var(--u-sub)}.jul .uk2>span{white-space:nowrap}
+.jul .ugn{all:unset;position:relative;flex:none;box-sizing:border-box;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:700;color:var(--u-sub)}.jul button.ugn{cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--u-line)}.jul .ugn>*{grid-area:1/1}.jul button.ugn svg{opacity:0;width:18px;height:18px}.jul .ukp.ps .ugn{color:var(--u-okt)}
+@media(hover:hover){.jul button.ugn:hover{background:var(--u-pri);color:var(--u-card);box-shadow:none}.jul button.ugn:hover span{opacity:0}.jul button.ugn:hover svg{opacity:1}}
+.jul .ukr{flex:none;max-width:44%;font-size:14.5px;line-height:20px;font-weight:700;color:var(--u-okt);text-align:right}.jul .ukr i{font-style:normal;margin-left:5px;white-space:nowrap}
+.jul .ugp{margin-top:10px;border-top:1px solid var(--u-line);padding-top:10px}.jul .ugp summary{cursor:pointer;font-size:15px;line-height:24px;font-weight:700;color:var(--u-sub)}.jul .ugp .umg{margin-top:8px}
+.jul .ura.one{grid-template-columns:minmax(0,1fr);max-width:720px}
+.jul .urf,.jul .urq{padding:26px 24px;border-radius:18px;background:var(--u-okb);text-align:center}.jul .urf svg{width:44px;height:44px;margin:0 auto 8px;color:var(--u-okt)}.jul .urf h3{font-size:24px;line-height:32px;font-weight:800}.jul .urf p{margin-top:4px;font-size:16px;color:var(--u-sub)}.jul .urq{margin:0 24px 24px;background:var(--u-ac)}.jul .urq p{font-size:16px;line-height:25px}.jul .urq .ungo{max-width:320px;margin:16px auto 0}
 .jul .uct{display:inline-block;line-height:inherit}.jul .uco{font-size:11.5px;font-weight:800;color:var(--u-sub);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* 노선도 */
 .jul .ulg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 2px 10px;font-size:12px;color:var(--u-sub);--lc:var(--u-pri);--lcl:#ddd2fa}.jul .ulg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -628,7 +677,7 @@
 .jul .uas .udt{padding:0 0 4px;animation:none}.jul .uas .udt dd b{white-space:nowrap}
 .jul .urel{margin:10px 0 0}.jul .urel>b{display:block;margin-bottom:6px;font-size:12px;color:var(--u-sub)}
 @media(max-width:1100px){.jul .umap.uop{grid-template-columns:minmax(0,1fr) 300px}}
-@media(max-width:760px){.jul .urw{grid-template-columns:26px 28px minmax(0,1fr);gap:6px 10px}.jul .urw .ulv{grid-column:3;justify-content:flex-start}.jul .ur .udt{padding:2px 12px 12px 12px}.jul .ufl .uq{max-width:none}.jul .ufl[role=group]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.jul .ufl[role=group]::-webkit-scrollbar{display:none}.jul .ufp{flex:none}
+@media(max-width:760px){.jul .urh{flex-wrap:wrap;padding:16px 16px 12px}.jul .urt{font-size:21px;line-height:29px}.jul .urs{margin-left:0}.jul .urb{flex:1 1 100%;order:3}.jul .urx{margin-left:auto}.jul .umc{width:30px}.jul .ura,.jul .ura.one{grid-template-columns:minmax(0,1fr);gap:18px;padding:0 16px 18px}.jul .unb{padding:16px 16px 18px}.jul .unb h3{font-size:21px;line-height:29px}.jul .urq{margin:0 16px 16px}.jul .ukp{flex-wrap:wrap;align-items:flex-start;gap:0 12px}.jul .ugb{flex:1 1 calc(100% - 60px)}.jul .ukr{flex:0 1 100%;box-sizing:border-box;max-width:none;text-align:left;padding-left:46px}.jul .urw{grid-template-columns:26px 28px minmax(0,1fr);gap:6px 10px}.jul .urw .ulv{grid-column:3;justify-content:flex-start}.jul .ur .udt{padding:2px 12px 12px 12px}.jul .ufl .uq{max-width:none}.jul .ufl[role=group]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.jul .ufl[role=group]::-webkit-scrollbar{display:none}.jul .ufp{flex:none}
 .jul .ugf{min-width:0;max-width:none;flex:1 1 100%;order:3}.jul .ugx{min-width:0}.jul .ugi span{display:none}
 .jul .umap,.jul .umap.uop{display:block}.jul .ulgh{margin-left:0}
 .jul .ugd{grid-template-columns:repeat(var(--tk),22px) minmax(max-content,1fr);grid-auto-rows:40px;grid-auto-columns:auto;width:auto;min-width:max-content}
@@ -639,8 +688,8 @@
 .jul .em{display:block;left:calc(9px - var(--dt)*22px);top:calc(20px - var(--dr)*40px);width:calc(var(--dt)*22px + 2px);height:calc(var(--dr)*40px + 2px);border-left-width:4px;border-bottom-width:4px;border-bottom-left-radius:12px}.jul .em.em0{width:4px;border-bottom-width:0;border-radius:0}
 .jul .uas{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1200;max-height:60vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 34px rgba(30,20,70,.28)}
 .jul .ubx{margin:2px 6px 10px;padding:8px 6px 10px}.jul .ucs{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;overflow-x:auto}.jul .urel .ucs{flex-direction:row;flex-wrap:wrap}}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329;--u-ink:#eceaf3;--u-glass:rgba(36,33,47,.72)}:root:not([data-theme=light]) .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root:not([data-theme=light]) .jul .uck,:root:not([data-theme=light]) .jul .ubox{border-color:#4a4466}:root:not([data-theme=light]) .jul .ufp.uon{border-color:#4b4380}:root:not([data-theme=light]) .jul .ufp.upr,:root:not([data-theme=light]) .jul .upl.unow{color:#1d1a2b}:root:not([data-theme=light]) .jul .upl.um{background:#1f2f4d;color:#9cc2ff}:root:not([data-theme=light]) .jul .uwarn{background:#3d211c;color:#ffb4a3}:root:not([data-theme=light]) .jul .ei,:root:not([data-theme=light]) .jul .eo,:root:not([data-theme=light]) .jul .eb,:root:not([data-theme=light]) .jul .em{opacity:.9}}
-:root[data-theme=dark] .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329;--u-ink:#eceaf3;--u-glass:rgba(36,33,47,.72)}:root[data-theme=dark] .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root[data-theme=dark] .jul .uck,:root[data-theme=dark] .jul .ubox{border-color:#4a4466}:root[data-theme=dark] .jul .ufp.uon{border-color:#4b4380}:root[data-theme=dark] .jul .ufp.upr,:root[data-theme=dark] .jul .upl.unow{color:#1d1a2b}:root[data-theme=dark] .jul .upl.um{background:#1f2f4d;color:#9cc2ff}:root[data-theme=dark] .jul .uwarn{background:#3d211c;color:#ffb4a3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329;--u-ink:#eceaf3;--u-glass:rgba(36,33,47,.72);--u-okt:#5fd39b}:root:not([data-theme=light]) .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root:not([data-theme=light]) .jul .uck,:root:not([data-theme=light]) .jul .ubox{border-color:#4a4466}:root:not([data-theme=light]) .jul .ufp.uon{border-color:#4b4380}:root:not([data-theme=light]) .jul .ufp.upr,:root:not([data-theme=light]) .jul .upl.unow{color:#1d1a2b}:root:not([data-theme=light]) .jul .upl.um{background:#1f2f4d;color:#9cc2ff}:root:not([data-theme=light]) .jul .uwarn{background:#3d211c;color:#ffb4a3}:root:not([data-theme=light]) .jul .ei,:root:not([data-theme=light]) .jul .eo,:root:not([data-theme=light]) .jul .eb,:root:not([data-theme=light]) .jul .em{opacity:.9}}
+:root[data-theme=dark] .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329;--u-ink:#eceaf3;--u-glass:rgba(36,33,47,.72);--u-okt:#5fd39b}:root[data-theme=dark] .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root[data-theme=dark] .jul .uck,:root[data-theme=dark] .jul .ubox{border-color:#4a4466}:root[data-theme=dark] .jul .ufp.uon{border-color:#4b4380}:root[data-theme=dark] .jul .ufp.upr,:root[data-theme=dark] .jul .upl.unow{color:#1d1a2b}:root[data-theme=dark] .jul .upl.um{background:#1f2f4d;color:#9cc2ff}:root[data-theme=dark] .jul .uwarn{background:#3d211c;color:#ffb4a3}
 /* 알약 · 버튼 글씨 가운데: 줄 높이 = 상자 높이. 이 화면의 크기 조합(22px/11.5px · 24px/11.5px · 30px/11.5px · 31px/13px · 24px/12px)은 줄 안 위아래 남는 칸이 같아서
    글자 잉크가 이미 가운데 — padding-top 을 주면 100%에서 1px, 80%에서 1~2점 아래로 내려가서 0 으로 둠 (80·90·100·125%, 화면 속 소수 위치 20가지로 잉크를 재서 고름 · 공통 규칙이 덮지 않게 선택자를 세게) */
 .jul .upl.upl,.jul .utg.utg,.jul .ulc.ulc,.jul .ucnt.ucnt{line-height:22px;padding-top:0;padding-bottom:0}.jul .ufp.ufp{line-height:31px;padding-top:1px;padding-bottom:0}.jul .ufp.usm.usm{height:24px;line-height:24px;padding:0 10px;font-size:11.5px}.jul .ull.ull{line-height:24px;padding-top:0;padding-bottom:0}.jul .ugn.ugn{line-height:24px;padding:1px 0 0}
@@ -666,7 +715,7 @@
     let b = null; D.D.forEach(d => { if (!d[6]) return; const s = route(d[0]).steps, i = s.findIndex(x => x.q === q); if (i >= 0 && (!b || s.length - i < b[1])) b = [d[0], s.length - i]; });
     // 메인 퀘스트는 한 줄로 접혀 있으니, 그 뒤로 가장 먼저 열리는 곳을 보여 줌
     if (!b && D.Q[q] && D.Q[q][9]) D.D.forEach(d => { if (!d[6]) return; const m = route(d[0]).steps[0], n = m && m.m ? D.Q[m.q][10] : 0; if (n >= D.Q[q][10] && (!b || n < b[1])) b = [d[0], n]; });
-    if (b) { S.past = true; pickGoal(b[0]); S.past = true; drawRoute(); setTimeout(() => { const e = body && [...body.querySelectorAll('[data-uroute] .ukp')].find(x => { const n = x.querySelector('.ugq'); return n && n.textContent.includes('「' + D.Q[q][0] + '」'); }) || body.querySelector('[data-uroute] .ukp'); if (e) window.JamHub.flash(e); }, 350); }
+    if (b) { S.past = true; pickGoal(b[0]); S.past = true; drawRoute(); setTimeout(() => { const e = body && [...body.querySelectorAll('[data-uroute] .unw,[data-uroute] .ukp')].find(x => { const n = x.querySelector('.ugq,h3'); return n && n.textContent.includes('「' + D.Q[q][0] + '」'); }) || body.querySelector('[data-uroute] .unw,[data-uroute] .urf'); if (e) window.JamHub.flash(e); }, 350); }
   }
   addEventListener('jam:openat', openAt);
   function unmount() {

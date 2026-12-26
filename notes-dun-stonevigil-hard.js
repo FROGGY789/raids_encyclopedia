@@ -36,7 +36,7 @@
   const GADX = [[-20, 64], [22, 64]];
   // 쿠카페라: 네 모서리 대포 · 담당 T1 북서 · D1 북동 · H1 남서 · D2 남동(예시)
   const CAX = { T1: P(315, 82), D1: P(45, 82), H1: P(225, 82), D2: P(135, 82) };
-  const CANS = RN.map((r, i) => B(NM(CA, i), CAX[r], BC[CA], { r: 7, plain: 1 }));
+  const CANS = RN.map((r, i) => B(NM(CA, i), CAX[r], BC[CA], { r: 7 }));
   const AT_CA = Object.fromEntries(RN.map(r => [r, add(CAX[r], [CAX[r][0] > 0 ? -10 : 10, CAX[r][1] > 0 ? -10 : 10])]));
   const NPCX = [[-24, -32], [24, -32]];
   const NPCS = NPCX.map((xy, i) => B(NM(NPC, i), xy, BC[NPC], { r: 7 }));

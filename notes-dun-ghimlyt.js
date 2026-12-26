@@ -112,7 +112,7 @@
 
   // 남는 청린수 탱크(동쪽 두 개 터진 뒤) · i: 0~7
   const LEFT = [0, 2, 3, 4, 6, 7];
-  const TKU = (i, o = {}) => B(NM(TK, i), TKX[i], BC[TK], Object.assign({ r: 6, plain: 1 }, i !== 6 ? { nl: 1 } : {}, o));
+  const TKU = (i, o = {}) => B(NM(TK, i), TKX[i], BC[TK], Object.assign({ r: 6 }, i !== 6 ? { nl: 1 } : {}, o));
   const TKLEFT = (moved) => LEFT.map(i => TKU(i, moved ? { xy: TKAT(i) } : {}));
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름' };

@@ -465,4 +465,10 @@
     if (!Object.prototype.hasOwnProperty.call(M, n)) return 0; const c = String(K.col || '').toLowerCase(), e = M[n].find(x => !x[2] || x[2] === c || x[2] === c + ':' + K.r); if (!e) return 0;
     const k = Math.max(5, Math.min(K.r, 22)) / e[0], o = e[1](K, kit(K, k)); return { top: o.top * k, ls: o.ls };
   });
+  // 이 도구 상자를 다른 모형 파일(models3d-fill-*.js)도 같이 씀: tk.table() → 이름표 하나 · on('이름|이름', 기준 반지름, (K, Q) => ({ top, ls }), 색)
+  window.JamMD.tk = { kit, ds, mat, person, skirt, cape, tilt, sword, bow, shield, pistol, axe, staff, hulk, quad, liz, dragonHead, dragon, claw, ghost, spect, stone, rock, gem, angel, clump, flat, armor, shark, lance,
+    table: (lo, hi) => { const M = {}; window.JamMD.raid(function fill(K, n) { if (!Object.prototype.hasOwnProperty.call(M, n)) return 0; const c = String(K.col || '').toLowerCase(), e = M[n].find(x => !x[2] || x[2] === c); if (!e) return 0; K.nm = n; const k = Math.max(lo || 4, Math.min(K.r, hi || 26)) / e[0], o = e[1](K, kit(K, k)); return o.abs ? { top: o.abs, ls: o.ls } : { top: o.top * k, ls: o.ls }; });
+      return (names, base, f, col) => names.split('|').forEach(n => { (M[n] = M[n] || []).push([base, f, col]); }); },
+    // 이미 있는 모형을 그대로 빌려 씀(같은 인물 · 같은 종족)
+    like: (K, n, r, col) => { const m = window.JamMD.build(K.T, n, r || K.r, col || K.col, K.p || [0, 0]); if (!m) return 0; K.g.add(m.g); m.anims.forEach(f => K.anims.push(f)); if (m.beast) K.g.userData.beast = m.beast; return { abs: m.top, ls: m.ls }; } };
 })();

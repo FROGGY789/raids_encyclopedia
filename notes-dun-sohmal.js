@@ -148,7 +148,7 @@
           { h: '태고의 포효 = 빨간 산의 피 2 · 파란 산의 진물 2 → 광분 질주 = 뛰어든 덩어리 색 → 빨강 = 쉐어 · 파랑 = 대상자 보라색 원 → 떨어지기', cast: '광분 질주',
             cap: '태고의 포효 = 파티 전체 작은 피해 + 빨간 산의 피 2마리 · 파란 산의 진물 2마리 · 광분 질주 = 보스가 덩어리 위로 뛰어든 뒤 한 명을 대상으로 시전 → 빨강이면 대상에게 쉐어 표식(모여서 함께 맞기) · 파랑이면 대상에게 보라색 원형 장판(대상이 다른 인원에게서 떨어지기) · 포효 한 번에 올가미(덩어리 하나를 먹음) → 광분 질주가 4번 이어짐',
             d: [BOSS(MY),
-              ...BLX.map((xy, i) => B(NM(BL, i), xy, BC[BL], { r: 7, sq: 1, plain: 1 })), ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], { r: 7, sq: 1, plain: 1 })),
+              ...BLX.map((xy, i) => B(NM(BL, i), xy, BC[BL], { r: 7, sq: 1 })), ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], { r: 7, sq: 1 })),
               ZC(STK.D2, 12, 3, 'bad', 3, { c: RED, on: 'D2', dl: 0.5 }),
               ZC(STK.H1, 14, 4, 'warn', 4, { c: PUR, on: 'H1' }), ZC(MEND.H1, 14, 5, 'bad', 5, { c: PUR, on: 'H1', dl: 0.5 })],
             start: { T1: HOME.T1, D1: MDODGE.D1, H1: MDODGE.H1, D2: MDODGE.D2 },
@@ -173,7 +173,7 @@
           { h: '두 번째 태고의 포효 = 큰 초록색 산의 유미즙 → 나오자마자 마지막 노래 → 시전이 끝나기 전에 최우선 처치', cast: '마지막 노래',
             cap: '두 번째 태고의 포효에서는 큰 초록색 산의 유미즙이 추가로 나옴 · 나오자마자 마지막 노래를 시전 · 다 시전하면 파티 전체가 매우 큰 피해 → 시전이 끝나기 전에 최우선 처치',
             d: [B(MY, add(MY2, [-6, 4]), BC[MY], { r: 14 }),
-              ...BLX.map((xy, i) => B(NM(BL, i), xy, BC[BL], { r: 7, plain: 1 })), ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], { r: 7, plain: 1 })),
+              ...BLX.map((xy, i) => B(NM(BL, i), xy, BC[BL], { r: 7 })), ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], { r: 7 })),
               B(CY, CYX, BC[CY], { r: 11, sq: 1, gq: 3 })],
             start: MEND,
             steps: [

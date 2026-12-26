@@ -39,7 +39,7 @@
   const homeScene = (n, home = HOME) => ({ s: '기본 자리', walkIn: 'avoid', mv: home, tg: { T1: n, D1: n, D2: n } });
   const CRX = [[-44, -34], [44, -34], [-44, 40], [44, 40]];      // 북서 · 북동 · 남서 · 남동
   const NEWC = [52, 50];                                          // 새로 떨어지는 크리스탈(예시)
-  const CRU = (i, o = {}) => B(NM(CR, i), i === 4 ? NEWC : CRX[i], BC[CR], Object.assign({ r: 10, plain: 1 }, i ? { nl: 1 } : {}, o));
+  const CRU = (i, o = {}) => B(NM(CR, i), i === 4 ? NEWC : CRX[i], BC[CR], Object.assign({ r: 10 }, i ? { nl: 1 } : {}, o));
 
   // 첫 우박 발사: D2 → 남동쪽 크리스탈 뒤 · D1 직선에서 비켜섬
   const D2HIDE = BEHIND(BXY, CRX[3], 18);

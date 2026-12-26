@@ -452,7 +452,7 @@
 
           { h: '바람 해방 = 전체 공격 + 가장자리에 구슬 여러 개 → 구슬 정면의 일직선 피하기', cast: '바람 해방',
             cap: '바람 해방 = 파티 전체 범위 공격 · 전장 가장자리에 구슬 여러 개가 생김 · 구슬은 주기적으로 일직선 장판을 쏨 → 구슬 정면의 줄 피하기',
-            d: [BOSS(YO, { r: 16 }), ...ORX.map((xy, i) => B(NM(OR, i), xy, BC[OR], { r: 7, plain: 1, sq: 2, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
+            d: [BOSS(YO, { r: 16 }), ...ORX.map((xy, i) => B(NM(OR, i), xy, BC[OR], { r: 7, sq: 2, gq: 4, out: 'fade', nl: i ? 1 : 0 })),
               ...ORX.map((xy, i) => BD(xy, OREND[i], 16, 3, 'warn', 3)), ...ORX.map((xy, i) => BD(xy, OREND[i], 16, 4, 'bad', 4, { c: WIND }))],
             start: HOME,
             steps: [

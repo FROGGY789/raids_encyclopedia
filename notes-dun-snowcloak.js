@@ -128,7 +128,7 @@
 
           { h: '거친 눈보라 = 눈덩이 6개 · 입김을 맞은 1~2개는 커짐 → 뜀뛰기 전에 미리 범위 밖으로', cast: '뜀뛰기',
             cap: '대상 지정이 불가능한 눈덩이 6개 · 각자 자기 중심 범위 공격 · 보스가 1~2개에 입김을 불면 커져 범위도 넓어짐 · 직후 뜀뛰기(띄워 피해 · 이동 불가) → 띄워지기 전에 눈덩이 범위 밖으로 미리 이동',
-            d: [BOSS(YT), ...SBX.map((xy, i) => B(NM(SB, i), xy, BC[SB], { r: BIG.includes(i) ? 9 : 6, sq: 1, plain: 1 })),
+            d: [BOSS(YT), ...SBX.map((xy, i) => B(NM(SB, i), xy, BC[SB], { r: BIG.includes(i) ? 9 : 6, sq: 1 })),
               ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 2, 'warn', 2, { c: ICE })), ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 3, 'warn', 3, { c: ICE })), ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 4, 'bad', 4, { c: ICE }))],
             start: { T1: [0, -24], D1: HOME.D1, H1: HOME.H1, D2: [40, 24] },
             steps: [
@@ -192,7 +192,7 @@
           { h: '울부짖는 달 = 고드름 4개 마름모 → 달을 향한 포효 첫 시전 = 아무 고드름 뒤 · 끝나면 고드름 폭발', cast: '달을 향한 포효',
             cap: '원형 예고 뒤 고드름 4개가 마름모 모양으로 떨어짐 → 예고 밖으로 · 곧바로 달을 향한 포효(시전이 긺) · 고드름 뒤에 숨지 않으면 즉시 전투불능 · 첫 시전은 아무 고드름 뒤나 · 끝나면 그 고드름이 원형 폭발(10초 얼림 + 지속 피해) → 시야는 가리면서 폭발 범위 밖에',
             d: [BOSS(FN), ...ICX.map(xy => ZC(xy, 9, 1, 'warn', 1)), ...ICX.map(xy => ZC(xy, 9, 2, 'bad', 2, { c: ICE })),
-              ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], { r: 5, sq: 2, plain: 1 })), ...ICX.map(xy => ZC(xy, 12, 4, 'bad', 4, { c: ICE }))],
+              ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], { r: 5, sq: 2 })), ...ICX.map(xy => ZC(xy, 12, 4, 'bad', 4, { c: ICE }))],
             start: SIDE,
             steps: [
               '[울부짖는 달 전조] 원형 예고 4개(마름모): 예고 밖으로 피합니다.',
@@ -211,7 +211,7 @@
 
           { h: '두 번째부터 · 파란 고드름 1개만 남음 → 그 뒤에 숨기 · 포효 뒤 펜리르가 탱커에게 뛰어듦', cast: '달을 향한 포효',
             cap: '두 번째부터는 4개 모두 파랗게 시작하지만 3개가 분홍색으로 변하며 깨짐 → 계속 파란 고드름 뒤에 숨기 · 시전이 끝나면 그 고드름 폭발 → 범위 밖에 서거나 끝나자마자 벗어나기 · 포효 뒤 펜리르가 예고 없이 탱커에게 뛰어들어 중간 피해',
-            d: [BOSS(FN), ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], { r: 5, plain: 1, gq: i !== BLUE ? 2 : 3, out: 'fade' })),
+            d: [BOSS(FN), ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], { r: 5, gq: i !== BLUE ? 2 : 3, out: 'fade' })),
               ZC(ICX[BLUE], 12, 3, 'bad', 3, { c: ICE })],
             start: HIDE,
             steps: [

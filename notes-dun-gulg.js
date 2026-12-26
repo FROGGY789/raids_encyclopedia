@@ -49,7 +49,7 @@
   const SAFE2 = { T1: P(118, 40), D1: P(122, 72), H1: P(0, 54), D2: P(240, 54) };
   const SAFE2_P = { T1: SAFE2.T1, D1: SAFE2.D1, H1: [P(300, 60), SAFE2.H1], D2: [P(180, 60), SAFE2.D2] };
   const ORX = [P(0, 80), P(120, 80), P(240, 80)];
-  const ORU = (i, o = {}) => B(NM(OR, i), ORX[i], BC[OR], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const ORU = (i, o = {}) => B(NM(OR, i), ORX[i], BC[OR], Object.assign({ r: 6 }, i !== 1 ? { nl: 1 } : {}, o));
   const SAFE3 = { T1: P(50, 48), D1: P(70, 56), H1: P(300, 50), D2: P(180, 50) };
 
   /* ═════ 가는 길 · 면죄된 냉담 ═════ */
@@ -75,7 +75,7 @@
   const JDS1 = { T1: [0, -36], D1: [TC[2], 0], H1: [0, 10], D2: JD[0] };
   const JDS2 = { T1: [0, -36], D1: JD[1], H1: [0, 10], D2: [TC[0], 0] };
   const BSX = [[TC[0], 0], [TC[2], 0]];
-  const BSU = (i, o = {}) => B(NM(BS, i), BSX[i], BC[BS], Object.assign({ r: 6, plain: 1 }, i ? { nl: 1 } : {}, o));
+  const BSU = (i, o = {}) => B(NM(BS, i), BSX[i], BC[BS], Object.assign({ r: 6 }, i ? { nl: 1 } : {}, o));
   const BSIN = 16, BSOUT = 70;
   const NEAR = { T1: [TC[0] + 9, 8], D1: [TC[2] - 9, 8], H1: [TC[0] - 9, 8], D2: [TC[2] + 9, 8] };
 
@@ -102,7 +102,7 @@
   const PIAN = 48;
   const INNER = { T1: [0, -26], D1: [24, 6], H1: [-14, 30], D2: [14, 30] };
   const CLX = [[-52, -52], [52, -52], [52, 52], [-52, 52]];
-  const CLU = (i, o = {}) => B(NM(CL, i), CLX[i], BC[CL], Object.assign({ r: 10, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
+  const CLU = (i, o = {}) => B(NM(CL, i), CLX[i], BC[CL], Object.assign({ r: 10 }, i !== 1 ? { nl: 1 } : {}, o));
   const GLOW = CLX[1];
   const RINGS = { T1: P(220, 41, GLOW), D1: P(180, 41, GLOW), H1: P(200, 41, GLOW), D2: P(240, 41, GLOW) };
   // 귀퉁이 삼각형 = 마름모 변과 나란한 띠(변에서 귀퉁이 쪽으로 반폭만큼 비켜 놓음)
@@ -112,7 +112,7 @@
   const DIA = { T1: [-30, 0], D1: [30, 0], H1: [-7, 32], D2: [7, 32] };
   const DIA_P = { T1: [[-6, -10], DIA.T1], D1: DIA.D1, H1: DIA.H1, D2: DIA.D2 };
   const COLX = [-58, -35, -12, 12, 35, 58], COLD = [12, 40, 24, 56, 16, 32], COLW = 22, OY = -56;
-  const ORB3 = (i, o = {}) => B(NM(OR, i), [COLX[i], OY], BC[OR], Object.assign({ r: 5, plain: 1 }, i !== 4 ? { nl: 1 } : {}, o));
+  const ORB3 = (i, o = {}) => B(NM(OR, i), [COLX[i], OY], BC[OR], Object.assign({ r: 5 }, i !== 4 ? { nl: 1 } : {}, o));
   const COL = (i, sq, k, gq, o) => BD([COLX[i], OY], [COLX[i], W3], COLW, sq, k, gq, o);
   const IN4 = { T1: [5, -10], D1: [19, 8], H1: [5, 30], D2: [19, 50] };
   const IN5 = { T1: [28, -10], D1: [42, 8], H1: [28, 30], D2: [42, 50] };
@@ -313,7 +313,7 @@
           { h: '가는 길 · 큰 무리 = 탱커 방어 기술 이어 쓰기 · 면죄된 환락 = 손을 든 쪽 큰 직선 → 반대쪽 · 구슬 빛 발사 = 1명에게 직선 → 비키기', cast: '빛나는 오른손',
             cap: '보스 앞 길은 센 몹이 크게 몰려옴 → 탱커는 방어 기술을 하나씩 이어 쓰기 · 면죄된 환락 = 한 손을 들어 올림 → 든 쪽 절반에 큰 직선 → 반대쪽으로 · 구슬 = 무작위 1명에게 빛 발사 직선 → 옆으로 비키기',
             d: [B(RV, RVX, BC[RV], { r: 16, gq: 6 }), Object.assign({}, PALM, { k: 'warn', sq: 2, gq: 2 }), Object.assign({}, PALM, { k: 'bad', sq: 3, gq: 3, c: LIGHT }),
-              B(OR, OSX, BC[OR], { r: 6, plain: 1, sq: 4, gq: 5, out: 'fade' }),
+              B(OR, OSX, BC[OR], { r: 6, sq: 4, gq: 5, out: 'fade' }),
               BD(OSX, P(DIR(OSX, RVE.D2), 200, OSX), 18, 4, 'warn', 4), BD(OSX, P(DIR(OSX, RVE.D2), 200, OSX), 18, 5, 'bad', 5, { c: LIGHT })],
             start: ENTRY,
             steps: [
