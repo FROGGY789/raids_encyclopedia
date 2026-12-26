@@ -109,7 +109,7 @@
     ['etc', '보물지도', '기타', { tab: 'tmap' }, 'tmap', '상자 위치'], ['etc', '초코보 염색', '기타', { tab: 'dye' }, 'etc.dye', '초코보 색 과일 먹이기'], ['etc', '날씨', '기타', { tab: 'wx' }, 'gath.wx', '에오르제아 날씨'], ...(A.help ? [['craft', '제작 도우미', '제작 도우미', {}, 'gath.craft', '제작']] : []),
     ['market', '시세 검색', '장터', { go: 'price' }, 'market.price', '장터 시세'], ['market', '제작 수익', '장터', { go: 'craft' }, 'market.craft', ''], ['market', '장바구니', '장터', { go: 'cart' }, 'market.favcart', ''], ['market', '재료 트래킹', '장터', { go: 'track' }, 'market.track', ''],
     ['mob', '마물 검색', '마물', { tab: 'find' }, 'mob.find', '마물사전'], ['mob', 'A·B급', '마물', { tab: 'ab' }, 'mob.find', 'a급 b급 현상수배'], ['mob', 'S급 소환', '마물', { tab: 's' }, 'mob.hunt', ''], ['mob', '돌발', '마물', { tab: 'fate' }, 'mob.zone', '돌발 임무'],
-    ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
+    ['quest', '고대무기', '퀘스트', { tab: 'relic' }, 'quest.relic', ''], ['quest', '채집 제작 전설도구', '퀘스트', { tab: 'tool' }, 'quest.tool', '채제작 고대무기 채집 제작 도구 하늘강철 찬란한 모웬 우주 도구'], ['quest', '절 무기', '퀘스트', { tab: 'ult' }, 'quest.ult', ''], ['quest', '잡룩', '퀘스트', { tab: 'jobgear' }, 'quest.jobgear', '직업 전용 장비'], ['quest', '중요 퀘스트', '퀘스트', { tab: 'bq' }, 'quest.bq', '직업 퀘스트 잡퀘'], ['quest', '콘텐츠 해금', '퀘스트', { tab: 'unlock' }, 'quest.unlock', ''], ['quest', '우호부족', '퀘스트', { tab: 'tribe' }, 'quest.tribe', ''], ['quest', '채집·제작 퀘스트', '퀘스트', { tab: 'dol' }, 'quest.dol', ''],
     ['book', '탐험수첩', '수첩', { tab: 'sslog' }, 'book.sslog', ''], ['book', '토벌수첩', '수첩', { tab: 'hunt' }, 'book.hunt', ''], ['book', '제작수첩', '수첩', { tab: 'craft' }, 'book.craft', ''], ['book', '수집 도감', '수첩', { tab: 'coll' }, 'book.coll', '탈것 꼬마 친구 오케스트리온'], ['book', '카드첩', '수첩', { tab: 'card' }, 'book.card', '트리플 트라이어드'], ['etc', '매크로', '기타', { tab: 'macro' }, 'etc.macro', ''],
     ['field', '딥던전', '특수필드', { tab: 'dd' }, 'field.dd', ''], ['field', '에우레카', '특수필드', { tab: 'eureka' }, 'field.eureka', ''], ['field', '발데시온 무기고', '특수필드', { tab: 'eureka', arm: 1 }, 'field.eureka', '무기고 아르트 오와인 라이딘 절대미덕 프로토 오즈마'], ['field', '보즈야', '특수필드', { tab: 'bz' }, 'field.bz', '세이브 더 퀸'],
     ['gear', '직업 가이드', '직업', { tab: 'guide' }, 'gear', '스킬 사이클'], ['gear', 'BiS', '직업', { tab: 'bis' }, 'gear', '추천 장비'], ['gear', '장비 계산표', '직업', { tab: 'calc' }, 'gear', '능력치'], ['gear', '장비 강의', '직업', { tab: 'lect' }, 'gear', ''],
@@ -151,6 +151,7 @@
     A.dk.forEach(d => put('dk', 'etc', d[0], d[1], 0, `딥던전 · ${d[2]}층`, 60, '딥던전', d));
     A.tm.forEach(t => put('tmap', 'etc', t[0], t[1], t[2], '보물지도 · Lv' + t[3], 26, '보물지도', t));
     A.rl.forEach(r => put('relic', 'quest', r[0], r[1], 0, '고대무기 · ' + r[2], 40, '고대무기', r));
+    (A.tl || []).forEach(r => put('dtool', 'quest', r[0], r[1], 0, '채집 제작 전설도구 · ' + r[2], 39, '채집 제작 전설도구 채제작 고대무기', r));
     A.ul.forEach(u => put('ultw', 'quest', u[0], u[1] + ' 무기', 0, '절 무기 · ' + u[2], 34, '절 무기', u));
     A.tr.forEach(t => put('tribe', 'quest', t[0], t[1], t[4], '우호부족 · Lv' + t[3], 38, '우호부족', t));
     A.su.forEach(s => put('sub', 'etc', s[0], s[1], 0, `잠수함 해역 · 랭크 ${s[2]}`, 2, '잠수함 ' + (A.sm[s[3]] || ''), s));
@@ -206,6 +207,7 @@
   /* ---------- 어느 화면으로 가는지 (앞에서부터 볼 수 있는 첫 곳) ---------- */
   // [권한, 화면, 옵션, 버튼 글]
   const FID = 1000000, LID = 2000000;
+  const toolOf = nt => /^채집 제작 전설도구/.test(nt || '') ? (A.tl || []).find(r => nt.endsWith(' · ' + r[1])) : null; // 도구 · 재료 → 전설도구 묶음
   function dests(e) {
     const d = e.d, o = [];
     switch (e.k) {
@@ -218,6 +220,7 @@
         if (f & 16) o.push(['gath.fish', 'gath', { tab: 'log', job: 'fsh', id: FID + e.id }, '채집 도우미에서 보기']);
         if (f & 2 && !(f & 4)) o.push(['gath.fish', 'gath', { tab: 'log', item: e.id }, '채집 도우미에서 보기']);
         if (/^고대무기/.test(nt)) { const r = A.rl.find(r => nt.includes(r[1])); o.push(['quest.relic', 'quest', { tab: 'relic', ser: r && r[0] }, '고대무기에서 보기']); }
+        else if (toolOf(nt)) o.push(['quest.tool', 'quest', { tab: 'tool', ser: toolOf(nt)[0] }, '전설도구에서 보기']);
         else if (/^절 무기/.test(nt)) { const u = A.ul.find(u => nt.includes(u[1].replace(/^절 /, '')) || nt.includes(u[1])); o.push(['quest.ult', 'quest', { tab: 'ult', ult: u && u[0] }, '절 무기에서 보기']); }
         else if (/^잡룩/.test(nt)) o.push(['quest.jobgear', 'quest', { tab: 'jobgear', job: nt.split(' · ')[1] }, '잡룩에서 보기']);
         else if (/^우호부족/.test(nt)) o.push(['quest.tribe', 'quest', { tab: 'tribe' }, '우호부족에서 보기']);
@@ -244,6 +247,7 @@
       case 'zone': { const z = B && B.mz[0][B.mz[1].indexOf(e.id)]; if (z) o.push(['mob.find', 'mob', { tab: 'ab', zone: z }, '지역 지도 보기']); break; }
       case 'tmap': o.push(['tmap', 'etc', { tab: 'tmap', map: e.id }, '보물지도에서 보기']); break;
       case 'relic': o.push(['quest.relic', 'quest', { tab: 'relic', ser: e.id }, '고대무기에서 보기']); break;
+      case 'dtool': o.push(['quest.tool', 'quest', { tab: 'tool', ser: e.id }, '전설도구에서 보기']); break;
       case 'ultw': o.push(['quest.ult', 'quest', { tab: 'ult', ult: e.id }, '절 무기에서 보기']); break;
       case 'tribe': o.push(['quest.tribe', 'quest', { tab: 'tribe', tribe: e.id }, '우호부족에서 보기']); break;
       case 'sub': o.push(['sub.route', 'sub', { tab: 'sea', pt: e.id }, '잠수함에서 보기']); break;
@@ -421,7 +425,7 @@
     }
     if (can('mob.find')) P.mobs = (DROPM.get(id) || []).filter(m => BY.has('mob:' + m));
     if (can('book.craft')) { recs(); P.use = (USED && USED.get(id)) || []; }
-    if (e.d.nt) P.get.push(line('얻는 곳', esc(e.d.nt)));
+    if (e.d.nt) P.get.push(line('얻는 곳', esc(toolOf(e.d.nt) ? '채집 제작 전설도구' : e.d.nt)));
     const ev = EV.get(id); if (ev && !P.get.length) {
       ev[4].slice(0, 5).forEach(s => P.get.push(line(evT(s), s[1] ? `${esc([evN(s), EVJ.N[s[1]]].filter(Boolean).join(' · '))} <i>${s[2]}, ${s[3]}</i>` : esc(s[6])))); if (ev[4].length > 5) P.get.push(line('', `그 밖에 ${ev[4].length - 5}곳`));
       const p = ev[4].find(s => s[1]); if (p && !P.pos) { const Z = EVJ.Z[p[1]] || zName(EVJ.N[p[1]]); if (Z) P.pos = [Z, ev[4].filter(s => s[1] === p[1]).map(s => [s[2], s[3]])]; }
@@ -489,7 +493,7 @@
       case 'fate': { j = need(`data/mob/fate/${d.z}.json`); const f = j && j.f.find(x => x[0] === e.id); return { t: f && f[6] || `${zn(MD[d.z])}에서 열리는 돌발이에요`, l: [], f: [['레벨', d.lv], ['지역', zn(MD[d.z])]], pos: f ? [zz(MD[d.z]), [[f[4], f[5]]]] : null }; }
       case 'zone': return { t: '이 지역에 있는 것이에요', pos: [zz(e.id), []], l: [] };
       case 'tmap': return { t: '채집 · 낚시로 얻어서 풀면 보물상자 자리가 나와요', l: [] };
-      case 'relic': return { t: d[3], l: [] };
+      case 'relic': case 'dtool': return { t: d[3], l: [] };
       case 'ultw': return { t: `${d[1]}에서 얻은 징표로 바꾸는 무기예요`, l: [], f: [['레벨', d[3]]] };
       case 'tribe': return { t: `첫 퀘스트는 「${d[2]}」${jong(d[2]) ? '이에요' : '예요'}`, l: [] };
       case 'sub': return { t: `잠수함 랭크 ${d[2]}부터 갈 수 있어요`, l: [], f: [['해역', A.sm[d[3]]]] };
@@ -526,7 +530,7 @@
   const withN = (e, n) => e && Object.assign(Object.create(e), { qn: n });
   function inside(e) {
     const o = [], add = (t, l) => { l = l.filter(x => x && x.key && (x.k !== 'item' || x.m)); if (l.length) o.push([t, l]); }, I = i => IT.get(+i), Q = i => shown('quest:' + i), d = e.d;
-    if (e.k === 'item') { const P = itemP(e); if (mkOk(e)) add('재료', ings(e.id).map(x => withN(I(x[0]), x[1]))); add('떨어뜨리는 마물', P.mobs.slice(0, 8).map(i => shown('mob:' + i))); add('나오는 공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('퀘스트에 내요', P.quest.map(x => withN(Q(x[0]), x[1]))); add('이걸로 만들어요', P.use.slice(0, 30).map(I)); }
+    if (e.k === 'item') { const P = itemP(e), dt = toolOf(d.nt); if (dt) add('전설도구', [shown('dtool:' + dt[0])]); if (mkOk(e)) add('재료', ings(e.id).map(x => withN(I(x[0]), x[1]))); add('떨어뜨리는 마물', P.mobs.slice(0, 8).map(i => shown('mob:' + i))); add('나오는 공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('퀘스트에 내요', P.quest.map(x => withN(Q(x[0]), x[1]))); add('이걸로 만들어요', P.use.slice(0, 30).map(I)); }
     else if (e.k === 'mob' || e.k === 'eu') { const P = mobP(e); add('공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('떨어뜨려요', P.drop.map(x => withN(I(x[0]), x[1]))); const z = e.k === 'mob' ? d.zs[0] : d[3]; if (z !== undefined) add(`${e.k === 'mob' ? zn(MD[z]) : zn(A.ez[z])}의 다른 마물`, E.filter(x => x !== e && x.k === e.k && (e.k === 'mob' ? x.d.rk && x.d.zs[0] === z : x.d[3] === z)).slice(0, 8)); }
     else if (e.k === 'quest') { const P = questP(e); add('먼저 할 퀘스트', P.prev.map(Q)); add('다음 퀘스트', P.next.map(Q)); add('내야 하는 것', P.need.map(x => withN(I(x[0]), x[1]))); }
     else if (e.k === 'duty') { const P = dutyP(e.id); add('먼저 할 퀘스트', P.prev.map(Q)); add('공략', [A.ra.find(r => r[10] === e.id)].filter(Boolean).map(r => shown('raid:' + r[0]))); }
@@ -579,7 +583,7 @@
       const P = itemP(e), mk = mkOk(e), r = mk && recOf(e.id); x = alBtn(e.id, 'btn');
       if (P.near) { const n = P.near, T = hoursOf(e.id); L += bk('언제 열려요', `<p class="big">${n.w.open ? `지금 열려 있어요 <small><span data-left="${n.w.b}">${left(n.w.b - Date.now())}</span> 남음</small>` : `<span data-left="${n.w.a}">${left(n.w.a - Date.now())}</span> 뒤 <small>${lt(n.w.a)}</small>`}</p>${strip(e.id)}<p class="ds">에오르제아 시간 ${T.join('시 · ')}시 · ${jobK(n.n.job)} Lv${n.n.lv}${starT(n.n.stars || 0)}</p>`); }
       if (mk) L += r ? bk('만드는 재료', tree(e.id, 1, 0, []), jobTxt(r) + (r.y > 1 ? ` · 한 번에 ${r.y}개` : '')) : bk('만드는 재료', '<p class="ds">불러오는 중이에요…</p>');
-      const g = bk('어디서 구해요', (P.get.length ? lns(P.get) : '') + rows(P.mobs.slice(0, 4).map(i => eRow(BY.get('mob:' + i), BY.get('mob:' + i).d.zs.length ? zn(MD[BY.get('mob:' + i).d.zs[0]]) : '')).join('') + P.raids.slice(0, 4).map(i => eRow(BY.get('raid:' + A.ra[i][0]), RK[A.ra[i][2]])).join('')));
+      const g = bk('어디서 구해요', (P.get.length ? lns(P.get) : '') + rows(P.mobs.slice(0, 4).map(i => eRow(BY.get('mob:' + i), BY.get('mob:' + i).d.zs.length ? zn(MD[BY.get('mob:' + i).d.zs[0]]) : '')).join('') + P.raids.slice(0, 4).map(i => eRow(BY.get('raid:' + A.ra[i][0]), RK[A.ra[i][2]])).join('') + (toolOf(e.d.nt) ? eRow(shown('dtool:' + toolOf(e.d.nt)[0]), '전설도구') : '')));
       const use = P.use.length ? bk('어디에 써요', uic(P.use.map(i => IT.get(i)).filter(Boolean), mk ? 10 : 14), P.use.length + '가지') : '', p = priceH(e.id), pr = p ? bk('장터 값', (p.big ? `<p class="big">${p.big}</p>` : '') + `<p class="ds">${p.ds}</p>`, '', 'pr') : '';
       const bs = r && ings(e.id).some(i => isRec(i[0])) ? bk('처음부터 모으면', `<div class="bs">${base(e.id).map(([i, q]) => lk(IT.get(i), `${iIco(i, 36)}<span class="q">${q}</span><span class="sr">${esc(IT.get(i) ? IT.get(i).n : '')}</span>`, 'io').replace('<button', `<button title="${esc(IT.get(i) ? IT.get(i).n : '')}"`)).join('')}</div>`) : '';
       const side = mk && !P.near; L += (side ? '' : g) + bk('같은 자리에서 나와요', rows(P.mate.slice(0, 3).map(i => itRow(i, 0)).join(''))) + bk('퀘스트에 내요', rows(P.quest.slice(0, 4).map(q => eRow(BY.get('quest:' + q[0]), q[1] + '개')).join(''))) + bk('이 퀘스트에서 써요', rows((P.eq || []).filter(q => !P.quest.some(x => x[0] === q[0])).slice(0, 4).map(q => { const x = q[0] && shown('quest:' + q[0]); return x ? eRow(x, q[2] ? 'Lv' + q[2] : '') : `<div class="lk"><span class="nm">${esc(q[1])}</span><span class="wh">${q[2] ? 'Lv' + q[2] : ''}</span></div>`; }).join(''))) + (mk ? '' : use);

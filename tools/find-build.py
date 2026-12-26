@@ -109,6 +109,10 @@ def deep(o, nt):                                            # 고대무기 · �
 rel = L('data/quest/relic.json')['series']; ult = L('data/quest/ult.json')['ult']
 for s in rel: deep(s['stages'], '고대무기 · ' + s['ko'])
 for u in ult: deep([u['items'], u['token']], '절 무기')
+dtool = L('data/quest/tool.json')                           # 채집 제작 전설도구: 도구는 고대무기와 같은 모양 · 재료는 jm 에 번호만 있고 이름은 M
+for s in dtool['series']:
+    nt_ = '채집 제작 전설도구 · ' + s['ko']; deep([st['weapons'] for st in s['stages']], nt_)
+    for i in sorted({m[0] for st in s['stages'] for l in st.get('jm', {}).values() for m in l}): add(i, dtool['M'][str(i)]['ko'], dtool['M'][str(i)]['icon'], nt_)
 for j in L('data/quest/jobgear.json')['jobs']:
     for l in j['exp'].values():
         for s in l:
@@ -308,7 +312,7 @@ a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'J': JB, 'jb': jobs, 'sk': {'i': delta([s[0] for s in sl]), 'k': '|'.join(s[1] for s in sl), 'c': delta([s[2] for s in sl]), 'l': [s[3] for s in sl], 'j': [s[4] for s in sl], 't': sum(1 for s in sl if s[5] == 0)},
      'eu': eu, 'ez': [zx(z['ko']) for z in eur['zones']], 'bz': bz, 'bn': [zx(z['name']) for z in boz['zones']], 'dd': dd, 'dk': ddk,
      'tm': [[t['id'], t['ko'], t['ic'], t['lv']] for t in L('data/tmap/spots.json')['ranks']],
-     'rl': [[s['key'], s['ko'], s['exp'], clean(s['about'])] for s in rel], 'ul': [[u['key'], u['ko'], u['exp'], u['lv'], next((r[0] for r in raids if r[2] == 'ult' and sq(r[1]) == sq(u['ko'])), '')] for u in ult],
+     'rl': [[s['key'], s['ko'], s['exp'], clean(s['about'])] for s in rel], 'tl': [[s['key'], s['ko'], s['exp'], clean(s['about'])] for s in dtool['series']], 'ul': [[u['key'], u['ko'], u['exp'], u['lv'], next((r[0] for r in raids if r[2] == 'ult' and sq(r[1]) == sq(u['ko'])), '')] for u in ult],
      'tr': [[t['id'], clean(t['n']), t['first']['n'], t['first']['lv'], t['ic'], t['first']['id']] for t in tr['T']],
      'su': [[p['id'], clean(p['ko']), p['rk'], p['m']] for p in sub['pts']], 'sm': mp,
      'hw': [[t['id'], clean(t['n']), hc.get(t['c'], ''), t.get('ic', 0), clean(t.get('g')), clean(t.get('menu'))] for t in hw['T']]}
