@@ -5,7 +5,7 @@
  *
  * 지어내지 않는다: 이름 · 값 · 개수 · 좌표 · 조건은 한국 서버 게임 데이터 번호로 맞춘 것만. 못 찾은 것은 칸이 없음 → 화면에 「확인되지 않음」
  *
- *   ix.json   처음 한 번 { v, w:[w 조각의 첫 번호], u:[u 조각의 첫 번호], J:[직업 9], R:[우호도 단계], Z:{지도: [지역, 지도 id, 배율, [[에테라이트, x, y]…]]},
+ *   ix.json   처음 한 번 { v, w:[w 조각의 첫 번호], u:[u 조각의 첫 번호], J:[직업 9], R:[우호도 단계], Z:{지도: [지역, 지도 id, 배율, [[에테라이트, x, y, 먼저 텔레포할 큰 에테라이트(도시 안 에테라이트만)]…]]},
  *             P:[[상인, 지도, x, y]…], C:[조건 글 | [부족, 단계]…], M:[[쓰이는 재료 번호(차이)…], 쓰이는 가짓수의 log2 글자(0~7)], K:[분류…], E:[착용 직업…], N:{번호: [이름, 아이콘]} (검색 목차에 없는 화폐 · 상자 등) }
  *   w-<k>.json  { 아이템: { c 분류, l 아이템 레벨, e 착용 레벨, j 착용 직업, d 설명, h 1 = HQ 있음, t 1 = 장터에 없음,
  *                r:[레시피 …(직업마다)], p 상점 값, s:[[P, 조건?]…], x:[[화폐, 개수, 받는 개수, [[P, 조건?]…], [[같이 내는 것, 개수]…]?]…],
@@ -54,7 +54,7 @@ exports.write = X => {
   const wr = (f, o) => { const s = typeof o === 'string' ? o : JSON.stringify(o); fs.writeFileSync(path.join(OUT, f), s); return Buffer.byteLength(s); }; let tot = 0;
   const cut = (T, pre) => { const S = []; let n = 1e9; Object.keys(T).map(Number).sort((a, b) => a - b).forEach(i => { const v = `"${i}":${JSON.stringify(T[i])}`; if (n > 36e3) { S.push([i, []]); n = 0; } S[S.length - 1][1].push(v); n += Buffer.byteLength(v); }); S.forEach(([, l], k) => { tot += wr(`${pre}-${k}.json`, '{' + l.join(',') + '}'); }); return S.map(s => s[0]); };
   const w = cut(W, 'w'), u = cut(U, 'u');
-  P.l.forEach(p => uz.add(p[1])); for (const i in W) (W[i].g || []).forEach(e => { if ('gfm'.includes(e[0])) uz.add(e[1]); }); const Z2 = {}; [...uz].sort((a, b) => a - b).forEach(k => { const z = Z[k]; if (z) Z2[k] = [z[0], z[1], z[2], z[3].map(a => a.slice(0, 3))]; });
+  P.l.forEach(p => uz.add(p[1])); for (const i in W) (W[i].g || []).forEach(e => { if ('gfm'.includes(e[0])) uz.add(e[1]); }); const Z2 = {}; [...uz].sort((a, b) => a - b).forEach(k => { const z = Z[k]; if (z) Z2[k] = [z[0], z[1], z[2], z[3].map(a => a[3] && a[3] !== a[0] ? a.slice(0, 4) : a.slice(0, 3))]; });
   const ix = wr('ix.json', { v: 1, w, u, M: (l => [l.map((x, k) => x[0] - (k ? l[k - 1][0] : 0)), l.map(x => String.fromCharCode(48 + Math.min(7, Math.floor(Math.log2(x[1]))))).join('')])(Object.keys(U).map(Number).sort((a, b) => a - b).map(i => [i, cnt(i)]).filter(x => x[1] > 3)), J: JOBS, R: RANK, Z: Z2, P: P.l, C: CO.l, K: K.l, E: E.l, N });
   console.log('검색 아이템', Object.keys(W).length, JSON.stringify(st), '· 쓰이는 재료', Object.keys(U).length, '· 상인 자리', P.l.length, '· 목차에 없는 이름', Object.keys(N).length); console.log('크기: ix', ix, '· w', w.length, '조각 · u', u.length, '조각 · 모두', tot + ix);
 };

@@ -153,7 +153,7 @@ dialog.rv.pg .rv-hd{padding-top:64px}
 .rv-hd{transition:margin-top .38s cubic-bezier(.2,.8,.2,1),opacity .28s}
 dialog.rv.hdh .rv-hd{margin-top:calc(-1 * var(--hdH,130px));opacity:0;pointer-events:none}
 dialog.rv .jnav{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .28s,width .34s cubic-bezier(.3,1.2,.4,1),height .22s,top .22s}
-dialog.rv.hdh .jnav:not(.open){transform:translate(-50%,-150%);opacity:0;pointer-events:none}
+dialog.rv.hdh .jnav:not(.open){transform:translate(-50%,-150%);opacity:0;pointer-events:none}dialog.rv.hdh .jnav:not(.open)+.jnf{transform:translateY(-150%);opacity:0;pointer-events:none}
 html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}
@@ -694,7 +694,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   // 입구(hub.js)에서 쓰는 열기·닫기. 페이지처럼 열 때 위쪽 메뉴를 회초리 안으로 옮겨 같이 보이게
   let quietClose = false;
   window.JamReview = {
-    open: t => { open(t); dlg.classList.add('pg'); const nv = document.querySelector('.jnav'); if (nv) dlg.appendChild(nv); },
+    open: t => { open(t); dlg.classList.add('pg'); document.querySelectorAll('.jnav,.jnf,.jnf-h').forEach(x => dlg.appendChild(x)); },
     close: quiet => { quietClose = !!quiet; if (dlg && dlg.open) dlg.close(); else quietClose = false; },
     isOpen: () => !!(dlg && dlg.open),
     compareAct: (zone, pulls, from) => compareAct(zone, pulls, from),
@@ -731,7 +731,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         bd.addEventListener('wheel', e => { if (e.deltaY < -4) unhide(); }, { passive: true }); }
       const shut = () => { if (dlg.open) dlg.close(); };
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });
-      dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; const nv = dlg.querySelector('.jnav'); if (nv) document.body.appendChild(nv); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
+      dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; dlg.querySelectorAll('.jnav,.jnf,.jnf-h').forEach(x => document.body.appendChild(x)); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
       addEventListener('popstate', () => { if (dlg.open && !(history.state && history.state.rv)) shut(); });
       dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { if (b.dataset.t !== tab) show(b.dataset.t); }));
       // 위쪽 메뉴는 접어 둠: 「회초리 › 공격대 › …」 한 줄 · 마우스를 올리거나(터치는 누르면) 탭 · 공대 고르기가 펼쳐짐
