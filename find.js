@@ -17,7 +17,7 @@
   const RKEY = 'jamkeon.find.rec';
   const wide = () => innerWidth > 760, huge = () => innerWidth >= 1180;
   const CLS = ['목수', '대장장이', '갑주제작사', '보석공예가', '가죽공예가', '재봉사', '연금술사', '요리사', '부대 제작'];
-  const KIND = { item: '아이템', mob: '마물', quest: '퀘스트', raid: '공략', coll: '수집', job: '직업', ach: '업적', etc: '그 외' };
+  const KIND = { item: '아이템', mob: '마물', quest: '퀘스트', raid: '공략', open: '여는 방법', coll: '수집', job: '직업', ach: '업적', etc: '그 외' };
   const RK = { ult: '절', ex: '토벌전', raid: '레이드', ally: '연합 레이드', dun: '던전' };
   const CK = { m: '탈것', c: '꼬마 친구', o: '오케스트리온' }, CF = { m: 'mount', c: 'minion', o: 'orch' };
   const BZK = { a: '로스트 기술', f: '돌발 교전', c: '비상 교전', m: '마물', n: '전과기록', r: '공성전' };
@@ -139,7 +139,7 @@
     (A.mc || []).forEach(m => { const e = put('page', 'etc', 'gear:macro:' + m[0], m[1] + ' 매크로', 0, `직업 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['gear', m[1] + ' 매크로', '직업', { tab: 'macro', job: m[0] }, 'gear.macro', '', m[2]]); if (e) e.dk = 'gear'; });
     items(A.it);
     { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
-    if (A.ud) { const u = A.ud, id = undelta(u.i); u.k.split('|').forEach((n, i) => put('duty', 'quest', id[i], n + ' 여는 방법', 0, `콘텐츠 해금${u.l[i] > 1 ? ' · Lv' + u.l[i] : ''}`, 26, '해금 퀘스트 여는 법', { n, lv: u.l[i] })); }
+    if (A.ud) { const u = A.ud, id = undelta(u.i); u.k.split('|').forEach((n, i) => put('duty', 'open', id[i], n, 0, `여는 방법${u.l[i] > 1 ? ' · Lv' + u.l[i] : ''}`, 26, '해금 퀘스트 여는 법', { n, lv: u.l[i] })); }
     A.ra.forEach((r, i) => put('raid', 'raid', r[0], r[1], 0, [r[3], RK[r[2]], r[4]].filter(Boolean).join(' · '), r[2] === 'ult' ? 66 : 58, [r[4], r[5], ...r[9], RK[r[2]]].join(' '), { r, i }, 1));
     for (const k of ['m', 'c']) colls(k, A[k]);
     { const c = A.cd, id = undelta(c.i); c.k.split('|').forEach((n, i) => put('card', 'coll', id[i], n, 0, '트리플 트라이어드 카드 · ' + starT(+c.s[i]), -6, '카드', { s: +c.s[i] })); }
@@ -179,7 +179,7 @@
       });
       await turn();
     }
-    { const a = B.ac, id = undelta(a.i); a.k.split('|').forEach((n, i) => put('ach', 'ach', id[i], n, 0, `업적 · ${a.p[i]}점`, -34, '업적', { p: a.p[i] })); }
+    { const a = B.ac, id = undelta(a.i); a.k.split('|').forEach((n, i) => put('ach', 'ach', id[i], n, 0, `업적 · ${a.p[i]}점`, -34, '업적 ' + (a.t && a.t[i] || ''), { p: a.p[i] }, !!(a.t && a.t[i]))); }
     await turn();
     B.ft.forEach(([z, L, k]) => k.split('|').forEach((n, i) => put('fate', 'etc', L[i][0], n, 0, `돌발 · ${zn(MD[z])} · Lv${L[i][1]}`, -16, '돌발', { z, lv: L[i][1] })));
     B.sp.forEach(s => put('spot', 'etc', s[0], s[1], 0, '낚시터 · ' + zn(s[2]), 8, '낚시터', s));
@@ -349,6 +349,7 @@
   const GL = {
     job: '<path d="M12 3.5 19 6v5.5c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/><path d="M12 8v7M9 11h6"/>', item: '<path d="M12 3l7.500 4.200v9.600L12 21l-7.500-4.200V7.200z"/><path d="M4.800 7.400 12 11.500l7.200-4.100M12 11.500V21"/>',
     mob: '<path d="M12 13c3 0 5.400 2 5.400 4.200 0 2-1.900 2.600-3.400 2.200-1.300-.4-2.700-.4-4 0-1.500.4-3.400-.2-3.400-2.200C6.600 15 9 13 12 13z"/><circle cx="6.300" cy="10.300" r="1.500"/><circle cx="17.700" cy="10.300" r="1.500"/><circle cx="9.700" cy="6.800" r="1.600"/><circle cx="14.300" cy="6.800" r="1.600"/>',
+    open: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.200 20 3.500M16 7.500l3 3M13.500 10l2.200 2.200"/>',
     quest: '<path d="M7 4h11v13a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3h9"/><path d="M10 8h5M10 12h5"/>', raid: '<path d="M12 5.500C10 4 7 3.700 4 4v14c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V4c-3-.3-6 0-8 1.500zM12 5.500V19"/>',
     coll: '<path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', ach: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4c0 3 1 4.500 3.500 5M17 6h3c0 3-1 4.500-3.500 5"/>', etc: '<circle cx="12" cy="10" r="3"/><path d="M12 21c-4-4.500-6.500-7.500-6.500-11a6.500 6.500 0 0 1 13 0c0 3.500-2.500 6.500-6.500 11z"/>'
   };
@@ -457,6 +458,8 @@
     P.st.push(talk ? [q[0], at] : [`「${q[0]}」 ${q[9] ? '메인 퀘스트' : '퀘스트'} 하기`, [q[3] >= 0 ? j.N[q[3]] : '', at].filter(Boolean).join(' · ')]);
     P.no = (j.K || {})[k] || ''; if (q[5] && q[4] >= 0) P.pos = [zName(j.P[q[4]]), [[q[5], q[6]]]]; P.prev = (talk ? q[7] : [k]).filter(i => shown('quest:' + i)); return P;
   }
+  // 그 콘텐츠의 업적 (업적 설명에 콘텐츠 이름이 있는 것)
+  function achOf(id) { if (!A.ud || !can('ach.view')) return []; const x = BY.get('duty:' + id); if (!x) return []; const n = norm(x.n.replace(/(편(?:\(영웅\))?)\s*\d+$/, '$1')); return E.filter(e => { if (e.k !== 'ach' || !e.xo) return false; const p = e.x.indexOf(n); return p >= 0 && !/^영웅/.test(e.x.slice(p + n.length)) && !(/[진극절멸]$/.test(e.x.slice(0, p)) && !/^[진극절멸]/.test(n)); }); }
   const dutyH = P => (P.st.length ? `<ol class="stp ud">${P.st.map(s => `<li><b>${esc(s[0])}</b>${s[1] ? `<span>${esc(s[1])}</span>` : ''}</li>`).join('')}</ol>` : '') + (P.no ? `<p class="ds">${esc(P.no)}</p>` : '');
   function raidP(e) { const r = e.d.r, P = { photo: photo(e), facts: [['시대', r[3]], ['종류', RK[r[2]]]], boss: r[9], n: r[8], drop: [], uq: r[7] && shown('quest:' + r[7]) ? r[7] : 0 }; if (r[6]) P.facts.push(['레벨', r[6]]); if (r[8]) { const j = need(`data/drops/${e.id}.json`); if (j) P.drop = Object.keys(j.it).map(Number).filter(i => IT.has(i)); } return P; }
   // 그 밖: { t 글, l 줄, pos, items, raw }
@@ -512,7 +515,7 @@
     else if (e.k === 'mob' || e.k === 'eu') { const P = mobP(e); add('공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('떨어뜨려요', P.drop.map(x => withN(I(x[0]), x[1]))); const z = e.k === 'mob' ? d.zs[0] : d[3]; if (z !== undefined) add(`${e.k === 'mob' ? zn(MD[z]) : zn(A.ez[z])}의 다른 마물`, E.filter(x => x !== e && x.k === e.k && (e.k === 'mob' ? x.d.rk && x.d.zs[0] === z : x.d[3] === z)).slice(0, 8)); }
     else if (e.k === 'quest') { const P = questP(e); add('먼저 할 퀘스트', P.prev.map(Q)); add('다음 퀘스트', P.next.map(Q)); add('내야 하는 것', P.need.map(x => withN(I(x[0]), x[1]))); }
     else if (e.k === 'duty') { const P = dutyP(e.id); add('먼저 할 퀘스트', P.prev.map(Q)); add('공략', [A.ra.find(r => r[10] === e.id)].filter(Boolean).map(r => shown('raid:' + r[0]))); }
-    else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('여는 방법', [shown('duty:' + d.r[10])]); add('드랍템', P.drop.slice(0, 60).map(I)); }
+    else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('여는 방법', [shown('duty:' + d.r[10])]); add('업적', achOf(d.r[10])); add('드랍템', P.drop.slice(0, 60).map(I)); }
     else if (e.k === 'job') { add('직업 퀘스트', d[4].map(Q)); if (d[1]) add('기술', E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1]))); add('매크로', [macroE(d)]); }
     else if (e.k === 'spot') add('낚이는 물고기', d[6].map(I));
     else if (e.k === 'zone') { const z = B && B.mz[0][B.mz[1].indexOf(e.id)]; if (z) add('마물', E.filter(x => x.k === 'mob' && x.d.rk && x.d.zs[0] === z)); if (B) add('낚시터', B.sp.filter(s => s[2] === e.id).map(s => shown('spot:' + s[0]))); }
@@ -576,7 +579,7 @@
       const P = dutyP(e.id); L = facts(P.facts) + (P.wait ? '<p class="ds">불러오는 중이에요…</p>' : bk('이렇게 열어요', dutyH(P))) + bk('공략', [A.ra.find(r => r[10] === e.id)].filter(Boolean).map(r => shown('raid:' + r[0])).filter(Boolean).map(x => eRow(x, '')).join(''));
       Q = mapH(P.pos, { r: .9 });
     } else if (e.k === 'raid') {
-      const P = raidP(e); w = ' wide'; L = shot(P.photo, e.n) + facts(P.facts); Q = bk('나오는 보스', P.boss.length ? `<p class="tx1">${P.boss.map(esc).join(' · ')}</p>` : '') + (() => { if (!e.d.r[10]) return ''; const u = dutyP(e.d.r[10]); return bk('이렇게 열어요', u.wait ? '<p class="ds">불러오는 중이에요…</p>' : dutyH(u)); })() + bk('드랍템', P.drop.length ? uic(P.drop.map(i => IT.get(i)), 18) : '', P.n + '개');
+      const P = raidP(e); w = ' wide'; L = shot(P.photo, e.n) + facts(P.facts); Q = bk('나오는 보스', P.boss.length ? `<p class="tx1">${P.boss.map(esc).join(' · ')}</p>` : '') + (() => { if (!e.d.r[10]) return ''; const u = dutyP(e.d.r[10]); return bk('업적', rows(achOf(e.d.r[10]).slice(0, 4).map(x => eRow(x, x.d.p + '점')).join(''))) + bk('이렇게 열어요', u.wait ? '<p class="ds">불러오는 중이에요…</p>' : dutyH(u)); })() + bk('드랍템', P.drop.length ? uic(P.drop.map(i => IT.get(i)), 18) : '', P.n + '개');
     } else if (e.k === 'job') {
       const d = e.d, i = Math.max(0, d[4].indexOf(d[3])), l = d[4].slice(i, i + 6).map(i => shown('quest:' + i)).filter(Boolean); L = (d[2] ? `<p class="tx1">${esc(d[2])}</p>` : '') + bk('직업 퀘스트', l.length ? `<div class="chain">${l.map((q, n) => eRow(q, n ? '' : '처음')).join('')}</div>` : '', d[4].length + '개');
       const q = l[0] && questP(l[0]); Q = (q ? mapH(q.pos, { r: .7 }) : '') + (d[1] ? bk('기술', uic(E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1])), 24)) + '' : '') + bk('매크로', rows(eRow(macroE(d), '')));
@@ -586,7 +589,7 @@
       Q = t.pos ? mapH(t.pos, { r: .8, any: 1, s: t.pos[1].length ? 2 : 1 }) : '';
     }
     const g = dest(e);
-    return `<div class="hd">${eIco(e, 68)}<div class="tt"><h2>${esc(e.n)}</h2><p><b>${KIND[e.g]}</b> · ${esc(e.s || '')}</p></div><div class="act">${x}${g ? `<button type="button" class="btn p" data-go="1">${g[3]}<i class="key kv" aria-label="↵"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3.5v4a2 2 0 0 1-2 2H3.5M6.5 6.2 3.2 9.5l3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>` : ''}</div></div><div class="g2${w}${Q ? '' : ' one'}"><div>${L}</div>${Q ? `<div>${Q}</div>` : ''}</div>`;
+    return `<div class="hd">${eIco(e, 68)}<div class="tt"><h2>${esc(e.n)}</h2><p><b>${KIND[e.g]}</b> · ${esc(String(e.s || '').replace(KIND[e.g] + ' · ', ''))}</p></div><div class="act">${x}${g ? `<button type="button" class="btn p" data-go="1">${g[3]}<i class="key kv" aria-label="↵"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3.5v4a2 2 0 0 1-2 2H3.5M6.5 6.2 3.2 9.5l3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>` : ''}</div></div><div class="g2${w}${Q ? '' : ' one'}"><div>${L}</div>${Q ? `<div>${Q}</div>` : ''}</div>`;
   }
 
   /* ---------- 최근에 찾은 것 ---------- */
@@ -602,9 +605,9 @@
     addCss(); if (window.JamHub && window.JamHub.bellClose) window.JamHub.bellClose(); last = document.activeElement;
     const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } });
     IN = bar(); if (IN && ds.length && !ds[ds.length - 1].contains(IN)) IN = null; // 입구에서는 창을 띄우지 않고 검색 막대 자리에서 아래로 펼침
-    R = document.createElement('div'); R.className = 'jfn' + (IN ? ' inl' : ''); R.innerHTML = `${IN ? '' : '<div class="veil"></div>'}<div class="pal" role="${IN ? 'search' : 'dialog'}"${IN ? '' : ' aria-modal="true"'} aria-label="${esc((window.JamHub && window.JamHub.findName) || '검색')}"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
+    R = document.createElement('div'); R.className = 'jfn' + (IN ? ' inl' : ''); R.innerHTML = `${IN ? '' : '<div class="veil"></div>'}<div class="pal" role="${IN ? 'search' : 'dialog'}"${IN ? '' : ' aria-modal="true"'} aria-label="${esc((window.JamHub && window.JamHub.findName) || '검색')}"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="kd" role="tablist" aria-label="종류" hidden></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
     (IN || ds[ds.length - 1] || document.body).appendChild(R); if (IN) { IN.classList.add('on'); room(); sz = [IN.offsetWidth, IN.offsetHeight]; const b = topB(IN); if (b) { from0 = b.getBoundingClientRect(); b.classList.add('on'); const n = document.querySelector('.jnav'); if (n) n.classList.add('sf'); } }
-    q = typeof q0 === 'string' ? q0 : ''; stack = []; HIS = []; sel = 0; mapOn = 0; keyed = 0;
+    q = typeof q0 === 'string' ? q0 : ''; stack = []; HIS = []; sel = 0; mapOn = 0; keyed = 0; KD = ''; kPos = null;
     const i = $('input'); i.value = q; i.addEventListener('input', () => { q = i.value; sel = stack.length && big ? -1 : 0; mapOn = 0; clearTimeout(inT); inT = setTimeout(draw, E.length > 2e4 ? 30 : 0); });
     if (!IN) $('.veil').addEventListener('click', close); $('.xx').addEventListener('click', close); R.addEventListener('click', onClick);
     if (window.JamMapZoom) window.JamMapZoom.on($('.pal')); draw(); i.focus({ preventScroll: true }); boot(); clearInterval(tkT); tkT = setInterval(tick, 500);
@@ -645,6 +648,16 @@
   }
   addEventListener('pointerdown', e => { if (R && IN && !R.contains(e.target)) close(); }, true);
   const cur = () => sel >= 0 && L[sel] ? BY.get(L[sel].key) || L[sel] : stack[stack.length - 1] || null;
+  // 종류 고르기 줄 (전체 · 공략 · 여는 방법 · 퀘스트 · 업적 …): 누르면 그 종류만
+  const ORD = ['raid', 'open', 'quest', 'ach', 'mob', 'item', 'coll', 'job', 'etc']; let KD = '', CN = {}, kPos = null;
+  function kinds() {
+    const b = $('.kd'), n = norm(q), ks = !stack.length && n && A ? ORD.filter(g => CN[g]) : [], on = ks.length > 1 || KD; b.hidden = !on; if (!on) { kPos = null; b.dataset.h = ''; b.innerHTML = ''; return; }
+    const h = [['', '전체', Object.values(CN).reduce((a, v) => a + v, 0)], ...ks.map(g => [g, KIND[g], CN[g]])].map(([g, t, c]) => `<button type="button" role="tab" data-kd="${g}">${t}<small>${c.toLocaleString('ko-KR')}</small></button>`).join('');
+    if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = '<i class="sl" aria-hidden="true"></i>' + h; }
+    let o = null; b.querySelectorAll('[data-kd]').forEach(x => { const y = x.dataset.kd === KD; x.classList.toggle('on', y); x.setAttribute('aria-selected', y); if (y) o = x; }); if (!o) return;
+    const s = b.querySelector('.sl'), to = [o.offsetLeft, o.offsetWidth], put = p => { s.style.transform = `translateX(${p[0]}px)`; s.style.width = p[1] + 'px'; }; s.style.transition = 'none'; put(kPos || to); void s.offsetWidth; s.style.transition = ''; put(to); kPos = to;
+    const l = o.offsetLeft - 14, r = o.offsetLeft + o.offsetWidth + 14; if (l < b.scrollLeft || r > b.scrollLeft + b.clientWidth) b.scrollTo({ left: l < b.scrollLeft ? l : r - b.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
   function groups() {
     const top = stack[stack.length - 1], n = norm(q); if (!A) return [];
     if (top) return inside(top).map(g => [g[0], n ? g[1].filter(e => rx(n).test(e.m) || isCho(n) && cho(e.m).includes(n)) : g[1]]).filter(g => g[1].length);
@@ -653,6 +666,9 @@
       const p = ['page:gath:시간제', 'page:mob:S급 소환', 'page:book:제작수첩', 'page:quest:중요 퀘스트'].map(k => shown(k)).filter(Boolean); if (p.length) gs.push(['자주 여는 화면', p]); return gs;
     }
     const f = find(q), m = new Map(), gs = []; f.forEach((e, i) => { if (i) (m.get(e.g) || m.set(e.g, []).get(e.g)).push(e); }); if (f.length) gs.push(['가장 가까운 것', [f[0]]]);
+    CN = f.reduce((o, e) => { o[e.g] = (o[e.g] || 0) + 1; return o; }, {}); if (KD && !CN[KD]) KD = ''; if (KD) return [[KIND[KD], f.filter(e => e.g === KD).slice(0, big ? 60 : 30), CN[KD]]];
+    // 공략이나 여는 방법이 있는 이름(이프리트 등)이면 공략 → 여는 방법 → 퀘스트 → 업적 차례로
+    if (m.has('raid') || m.has('open')) { const o = ORD.map(g => [g, m.get(g)]).filter(x => x[1]); m.clear(); o.forEach(x => m.set(x[0], x[1])); }
     m.forEach((l, g) => gs.push([KIND[g], l.slice(0, big ? (m.size === 1 ? 24 : m.size < 4 ? 8 : 5) : (m.size === 1 ? 9 : m.size < 4 ? 5 : 4)), l.length])); return gs;
   }
   function rowH(e, k, on, hl) {
@@ -661,7 +677,7 @@
   }
   function draw() {
     if (!R) return; const top = stack[stack.length - 1], n = norm(q), P = $('.pal'), bd = $('.bd'), an = $('.ans');
-    big = huge() && !!(top || n) && !!A; const gs = groups(); L = gs.flatMap(g => g[1]); if (!L.length && !(top && big)) big = false; if (sel >= L.length) sel = 0; if (sel < 0 && !(top && big)) sel = 0;
+    big = huge() && !!(top || n) && !!A; const gs = groups(); kinds(); L = gs.flatMap(g => g[1]); if (!L.length && !(top && big)) big = false; if (sel >= L.length) sel = 0; if (sel < 0 && !(top && big)) sel = 0;
     P.classList.toggle('big', big);
     $('.crs').innerHTML = stack.map((e, i) => `<button type="button" class="cr" data-cr="${i}" aria-label="${esc(e.n)}까지 돌아가기">${eIco(e, 24)}<em>${esc(e.n)}</em></button>`).slice(wide() ? -3 : -1).join(''); $('.crs').hidden = !stack.length;
     $('input').placeholder = top ? '이 안에서 찾기' : '아이템, 마물, 퀘스트, 공략';
@@ -711,6 +727,7 @@
     if ((x = t('[data-al]'))) { alarm(x.dataset.al); return; }
     if ((x = t('[data-cr]'))) { const all = stack.length, sh = Math.min(wide() ? 3 : 1, all), k = all - sh + [...x.parentNode.children].indexOf(x) + 1; stack = stack.slice(0, k); q = $('input').value = ''; sel = huge() ? -1 : 0; mapOn = 0; draw(); $('input').focus({ preventScroll: true }); return; }
     if (t('[data-retry]')) { boot(); draw(); return; }
+    if ((x = t('[data-kd]'))) { KD = x.dataset.kd; sel = 0; mapOn = 0; draw(); $('.bd').scrollTop = 0; if (matchMedia('(hover:hover)').matches) $('input').focus({ preventScroll: true }); return; }
     if ((x = t('[data-in0]'))) { q = $('input').value = x.dataset.in0; sel = 0; draw(); $('input').focus({ preventScroll: true }); return; }
     if ((x = t('[data-in]'))) { if (x.dataset.in) into(BY.get(x.dataset.in)); return; }
     if (t('[data-go]')) { goTo(cur()); return; } if (t('[data-map]')) { mapOn = mapOn ? 0 : 1; draw(); const m = $('[data-map]'); if (m) m.focus({ preventScroll: true }); const f = $('.ex .mp'); if (f) f.scrollIntoView({ block: 'nearest' }); return; }
@@ -750,6 +767,9 @@
 .jfn .qr input{all:unset;box-sizing:border-box;flex:1;min-width:0;height:100%;color:#fff;font:650 19px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;padding:2px 0 0 4px;caret-color:var(--y);cursor:text}.jfn .qr input::placeholder{color:#8f99c0;font-weight:500;opacity:1}
 .jfn .xx{display:inline-flex;align-items:center;justify-content:center;height:28px;line-height:28px;padding:2.5px 9px 0;border-radius:8px;background:rgba(255,255,255,.11);font-size:12px;font-weight:700;color:#cdd5f1;white-space:nowrap;flex:none}.jfn .xx:hover{background:rgba(255,255,255,.2)}
 .jfn .crs{display:flex;gap:6px;flex:none}.jfn .cr{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 5px;border-radius:10px;background:rgba(255,217,107,.16);color:#ffe7a6;font-size:14px;font-weight:700;white-space:nowrap;max-width:200px;flex:none}.jfn .cr em{line-height:34px;overflow:hidden;text-overflow:ellipsis}.jfn .cr:hover{background:rgba(255,217,107,.26)}
+.jfn .kd{position:relative;display:flex;gap:4px;flex:none;padding:9px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.jfn .kd[hidden]{display:none}.jfn .kd::-webkit-scrollbar{display:none}
+.jfn .kd button{all:unset;position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:30px;line-height:30px;padding:1px 12px 0;border-radius:15px;font-size:13px;font-weight:650;color:#cdd5f1;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:color .2s}.jfn .kd button small{font-size:11.5px;line-height:30px;opacity:.65;font-weight:600}.jfn .kd button:hover{color:#fff}.jfn .kd button.on{color:#ffe7a6}.jfn .kd button:focus-visible{box-shadow:inset 0 0 0 2px var(--y)}
+.jfn .kd .sl{position:absolute;left:0;top:9px;height:30px;border-radius:15px;background:rgba(255,217,107,.18);transition:transform .26s cubic-bezier(.3,.9,.3,1),width .26s cubic-bezier(.3,.9,.3,1)}@media(prefers-reduced-motion:reduce){.jfn .kd .sl{transition:none}}
 .jfn .mid{display:flex;flex-direction:column;min-height:0}
 .jfn .bd{overflow:auto;overscroll-behavior:contain;padding:6px 8px 10px;scrollbar-width:thin;scrollbar-color:#46507c transparent;min-height:0}.jfn .bd h4{margin:12px 14px 5px;font-size:12.5px;line-height:18px;font-weight:700;color:var(--sub);display:flex;gap:7px;white-space:nowrap}.jfn .bd h4 i{opacity:.7}
 .jfn .it{border-radius:14px}.jfn .it.on{background:rgba(255,255,255,.1)}.jfn .rw{display:flex;align-items:center;gap:13px;width:100%;height:52px;padding:0 14px;border-radius:14px}.jfn .rw:hover{background:rgba(255,255,255,.05)}.jfn .it.on .rw:hover{background:none}
