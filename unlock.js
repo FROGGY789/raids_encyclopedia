@@ -139,7 +139,7 @@
     if (s.pp) e += `<i class="ei${st.ps ? ' on' : ''}"></i><i class="em${st.ps ? ' on' : ''}${s.mt === s.pp.mt ? ' em0' : ''}" style="--dr:${s.mr - s.pp.mr};--dt:${s.mt - s.pp.mt}"></i>`;
     else if (U[s.q]) e += '<i class="ei rt"></i>';
     s.ko.forEach((ch, i) => { const cp = P.has(ch.q); e += i ? `<i class="eb${cp ? ' on' : ''}" style="--dr:${ch.r - s.r}"></i>` : `<i class="eo${cp ? ' on' : ''}"></i>`; });
-    const tf = s.tf.map(o => `<i class="utf" style="background:${LCOL[o][0]}" title="${GRP[o]} 줄에도 있어요"></i>`).join('');
+    const tf = s.tf.map(o => `<i class="utf" style="background:${LCOL[o][0]}" title="${GRP[o]}에도 있어요"></i>`).join('');
     return `<div class="${cls}" style="--r:${s.r + 1};--c:${s.c + 1};--mr:${s.mr + 1};--mt:${s.mt + 1}">${e}<button type="button" class="usb" data-ust="${s.g}.${s.q}" aria-pressed="${sel}" aria-label="${esc(stLabel(s, st))}"><i class="udot"></i><span class="ulb"><b class="usn">${esc(stName(s))}</b>${s.ds.length > 1 ? `<span class="upl un">+${s.ds.length - 1}</span>` : ''}${tf}${st.nx ? '<span class="upl unx">다음</span>' : ''}</span></button></div>`;
   }
   function stChip(s, P, H) {
@@ -152,10 +152,10 @@
   }
   function lineHtml(L, P, H) {
     const fold = S.fold[L.k] != null ? S.fold[L.k] : L.g === 5, m = L.ds.filter(d => done[d[0]]).length, nst = L.tree.length + L.iso.length;
-    let h = `<section class="uln${fold ? ' ufd' : ''}" style="${lcss(L.g)}" data-uln="${L.k}"><button type="button" class="ulh" data-ufold="${L.k}" aria-expanded="${!fold}"><span class="ull">${GRP[L.g]} 줄</span><span class="ucnt">${m}/${L.n}</span><span class="uls">역 ${nst}개${L.noq.length ? ` · 순서 정보 없음 ${L.noq.length}곳` : ''}</span><span class="usp"></span><span class="ulmo">옆으로 넘겨 보세요 →</span><span class="ulf">${fold ? '펼치기' : '접기'}</span></button>`;
+    let h = `<section class="uln${fold ? ' ufd' : ''}" style="${lcss(L.g)}" data-uln="${L.k}"><button type="button" class="ulh" data-ufold="${L.k}" aria-expanded="${!fold}"><span class="ull">${GRP[L.g]}</span><span class="ucnt">${m}/${L.n}</span><span class="uls">역 ${nst}개${L.noq.length ? ` · 순서 정보 없음 ${L.noq.length}곳` : ''}</span><span class="usp"></span><span class="ulmo">옆으로 넘겨 보세요 →</span><span class="ulf">${fold ? '펼치기' : '접기'}</span></button>`;
     if (!fold) {
       if (L.tree.length) h += `<div class="usc" data-usc="${L.k}"><div class="ugd" style="--tk:${L.tk}">${L.tree.map(s => stCell(s, P, H)).join('')}</div></div>`;
-      if (L.iso.length) h += `<div class="ubx"><div class="ubh"><b>따로 열리는 곳</b><span>이 줄의 다른 곳과 앞뒤 순서가 없어요</span></div><div class="ucs">${L.iso.map(s => stChip(s, P, H)).join('')}</div></div>`;
+      if (L.iso.length) h += `<div class="ubx"><div class="ubh"><b>따로 열리는 곳</b><span>다른 곳과 앞뒤 순서가 없어요</span></div><div class="ucs">${L.iso.map(s => stChip(s, P, H)).join('')}</div></div>`;
       if (L.noq.length) {
         const op = S.nq[L.k] != null ? S.nq[L.k] : L.noq.length <= 16;
         h += `<div class="ubx unq"><div class="ubh"><b>순서 정보 없음</b><span>게임 데이터에 해금 퀘스트가 없어서 순서를 알 수 없어요</span>${L.noq.length > 16 ? `<button type="button" class="ufp usm" data-unq="${L.k}" aria-expanded="${op}">${op ? '접기' : `${L.noq.length}곳 펼치기`}</button>` : ''}</div>${op ? `<div class="ucs">${L.noq.map(d => noqChip(d, H)).join('')}</div>` : ''}</div>`;
@@ -218,7 +218,7 @@
   function jump(q, P) { // 다른 역으로 가는 단추
     const s = stOf(q); if (!s) return '';
     const st = stState(s, P);
-    return `<button type="button" class="uchp${st.on ? ' on' : st.some ? ' pt' : st.ps ? ' ps' : ''}" style="${lcss(s.g)}" data-ujump="${s.x}.${s.g}.${s.q}" title="${esc(XS[s.x])} · ${GRP[s.g]} 줄"><i class="udot"></i><span class="uct">${esc(stName(s))}</span></button>`;
+    return `<button type="button" class="uchp${st.on ? ' on' : st.some ? ' pt' : st.ps ? ' ps' : ''}" style="${lcss(s.g)}" data-ujump="${s.x}.${s.g}.${s.q}" title="${esc(XS[s.x])} · ${GRP[s.g]}"><i class="udot"></i><span class="uct">${esc(stName(s))}</span></button>`;
   }
   function asideHtml() {
     const sel = S.sel;
@@ -226,17 +226,17 @@
     const s = sel.q ? line(sel.x, sel.g).stM.get(sel.q) : null, ds = s ? s.ds : [byId.get(sel.id)].filter(Boolean);
     if (!ds.length) return '';
     const g = ds[0][2], x = ds[0][8], P = passed(), all = ds.every(d => done[d[0]]);
-    let h = `<div class="uat" style="${lcss(g)}"><span class="ull">${GRP[g]} 줄</span>${pill(esc(XS[x] || ''), 'ux')}<span class="usp"></span><button type="button" class="uax" data-uclose aria-label="상세 닫기">✕</button></div>`;
+    let h = `<div class="uat" style="${lcss(g)}"><span class="ull">${GRP[g]}</span>${pill(esc(XS[x] || ''), 'ux')}<span class="usp"></span><button type="button" class="uax" data-uclose aria-label="상세 닫기">✕</button></div>`;
     h += ds.map(d => `<div class="uac${isDone(d[0]) ? ' udn' : ''}"><button type="button" class="uck${isDone(d[0]) ? ' uon' : ''}" data-uck="${d[0]}" aria-pressed="${isDone(d[0])}" aria-label="${esc(d[1])} ${isDone(d[0]) ? '해금 표시 지우기' : '해금함'}">${isDone(d[0]) ? '✓' : ''}</button>${d[7] ? `<img class="uic" src="${ICO(d[7])}" alt="" loading="lazy" decoding="async" width="28" height="28">` : '<span class="uic"></span>'}<div class="uan"><b>${esc(d[1])}</b><span class="ulv">${lvPills(d)}</span></div></div>`).join('');
     if (ds.length > 1) h += `<div class="uab"><button type="button" class="ufp usm" data-uall="${all ? 0 : 1}">${all ? '모두 해금 표시 지우기' : `${ds.length}곳 모두 해금함`}</button></div>`;
     else h += `<div class="uab"><span class="uhint">${isDone(ds[0][0]) ? '해금함으로 표시했어요' : '왼쪽 네모를 누르면 해금함으로 표시돼요'}</span></div>`;
     if (s) {
       h += `<div class="udt">${questInfo(s.q)}</div>`;
       const pv = (U[s.q] || []).map(q => jump(q, P)).join(''), nx = (kids.get(s.q) || []).filter(q => byQ.has(q)).sort((a, b) => D.Q[a][10] - D.Q[b][10]).map(q => jump(q, P)).join('');
-      const tf = s.tf.map(o => { const t = line(s.x, o).stM.get(s.q); return t ? `<button type="button" class="uchp" style="${lcss(o)}" data-ujump="${t.x}.${t.g}.${t.q}"><i class="udot"></i><span class="uct">${GRP[o]} 줄 · ${esc(stName(t))}</span></button>` : ''; }).join('');
+      const tf = s.tf.map(o => { const t = line(s.x, o).stM.get(s.q); return t ? `<button type="button" class="uchp" style="${lcss(o)}" data-ujump="${t.x}.${t.g}.${t.q}"><i class="udot"></i><span class="uct">${GRP[o]} · ${esc(stName(t))}</span></button>` : ''; }).join('');
       if (pv) h += `<div class="urel"><b>바로 앞 역</b><div class="ucs">${pv}</div></div>`;
       if (nx) h += `<div class="urel"><b>다음 역</b><div class="ucs">${nx}</div></div>`;
-      if (tf) h += `<div class="urel"><b>같은 퀘스트로 열리는 다른 줄</b><div class="ucs">${tf}</div></div>`;
+      if (tf) h += `<div class="urel"><b>같은 퀘스트로 함께 열리는 곳</b><div class="ucs">${tf}</div></div>`;
     } else h += `<div class="udt"><p class="umt">${noq(ds[0])}</p></div>`;
     h += `<div class="uab"><button type="button" class="ufp upr" data-ugo="${ds[0][0]}">여기까지 가는 길 보기</button></div>`;
     return h;

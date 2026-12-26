@@ -17,9 +17,9 @@
   const ICO = n => { if (!n) return ''; const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('ko-KR');
-  const ORD0 = ['PLD', 'WAR', 'DRK', 'GNB', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT', 'WHM', 'SCH', 'AST', 'SGE'];
-  const ROLE = { PLD: 't', WAR: 't', DRK: 't', GNB: 't', MNK: 'm', DRG: 'm', NIN: 'm', SAM: 'm', RPR: 'm', VPR: 'm', BRD: 'r', MCH: 'r', DNC: 'r', BLM: 'c', SMN: 'c', RDM: 'c', PCT: 'c', WHM: 'h', SCH: 'h', AST: 'h', SGE: 'h' };
-  const ROLE_KO = { t: '탱커', m: '근거리', r: '원거리', c: '캐스터', h: '힐러' };
+  const ORD0 = ['PLD', 'WAR', 'DRK', 'GNB', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT', 'WHM', 'SCH', 'AST', 'SGE', 'BLU'];
+  const ROLE = { PLD: 't', WAR: 't', DRK: 't', GNB: 't', MNK: 'm', DRG: 'm', NIN: 'm', SAM: 'm', RPR: 'm', VPR: 'm', BRD: 'r', MCH: 'r', DNC: 'r', BLM: 'c', SMN: 'c', RDM: 'c', PCT: 'c', WHM: 'h', SCH: 'h', AST: 'h', SGE: 'h', BLU: 'l' };
+  const ROLE_KO = { t: '탱커', m: '근거리', r: '원거리', c: '캐스터', h: '힐러', l: '리미티드 잡' };
   const SLOT = { head: '머리', body: '몸통', hands: '손', legs: '다리', feet: '발' };
   let D = null, dP = null, host = null, root = null, ctx = {}, S = null, css = null;
   const TS = {}; // 카드 key → 고른 단계 (이번 방문 동안만)
@@ -83,6 +83,7 @@
     const T = s.tiers, ok = T.find(t => dyes(t)[1] > 0), role = ROLE[ab] || 'm', li = a => `<ol class="qjol">${a.map((x, i) => `<li><i>${i + 1}</i><span>${x}</span></li>`).join('')}</ol>`;
     const box = (h, b) => `<div class="qjup"><div class="qjuh">${h}</div>${b}</div>`, p = x => `<p>${x}</p>`;
     if (!ok) return box('이 옷은 염색할 수 없어요', p('보강하는 방법도 따로 없어요.'));
+    if (role === 'l') return box('받자마자 바로 염색돼요', p('리미티드 잡 옷은 보강 없이 그대로 염색할 수 있어요.'));
     if (ek === 'ew' || ek === 'dt') return box('역할 퀘스트를 끝내면 염색돼요', p(`<b>${RQ[role]} 역할 퀘스트 ${ek === 'ew' ? '효월편' : '황금편'}</b>을 끝까지 하면 염색이 풀려요. 따로 보강할 필요는 없어요.`));
     const nm = `「${esc(ok.lb)}」`;
     if (ek === 'arr') { const m = mats(ok, x => x.up)[0] || ['보강재', 7];
@@ -114,7 +115,7 @@
     const none = !box && L.every(a => !a.length) ? '<p class="qjn">게임 데이터에 적힌 얻는 곳이 없어요</p>' : '';
     const mix = new Set(t.pcs.map(p => p.lv + '/' + p.il)).size > 1; // 부위마다 레벨이 다르면(신생 첫 세트) 줄마다 적음
     const rows = t.pcs.map((p, i) => `<li class="qjr"><img class="qjm" src="${ICO(p.icon)}" alt="" width="34" height="34" loading="lazy"><div class="qjrb"><div class="qjrn"><span class="qjsl">${SLOT[p.slot] || ''}</span><span class="nm qjnm" title="${esc(p.ko)}">${esc(p.ko)}</span>${mix ? `<span class="qjlv nm">Lv ${p.lv} · IL ${p.il}</span>` : ''}</div>${!same && L[i].length ? `<div class="qjrs">${L[i].map(lineH).join('')}</div>` : ''}</div></li>`).join('');
-    return `<article class="qjcard">${photo(s, t)}<div class="qjb"><div class="qjtt"><h4 class="nm">${esc(s.ttl)} 세트</h4>${ex ? `<span class="qjpl qjex">${esc(ex)}</span>` : ''}<span class="qjpl">Lv ${lv}</span><span class="qjpl qjil">${ilTxt}</span><span class="qjpl ${dyes(t)[1] ? 'qjdy' : 'qjdn'}">${dyeTxt(t)}</span></div>${chips}
+    return `<article class="qjcard">${photo(s, t)}<div class="qjb"><div class="qjtt"><h4 class="nm">${esc(s.ttl)}${t.pcs.length > 1 ? ' 세트' : ''}</h4>${ex ? `<span class="qjpl qjex">${esc(ex)}</span>` : ''}<span class="qjpl">Lv ${lv}</span><span class="qjpl qjil">${ilTxt}</span><span class="qjpl ${dyes(t)[1] ? 'qjdy' : 'qjdn'}">${dyeTxt(t)}</span></div>${chips}
 </div><div class="qjsum">${box}${common}${none}</div>${dyeHow(s, ek, S.job)}<ul class="qjl" aria-label="${esc(t.lb)} 부위">${rows}</ul></article>`;
   }
 
@@ -167,8 +168,8 @@
 .qjg .qjhd h2{margin:0;font-size:22px;line-height:30px}.qjg .qjmeta{color:var(--sub);font-size:13px;font-weight:700}
 .qjg .qjpl{height:22px;line-height:22px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 9px;border-radius:999px;font-family:${F};font-size:11.5px;font-weight:800;white-space:nowrap;background:#efedf3;color:#6b6781;flex:none}
 .qjg .qjpl.qjil{background:#f3efe2;color:#7a5a00}.qjg .qjpl.qjex{background:#e7edff;color:#3b5bdb}
-.qjg .qjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:14px;align-items:start}
-.qjg .qjcard{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:14px;row-gap:10px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--in);border-radius:22px;box-shadow:0 10px 30px rgba(40,30,80,.07);padding:14px;min-width:0}
+.qjg .qjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;align-items:start}
+.qjg .qjcard{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:18px;row-gap:10px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--in);border-radius:22px;box-shadow:0 10px 30px rgba(40,30,80,.07);padding:14px;min-width:0}
 .qjg .qjph{grid-row:1/5;position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#7d7d80;align-self:start}
 .qjg .qjsum{grid-column:2;grid-row:2}.qjg .qjl{grid-column:2;grid-row:4;align-self:start}
 .qjg .qjup{grid-column:2;grid-row:3;padding:10px 12px;border-radius:12px;background:#f4eefe;font-size:12.5px;line-height:20px;word-break:keep-all;color:var(--tx)}
@@ -208,7 +209,7 @@
 .qjg .qjnm{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .qjg .qjrs{display:flex;flex-direction:column;gap:4px;padding-left:37px}
 .qjg .qjnote{margin:14px 2px 0;color:var(--sub);font-size:12.5px;line-height:20px;word-break:keep-all}
-@media(max-width:520px){.qjg .qjcard{grid-template-columns:96px minmax(0,1fr);column-gap:12px;row-gap:8px;padding:11px;border-radius:18px}.qjg .qjph{grid-row:1}.qjg .qjsum,.qjg .qjl,.qjg .qjup{grid-column:1/3}.qjg .qjsum{grid-row:2}.qjg .qjup{grid-row:3}.qjg .qjl{grid-row:4}.qjg .qjb1.qjgp{margin-left:0}.qjg .qjj{gap:6px 7px}.qjg .qjph{border-radius:12px}.qjg .qjph.qjic{gap:6px;padding:8px}.qjg .qjph.qjic img{width:36px;height:36px}
+@media(max-width:520px){.qjg .qjcard{grid-template-columns:138px minmax(0,1fr);column-gap:12px;row-gap:8px;padding:11px;border-radius:18px}.qjg .qjph{grid-row:1}.qjg .qjsum,.qjg .qjl,.qjg .qjup{grid-column:1/3}.qjg .qjsum{grid-row:2}.qjg .qjup{grid-row:3}.qjg .qjl{grid-row:4}.qjg .qjb1.qjgp{margin-left:0}.qjg .qjj{gap:6px 7px}.qjg .qjph{border-radius:12px}.qjg .qjph.qjic{gap:6px;padding:8px}.qjg .qjph.qjic img{width:36px;height:36px}
 .qjg .qjb1{width:40px;height:40px}.qjg .qji{width:27px;height:27px}.qjg .qjrs{padding-left:0}.qjg .qjsl{width:26px}.qjg .qjm{width:30px;height:30px}.qjg .qjs{gap:6px}}
 @media(prefers-reduced-motion:reduce){.qjg .qjb1,.qjg .qjc{transition:none}}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .qjg .qjb1.on,:root:not([data-theme="light"]) .qjg .qjf.on,:root:not([data-theme="light"]) .qjg .qjc.on{background:#eceaf3;color:#1d1a2b;border-color:#eceaf3}
