@@ -375,6 +375,7 @@ let MT = li.j.token;
     ok(!('cg' in (await call('GET', '/api/book', null, su.token)).j.b) && (await call('PUT', '/api/book', { a: { cg: '5' } }, su.token)).s === 200 && (await call('GET', '/api/book', null, OT)).j.b.cg === '1b', '탈것 목표: 내 것만 보이고 바뀜');
     await call('PUT', '/api/admin/overrides', { id: su.user.id, overrides: { 'book.coll': 'h' } }, OT);
     ok((await call('PUT', '/api/book', { a: { cg: '6' } }, su.token)).s === 403 && (await call('PUT', '/api/book', { a: { cr: '6' } }, su.token)).s === 200, '탈것 목표: 수집 도감을 끄면 403 · 다른 수첩은 됨');
+    { const c = await call('PUT', '/api/book', { a: { cf: '2,3' } }, OT); ok(g0.k.includes('cf') && c.j.b.cf === '2,3' && c.j.b.cg === '1b' && (await call('PUT', '/api/book', { a: { cf: '6' } }, su.token)).s === 403 && (await call('PUT', '/api/book', { a: { cf: Array.from({ length: 2100 }, (_, i) => i.toString(36)).join(',') } }, OT)).s === 400, '꼬마 친구 목표: 넣기 · 탈것 목표는 그대로 · 수집 도감을 끄면 403 · 너무 많으면 안 받음'); await call('PUT', '/api/book', { r: { cf: '2,3' } }, OT); }
     await call('PUT', '/api/book', { r: { cg: '1b' } }, OT); }
   ok(!('bk' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/book')).s === 401 && (await call('PUT', '/api/book', { a: { cr: '1' } })).s === 401, '수첩 체크: 내 정보에 안 실림 · 로그인해야 받음'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
