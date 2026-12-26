@@ -63,7 +63,7 @@ for r in rows:
 
 # 아이템
 h, _, rows = sheet('Item')
-c = {k: h.index(k) for k in ['Name', 'Description', 'Icon', 'Level{Item}', 'Level{Equip}', 'EquipSlotCategory', 'ClassJobCategory', 'Rarity', 'Model{Main}', 'Price{Mid}', 'IsUntradable']}
+c = {k: h.index(k) for k in ['Name', 'Description', 'Icon', 'Level{Item}', 'Level{Equip}', 'EquipSlotCategory', 'ClassJobCategory', 'Rarity', 'Model{Main}', 'Price{Mid}', 'IsUntradable', 'DyeCount']}
 ITEM = {}
 for r in rows:
     i = num(r[0])
@@ -83,7 +83,7 @@ for i, r in ITEM.items():
     if cj not in SINGLE or s not in SLOT or num(r[c['Rarity']]) != 3: continue
     lv, il = num(r[c['Level{Equip}']]), num(r[c['Level{Item}']])
     if lv < 45 or il < 50 or not r[c['Name']]: continue
-    cand[i] = dict(id=i, job=SINGLE[cj], slot=SLOT[s], lv=lv, il=il, ko=r[c['Name']], icon=num(r[c['Icon']]), model=r[c['Model{Main}']])
+    cand[i] = dict(id=i, job=SINGLE[cj], slot=SLOT[s], lv=lv, il=il, ko=r[c['Name']], icon=num(r[c['Icon']]), model=r[c['Model{Main}']], dy=num(r[c['DyeCount']]))
 
 # ---------- 얻는 곳 ----------
 SRC = collections.defaultdict(list)
@@ -230,7 +230,7 @@ def title(tiers):
 
 
 def piece(p):
-    o = dict(id=p['id'], ko=p['ko'], slot=p['slot'], icon=p['icon'], lv=p['lv'], il=p['il'])
+    o = dict(id=p['id'], ko=p['ko'], slot=p['slot'], icon=p['icon'], lv=p['lv'], il=p['il'], dy=p['dy'])  # dy = 염색 칸 수 (0 = 염색 안 됨)
     s = []
     for x in SRC.get(p['id'], []):
         if x['k'] == 'shop':
