@@ -49,7 +49,7 @@
   let D = null, dP = null, host = null, root = null, S = null, saveT = 0, tickT = 0, popT = 0;
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), pt(설명 탭 0 부르기 · 1 기믹 · 2 보상), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 나온 때(ms) } · 2시간 뒤 저절로 풀림, ba(무기고 펼침), lz(로고스 지역) }
+  // S = { v:1, tab, z(지역 순번), sel(고른 마물 돌발 번호), pt(설명 탭 0 부르기 · 1 기믹 · 2 보상), band(-1=전체), q, ord:'t'|'lv', L:{ae,nm,tr,ar}, done:{ 돌발 번호: 나온 때(ms) } · 2시간 뒤 저절로 풀림, ba(무기고 펼침), arm(무기고 탭), box(상자 확률 탭), bxs(상자 확률: 고른 상자 · 순서), lz(로고스 지역) }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     const o = Object.assign({ v: 1, tab: 'eureka', z: 0, sel: 0, band: -1, q: '', ord: 't', L: { ae: 1, nm: 1, tr: 1, ar: 1 }, done: {}, arm: 0, lz: '', dk: 'potd', df: {} }, j && j.v === 1 ? j : {});
@@ -413,17 +413,26 @@
   let baP = null;
   function bax() {
     const el = root && root.querySelector('[data-bax]'); if (!el) return;
-    if (window.JamFieldBa) { window.JamFieldBa.mount(el, { S: () => S, save: () => save(), slide, esc, BASE, VER, MAPURL, ovni: () => { S.arm = 0; S.z = D.zones.findIndex(z => z.key === 'hydatos'); S.sel = 1424; S.band = -1; S.q = ''; aimF = true; save(); draw(); aim(); } }); return; }
+    if (window.JamFieldBa) { window.JamFieldBa.mount(el, { S: () => S, save: () => save(), slide, esc, BASE, VER, MAPURL, ovni: () => { S.arm = 0; S.box = 0; S.z = D.zones.findIndex(z => z.key === 'hydatos'); S.sel = 1424; S.band = -1; S.q = ''; aimF = true; save(); draw(); aim(); } }); return; }
     if (!baP) baP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-ba.js?v=' + VER; s.onload = () => (window.JamFieldBa ? ok() : no()); s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
       .then(() => bax()).catch(() => { baP = null; const e = root && root.querySelector('[data-bax] .none'); if (e) e.innerHTML = '무기고 화면을 못 받았어요 <button type="button" class="bt gh" data-ddre>다시 받기</button>'; });
+  }
+  /* ---------- 상자 확률 (field-box.js) — 에우레카 · 보즈야 · 초승달 탭이 같이 씀 ---------- */
+  let bxP = null;
+  function boxx() {
+    const el = root && root.querySelector('[data-bxx]'); if (!el) return;
+    if (window.JamFieldBox) { window.JamFieldBox.mount(el, el.dataset.bxx, { S: () => S, save: () => save(), esc, BASE, VER }); return; }
+    if (!bxP) bxP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + 'field-box.js?v=' + VER; s.onload = () => (window.JamFieldBox ? ok() : no()); s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
+      .then(() => boxx()).catch(() => { bxP = null; const e = root && root.querySelector('[data-bxx] .none'); if (e) e.innerHTML = '상자 확률 화면을 못 받았어요 <button type="button" class="bt gh" data-ddre>다시 받기</button>'; });
   }
   function eureka(now) {
     if (!D) return '<div class="card"><div class="none">에우레카 자료 받는 중…</div></div>';
     const z = zone();
     // 에우레카 오르토스 = 딥던전이지만 에우레카 쪽에 둠 (S.eo)
     const top = `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">10부 54장 · 그림을 넘기면서 하나씩 따라가는 첫 여행</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
-      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && !S.arm && i === (S.z | 0)}" class="zt${!S.eo && !S.arm && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!S.eo && !!S.arm}" class="zt${!S.eo && S.arm ? ' on' : ''}" data-arm><span class="nw">무기고</span><i>Lv 60</i></button><button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button></div>`;
+      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && !S.arm && !S.box && i === (S.z | 0)}" class="zt${!S.eo && !S.arm && !S.box && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!S.eo && !!S.arm}" class="zt${!S.eo && S.arm ? ' on' : ''}" data-arm><span class="nw">무기고</span><i>Lv 60</i></button><button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button><button type="button" role="tab" aria-selected="${!S.eo && !!S.box}" class="zt${!S.eo && S.box ? ' on' : ''}" data-boxx><span class="nw">상자 확률</span></button></div>`;
     if (S.eo) return top + DDX;
+    if (S.box && !S.eo) return top + '<div data-bxx="eu"><div class="card"><div class="none">상자 확률 화면 받는 중…</div></div></div>';
     if (S.arm) return top + '<div data-bax><div class="card"><div class="none">무기고 화면 받는 중…</div></div></div>';
     return top + `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
@@ -481,10 +490,10 @@
   const aim = () => { if (!aimF || !D || !root) return; aimF = false; const e = root.querySelector('.it.sel') || root.querySelector('.mapc'); if (e && window.JamHub) window.JamHub.flash(e); };
   function openAt() {
     const o = window.JamOpenAt; if (!root || !o || o.k !== 'field') return false;
-    if (o.tab === 'bz' || o.tab === 'cr') { S.tab = o.tab; save(); return true; } // 어느 마물 · 기술인지는 field-bz.js · field-cr.js 가 읽고 비움
+    if (o.tab === 'bz' || o.tab === 'cr') { S.tab = o.tab; if (!S[o.tab] || typeof S[o.tab] !== 'object') S[o.tab] = {}; S[o.tab].bx = o.box ? 1 : 0; if (o.box) window.JamOpenAt = null; save(); return true; } // 어느 마물 · 기술인지는 field-bz.js · field-cr.js 가 읽고 비움
     window.JamOpenAt = null;
     if (o.tab === 'dd' || o.dd) { const k = ['potd', 'hoh', 'eo', 'pt'].includes(o.dd) ? o.dd : S.dk; if (k === 'eo') { S.tab = 'eureka'; S.eo = 1; } else { S.tab = 'dd'; S.dk = k; } if (o.floor != null) S.df[k] = Math.max(0, o.floor | 0); }
-    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; S.arm = o.arm ? 1 : 0; if (o.arm) S.as = o.as | 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
+    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; S.box = o.box ? 1 : 0; S.arm = o.arm ? 1 : 0; if (o.arm) S.as = o.as | 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
     save(); return true;
   }
   function onOpenAt() { if (openAt()) { draw(true); if (host) host.scrollTop = 0; aim(); } }
@@ -500,7 +509,7 @@
     const open = [...root.querySelectorAll('details.acc')].reduce((o, d) => (o[d.dataset.acc] = d.open, o), {});
     root.innerHTML = `<div class="jfd">${S.tab === 'dd' ? `<div class="top2"><h1 class="nw">특수필드</h1>${TB(T, 1)}<button type="button" class="intro" data-ddlec="${esc(S.dk)}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.6v10.8c0 .5.6.8 1 .5l8-5.4a.6.6 0 0 0 0-1L5 2.1c-.4-.3-1 0-1 .5z" fill="currentColor"/></svg>처음이라면 · 소개 보기</button></div>` : `<div class="hd"><div><h1 class="nw">특수필드</h1><p class="lead">딥던전 · 에우레카 · 보즈야 · 초승달 섬을 한곳에서 봐요. 지금 날씨로 나올 수 있는 마물, 지도 위치, 레벨 구간마다 할 일을 정리했어요.</p></div><span class="pl sv"></span></div>
       ${TB(T)}`}${body}</div>`;
-    ddx(fresh === true); if (window.JamFieldBa) window.JamFieldBa.off(); bax();
+    ddx(fresh === true); if (window.JamFieldBa) window.JamFieldBa.off(); bax(); boxx();
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
@@ -557,9 +566,10 @@
     if (S.tab === 'bz' && BZ && BZ.click(b, e)) return;
     if (S.tab === 'cr' && CR && CR.click(b, e)) return;
     if (d.ddre != null) { draw(); return; }
-    if (d.arm != null) { S.arm = 1; S.eo = 0; S.sel = 0; save(); draw(); return; }
-    if (d.zeo != null) { S.eo = 1; S.arm = 0; S.sel = 0; save(); draw(); return; }
-    if (d.z != null) { ED = null; S.eo = 0; S.arm = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
+    if (d.arm != null) { S.arm = 1; S.eo = 0; S.box = 0; S.sel = 0; save(); draw(); return; }
+    if (d.boxx != null) { S.box = 1; S.arm = 0; S.eo = 0; S.sel = 0; save(); draw(); return; }
+    if (d.zeo != null) { S.eo = 1; S.arm = 0; S.box = 0; S.sel = 0; save(); draw(); return; }
+    if (d.z != null) { ED = null; S.eo = 0; S.arm = 0; S.box = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
     if (d.ce) { setAgo(ED.id, agoMin(ED.id) + +d.ce); return; }
     if (d.ceo != null || d.cdt) { ED = null; if (d.cdt) edOpen(+d.cdt); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.cdx != null) { ED = null; zone().nms.forEach(n => delete S.done[n.fate]); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
@@ -792,13 +802,13 @@
 /* 딥던전 머리 (나머지는 field-dd.js) */
 .jfd .top2{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-bottom:20px}.jfd .top2 h1{margin:0;font:700 40px/50px "Gowun Batang",${F};letter-spacing:-.02em}.jfd .top2 .tabs{margin:0}.jfd .top2 .tab{line-height:34px;padding-top:0}@media(max-resolution:.85dppx){.jfd .top2 .tab{padding-top:0}.jfd .top2 .tab{padding-bottom:1px}}
 @media(max-width:760px){.jfd .top2 .tab{padding-top:2px}@media(min-resolution:1.9dppx){.jfd .top2 .tab{padding-top:.75px}}.jfd .top2{gap:10px;margin-bottom:14px}.jfd .top2 h1{font-size:30px;line-height:38px}.jfd .top2 .tabs{order:3;width:100%}}
-@media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(6,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
+@media(max-width:520px){.jfd .zbar.zbar{grid-template-columns:repeat(4,minmax(0,1fr))}.jfd .zbar .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
 @media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}.jfd .pop.pe{width:360px}}
 @media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
 @media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}.jfd .pop.pe{width:auto;background:var(--in)}.jfd .ptw{position:static}.jfd .phr{height:220px}}
 @media(max-width:760px){.jfd .now{flex-direction:column;align-items:stretch}.jfd .wl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.jfd{padding:16px 0 60px}.jfd h1{font-size:30px}.jfd .card{padding:14px;border-radius:18px}.jfd .mapc{padding:10px}.jfd .side{padding:12px}
-  .jfd .zbar{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.jfd .zt{flex-direction:column;height:44px;gap:3px;padding:3px 2px 0;font-size:13px}
+  .jfd .zbar{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.jfd .zt{flex-direction:column;height:44px;gap:3px;padding:3px 2px 0;font-size:13px}.jfd .zt.zt:not(:has(i)){padding-top:0}
   .jfd .mk.ar{font-size:9.5px}.jfd .mk.nm{width:19px;height:19px;font-size:9px}.jfd .mk.nm.sel{width:26px;height:26px;font-size:10.5px}.jfd .mk.ae{width:15px;height:15px}.jfd .mk.tr{width:10px;height:10px}
   .jfd .tab{height:34px;padding:0 12px;font-size:13px}.jfd .acts,.jfd .items,.jfd .rws{grid-template-columns:1fr}.jfd .lays{gap:5px}.jfd .lay{padding:8px}}
 `;
