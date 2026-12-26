@@ -138,8 +138,8 @@
   const mins = (ms, now) => { const m = Math.max(0, Math.round((ms - now) / 60000)); return m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분'; };
   const okAt = (z, n, ms) => (!n.w.length || n.w.includes(wAt(z, ms))) && (!n.night || isNight(ms));
   // 지금 되면 {live, until} · 아니면 {next} · 조건 없으면 {any}
-  function stat(z, n, now) {
-    const cd = cooling(n, now);
+  function stat(z, n, now, raw) { // raw = 체크를 빼고 본 상태 (목록 순서용)
+    const cd = raw ? 0 : cooling(n, now);
     if (cd) { // 아직 다시 안 나옴 → 2시간이 지난 뒤 조건이 맞는 첫 때
       if ((!n.w.length && !n.night) || okAt(z, n, cd)) return { next: cd, cd };
       const c = Math.floor(cd / H) * H; for (let i = 1; i < 2400; i++) if (okAt(z, n, c + i * H)) return { next: c + i * H, cd };
@@ -245,12 +245,12 @@
       <div class="wbox"><div class="wt"><b class="nw">${esc(z.short)} 날씨</b><span class="nw">한 칸 = 실제 23분 20초 · 밤 = 에오르제아 19시~6시</span>${z.territory ? `<button type="button" class="wxgo" data-wxgo="${sn && sn.w.length ? `nm:${sn.fate}:${z.territory}` : `z:${z.territory}`}">더 멀리 보기</button>` : ''}</div><div class="wl">${cells}</div></div>`;
   }
   function sorted(z, now) {
-    const L = z.nms.map(n => ({ n, s: stat(z, n, now) }));
-    const k = o => o.s.cd ? 3 : o.s.live ? 0 : o.s.next ? 1 : 2; // 방금 나온 마물은 맨 아래
+    const L = z.nms.map(n => ({ n, s: stat(z, n, now), o: stat(z, n, now, 1) }));
+    const k = x => x.o.live ? 0 : x.o.next ? 1 : 2; // 순서는 체크와 상관없이 (체크해도 그 자리 그대로)
     if (S.ord === 'lv') return L.sort((a, b) => a.n.lv0 - b.n.lv0);
     if (ED && !(now - S.done[ED.id] < CD)) ED = null;
     if (ED && L.some(o => o.n.fate === ED.id)) return L.sort((a, b) => ED.L.indexOf(a.n.fate) - ED.L.indexOf(b.n.fate));
-    return L.sort((a, b) => k(a) - k(b) || (a.s.live ? a.s.until - b.s.until : 0) || (a.s.next || 0) - (b.s.next || 0) || a.n.lv0 - b.n.lv0);
+    return L.sort((a, b) => k(a) - k(b) || (a.o.live ? a.o.until - b.o.until : 0) || (a.o.next || 0) - (b.o.next || 0) || a.n.lv0 - b.n.lv0);
   }
   function listHtml(z, now) {
     const q = S.q.trim(), band = S.band >= 0 && z.bands[S.band];
@@ -262,7 +262,7 @@
     leg = `<div class="cdh">${dn ? `<b class="nw">⏳ ${dn}마리 기다리는 중</b><button type="button" class="cdx" data-cdx title="다른 방에 새로 들어갔을 때 누르세요">모두 지우기</button>` : '<span>마물이 나오면 체크하세요. 2시간 뒤 다시 나올 때까지 시간을 재 드려요.</span>'}</div>` + leg;
     if (!L.length) return head + leg + '<div class="none">찾는 마물이 없어요</div>';
     return head + leg + L.map(({ n, s }) => { const dim = band && (n.lv0 < band[0] || n.lv0 > band[1]), d = !!s.cd, bk = !d && popAt(n), ed = d && ED && ED.id === n.fate;
-      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}${ed ? ' ed' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 나옴" title="${d ? hm(popAt(n)) + '에 나옴 · 누르면 취소' : '방금 나왔으면 누르세요'}">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any || bk ? `<span class="r2">${condPills(n)}${bk ? '<span class="pl ok">다시 나올 수 있음</span>' : ''}${stPill(s, now)}</span>` : ''}</button>${d && !ed ? `<button type="button" class="cdt" data-cdt="${n.fate}" aria-label="${esc(n.ko)} 나온 때 고치기">시각 고치기</button>` : ''}${ed ? edHtml(n) : ''}</div>`; }).join('');
+      return `<div class="it${S.sel === n.fate ? ' sel' : ''}${dim ? ' dim' : ''}${d ? ' dn' : ''}${ed ? ' ed' : ''}"><button type="button" class="ck${d ? ' on' : ''}" data-done="${n.fate}" aria-pressed="${d}" aria-label="${esc(n.ko)} 나옴">${d ? '✓' : ''}</button><button type="button" class="ib" data-sel="${n.fate}"><span class="r1"><span class="lvn">${n.lv0}</span>${dots(n)}<span class="nmn">${esc(n.ko)}</span></span>${n.w.length || n.night || !s.any || bk ? `<span class="r2">${condPills(n)}${bk ? '<span class="pl ok">다시 나올 수 있음</span>' : ''}${stPill(s, now)}</span>` : ''}</button>${d && !ed ? `<button type="button" class="cdt" data-cdt="${n.fate}" aria-label="${esc(n.ko)} 나온 때 고치기">시각 고치기</button>` : ''}${ed ? edHtml(n) : ''}</div>`; }).join('');
   }
   // 기믹 그림 (보라 점 = 보스 · 주황 = 위험한 곳 · 초록 = 안전한 곳)
   const MO = '#ff8a5c', MB = '<circle cx="20" cy="20" r="4.2" fill="#7c5cf0"/>', AR = 'fill="none" stroke="#e8752f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
