@@ -80,7 +80,9 @@ const data = {
   K: kinds.map(k => k.name),
   C: cats.map(c => [c.name, kIdx.get(c.kind)]),
   // [번호, 항목, 이름, 설명, 포인트, 달성 ‰(-1 = 모름), 아이콘, 보상 종류, 보상 이름, 보상 아이콘, 표시(L 옛 업적 · S 기간 한정)]
-  A: out
+  A: out,
+  // 이름 아래에 붙는 칭호 (Title.csv 의 IsPrefix 가 False) — 나머지는 모두 이름 위
+  sfx: [...TITLE.values()].filter(t => t[1] && t[3] !== 'True').map(t => t[1]).filter(n => out.some(a => a[7].includes('t') && a[8].split(' / ')[0] === n))
 };
 const dst = path.join(__dirname, '..', 'data', 'ach.json');
 fs.writeFileSync(dst, JSON.stringify(data));
