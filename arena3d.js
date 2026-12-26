@@ -1206,7 +1206,18 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
 
     /* --- 필드 --- */
-    const AR = items.find(o => o && o.arena === 'rect');
+    // 전장: {arena:'rect', w, h, rot} · {arena:'poly', pts:[[x,y],…]}(볼록한 모양: 마름모 · 세모 …) · {arena:'none'}(바닥 없이 발판만) · 없으면 둥근 판(반지름 100)
+    // 장면 중간에 바꾸기: 전장 항목을 하나 더 적고 sq:N 을 줌 → N번째 장면부터 그 모양 (이때는 {arena:'circle', r} 도 됨). 새 모양 밖의 옛 바닥은 조각나 무너져 떨어지고(old:'sink' = 가라앉음 · 'gone' = 바로 사라짐), 새로 생기는 자리는 솟아올라 붙음 · dl:때(0~1)
+    //   장판 clip · 넉백 가장자리 · 카드 이어 걷기도 그 장면의 전장 모양을 씀
+    const ring0 = (r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    const normA = o => { if (!o || (o.arena === 'rect' && !o.rot)) return o; const a = (o.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), w0 = o.w || (o.arena === 'none' ? 100 : 64), h0 = o.h || (o.arena === 'none' ? 100 : 96), rd = /^(circle|round)$/.test(o.arena);
+      const pts = o.arena === 'poly' ? o.pts.map(v => xy(v)) : o.arena === 'none' ? null : rd ? ring0(o.r || 100, 96) : [[-w0, -h0], [w0, -h0], [w0, h0], [-w0, h0]].map(([x, z]) => [x * c - z * s, x * s + z * c]);
+      return Object.assign({}, o, { pts, rd, none: o.arena === 'none', w: pts ? Math.max(...pts.map(v => Math.abs(v[0]))) : w0, h: pts ? Math.max(...pts.map(v => Math.abs(v[1]))) : h0 }); };
+    const AR = normA(items.find(o => o && /^(rect|poly|none)$/.test(o.arena) && !(+o.sq > 0)));
+    const ARS = items.filter(o => o && o.arena && +o.sq > 0).map(normA).sort((a, b) => a.sq - b.sq), ARX = ARS.length > 0 || !!(AR && (AR.pts || AR.none));
+    const arAt = n => { let a = AR; ARS.forEach(x => { if (+x.sq <= n) a = x; }); return a; }; // n번째 장면(sq 와 같은 셈)의 전장
+    const arPts = a => !a ? ring0(100, 144) : a.none ? [[-400, -400], [400, -400], [400, 400], [-400, 400]] : a.pts || [[-(a.w || 64), -(a.h || 96)], [a.w || 64, -(a.h || 96)], [a.w || 64, a.h || 96], [-(a.w || 64), a.h || 96]];
+    const arSig = a => !a || (a.rd && (a.r || 100) === 100) ? 'round' : a.rd ? 'round:' + a.r : a.none ? 'none' : a.pts ? 'poly:' + a.pts.map(v => v.map(x => Math.round(x)).join()).join(' ') : 'rect:' + (a.w || 64) + 'x' + (a.h || 96);
     // 지형: {plat:'hex'|'round'|'box', at|xy, r, h, w?, d?} → 솟은 발판. 폰·보스·장판이 그 높이에 섬
     // path = 두 점(from, to) 사이 너비 w 통로 · box 의 rot = 시계 방향으로 돌린 각도 · poly = 꼭짓점 pts:[[x,y],…](볼록한 모양: 세모 · 마름모 …)
     const PLATS = items.filter(o => o && o.plat).map(o => {
@@ -1231,24 +1242,25 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return 0; }
     const moveY = (Z, x, z) => { let y = heightAt(x, z); if (Z && Z.smp && y >= 0) for (const p of LOWP) { const h = p.now != null ? p.now : p.h; if (h > y && Z.smp.some(q => onPlat(p, x + q[0], z + q[1]))) y = h; } return y; };
     const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
-    const floorDisc = AR ? (function deck() {
+    let FG = G.floor;
+    const deckRect = AR => {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
       const w = AR.w || 64, h = AR.h || 96;
       const sea = new T.Mesh(track(new T.PlaneGeometry(900, 900)), track(new T.MeshStandardMaterial({ color: dark ? 0x173a5c : 0x8fc3e8, roughness: 0.6 })));
-      sea.rotation.x = -Math.PI / 2; sea.position.y = -8; sea.receiveShadow = true; G.floor.add(sea);
+      sea.rotation.x = -Math.PI / 2; sea.position.y = -8; sea.receiveShadow = true; FG.add(sea);
       const fm = track(new T.MeshStandardMaterial({ color: pal.floor.hex, roughness: 0.95 }));
-      const deck = new T.Mesh(track(new T.BoxGeometry(w * 2, 4, h * 2)), fm); deck.position.y = -2; deck.receiveShadow = true; G.floor.add(deck);
-      const hull = new T.Mesh(track(new T.BoxGeometry(w * 2 + 2, 10, h * 2 + 2)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9 }))); hull.position.y = -9; G.floor.add(hull);
+      const deck = new T.Mesh(track(new T.BoxGeometry(w * 2, 4, h * 2)), fm); deck.position.y = -2; deck.receiveShadow = true; FG.add(deck);
+      const hull = new T.Mesh(track(new T.BoxGeometry(w * 2 + 2, 10, h * 2 + 2)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9 }))); hull.position.y = -9; FG.add(hull);
       if (AR.rail !== false) {
         const rm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 }));
-        [[0, -h, w * 2, 1.6], [0, h, w * 2, 1.6], [-w, 0, 1.6, h * 2], [w, 0, 1.6, h * 2]].forEach(([x, z, sx, sz]) => { const r = new T.Mesh(track(new T.BoxGeometry(sx, 3, sz)), rm); r.position.set(x, 1.5, z); G.floor.add(r); });
+        [[0, -h, w * 2, 1.6], [0, h, w * 2, 1.6], [-w, 0, 1.6, h * 2], [w, 0, 1.6, h * 2]].forEach(([x, z, sx, sz]) => { const r = new T.Mesh(track(new T.BoxGeometry(sx, 3, sz)), rm); r.position.set(x, 1.5, z); FG.add(r); });
       }
       // tiles: n → n×n 바둑판 발판(극 신룡 등). 칸마다 색을 번갈아 칠하고 칸 사이에 홈
       if (AR.tiles) {
         const n = AR.tiles, cw = w * 2 / n, ch = h * 2 / n, c0 = new T.Color(pal.floor.hex), c1 = c0.clone().lerp(new T.Color(pal.rim.hex), 0.28);
         for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
           const t = new T.Mesh(track(new T.PlaneGeometry(cw - 1.6, ch - 1.6)), track(new T.MeshStandardMaterial({ color: (a + b) % 2 ? c1 : c0, roughness: 0.9 })));
-          t.rotation.x = -Math.PI / 2; t.position.set(-w + cw * (a + 0.5), 0.06, -h + ch * (b + 0.5)); t.receiveShadow = true; G.floor.add(t);
+          t.rotation.x = -Math.PI / 2; t.position.set(-w + cw * (a + 0.5), 0.06, -h + ch * (b + 0.5)); t.receiveShadow = true; FG.add(t);
         }
       }
       // lift: 엘리베이터(해후편 4 등). 바다 대신 수직 통로 벽(북 · 서 · 동) + 가로대가 위로 흘러감 = 내려가는 중
@@ -1259,8 +1271,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const walls = [[0, -gh, g * 2, 0, 0], [-g, 0, gh * 2, 0, Math.PI / 2], [g, 0, gh * 2, 0, Math.PI / 2]];
         const bars = [];
         walls.forEach(([x, z, len, , ry]) => {
-          const wl = new T.Mesh(track(new T.PlaneGeometry(len, 120)), wm); wl.position.set(x, 10, z); wl.rotation.y = ry; G.floor.add(wl);
-          for (let k = 0; k < 9; k++) { const b = new T.Mesh(track(new T.BoxGeometry(len, 1.6, 1.6)), bm); b.position.set(x, -50 + k * 14, z); b.rotation.y = ry; G.floor.add(b); bars.push(b); }
+          const wl = new T.Mesh(track(new T.PlaneGeometry(len, 120)), wm); wl.position.set(x, 10, z); wl.rotation.y = ry; FG.add(wl);
+          for (let k = 0; k < 9; k++) { const b = new T.Mesh(track(new T.BoxGeometry(len, 1.6, 1.6)), bm); b.position.set(x, -50 + k * 14, z); b.rotation.y = ry; FG.add(b); bars.push(b); }
         });
         if (!REDUCED) animators.push(t => { bars.forEach((b, i) => { b.position.y = -50 + ((Math.floor(i % 9) * 14 + t * 9) % 126); }); });
       }
@@ -1268,48 +1280,79 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (AR.hall) {
         sea.visible = false; hull.scale.y = 3; hull.position.y = -20;
         const hm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.85, transparent: true, opacity: 0.5, side: T.DoubleSide }));
-        [-w - 1, w + 1].forEach(x => { const wl = new T.Mesh(track(new T.PlaneGeometry(h * 2, 34)), hm); wl.position.set(x, 15, 0); wl.rotation.y = Math.PI / 2; G.floor.add(wl); });
+        [-w - 1, w + 1].forEach(x => { const wl = new T.Mesh(track(new T.PlaneGeometry(h * 2, 34)), hm); wl.position.set(x, 15, 0); wl.rotation.y = Math.PI / 2; FG.add(wl); });
       }
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
-      if (!AR.tiles) [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l); });
-      [['북', 0, -h - 12], ['남', 0, h + 12], ['서', -w - 12, 0], ['동', w + 12, 0]].forEach(([t, x, z]) => { const lb = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); lb.position.set(x, 4, z); G.floor.add(lb); });
+      if (!AR.tiles) [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); FG.add(l); });
+      [['북', 0, -h - 12], ['남', 0, h + 12], ['서', -w - 12, 0], ['동', w + 12, 0]].forEach(([t, x, z]) => { const lb = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); lb.position.set(x, 4, z); FG.add(lb); });
       return deck;
-    })() : (function floor() {
+    };
+    const deckRound = () => {
       const fm = track(new T.MeshStandardMaterial({ color: pal.floor.hex, roughness: 0.95 }));
       let disc;
       if (PITS.length) { // 구덩이가 있으면 바닥에 구멍을 뚫고 비탈 + 바닥을 따로
         const sh = new T.Shape(); sh.absarc(0, 0, 100, 0, Math.PI * 2, false);
         PITS.forEach(p => { const hl = new T.Path(); hl.absarc(p.x, -p.z, p.r, 0, Math.PI * 2, true); sh.holes.push(hl); });
         const eg = new T.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false, curveSegments: 96 }); eg.rotateX(-Math.PI / 2); eg.translate(0, -4, 0);
-        disc = new T.Mesh(track(eg), fm); disc.receiveShadow = true; G.floor.add(disc);
+        disc = new T.Mesh(track(eg), fm); disc.receiveShadow = true; FG.add(disc);
         const pm = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color(pal.rim.hex), 0.7), roughness: 0.95, side: T.DoubleSide }));
         PITS.forEach(p => {
-          const wall = new T.Mesh(track(new T.CylinderGeometry(p.r, p.r * 0.55, p.h, 64, 1, true)), pm); wall.position.set(p.x, -p.h / 2, p.z); wall.receiveShadow = true; G.floor.add(wall);
-          const bot = new T.Mesh(track(new T.CircleGeometry(p.r * 0.55, 64)), pm); bot.rotation.x = -Math.PI / 2; bot.position.set(p.x, -p.h + 0.02, p.z); bot.receiveShadow = true; G.floor.add(bot);
-          const rimL = new T.Mesh(track(new T.TorusGeometry(p.r, 0.7, 8, 96)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 }))); rimL.rotation.x = Math.PI / 2; rimL.position.set(p.x, 0.2, p.z); G.floor.add(rimL);
-          if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, 4, p.z + p.r + 4); G.floor.add(lb); }
+          const wall = new T.Mesh(track(new T.CylinderGeometry(p.r, p.r * 0.55, p.h, 64, 1, true)), pm); wall.position.set(p.x, -p.h / 2, p.z); wall.receiveShadow = true; FG.add(wall);
+          const bot = new T.Mesh(track(new T.CircleGeometry(p.r * 0.55, 64)), pm); bot.rotation.x = -Math.PI / 2; bot.position.set(p.x, -p.h + 0.02, p.z); bot.receiveShadow = true; FG.add(bot);
+          const rimL = new T.Mesh(track(new T.TorusGeometry(p.r, 0.7, 8, 96)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 }))); rimL.rotation.x = Math.PI / 2; rimL.position.set(p.x, 0.2, p.z); FG.add(rimL);
+          if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, 4, p.z + p.r + 4); FG.add(lb); }
         });
-      } else { disc = new T.Mesh(track(new T.CylinderGeometry(100, 100, 4, 128)), fm); disc.position.y = -2; disc.receiveShadow = true; G.floor.add(disc); }
+      } else { disc = new T.Mesh(track(new T.CylinderGeometry(100, 100, 4, 128)), fm); disc.position.y = -2; disc.receiveShadow = true; FG.add(disc); }
       const rim = new T.Mesh(track(new T.TorusGeometry(100.5, 1.4, 12, 160)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 })));
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; rim.renderOrder = -2; G.floor.add(rim); // 맨 먼저 그림 → 무대보다 넓은 바닥 모델(이면)이 덮을 수 있음
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; rim.renderOrder = -2; FG.add(rim); // 맨 먼저 그림 → 무대보다 넓은 바닥 모델(이면)이 덮을 수 있음
       const skirt = new T.Mesh(track(new T.CylinderGeometry(101, 96, 22, 128, 1, true)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9, side: T.DoubleSide })));
-      skirt.position.y = -13; G.floor.add(skirt);
+      skirt.position.y = -13; FG.add(skirt);
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
       const circ = []; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; circ.push(V(Math.cos(a) * 50, 0.15, Math.sin(a) * 50)); }
-      const l1 = new T.Line(track(new T.BufferGeometry().setFromPoints(circ)), dm); l1.computeLineDistances(); G.floor.add(l1);
+      const l1 = new T.Line(track(new T.BufferGeometry().setFromPoints(circ)), dm); l1.computeLineDistances(); FG.add(l1);
       [[V(0, .15, -100), V(0, .15, 100)], [V(-100, .15, 0), V(100, .15, 0)]].forEach(pp => {
-        const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l);
+        const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); FG.add(l);
       });
       [['북', 0], ['동', 90], ['남', 180], ['서', 270]].forEach(([t, a]) => {
-        const s = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); s.position.copy(W3(P(a, 114), 4)); G.floor.add(s);
+        const s = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); s.position.copy(W3(P(a, 114), 4)); FG.add(s);
       });
       return disc;
-    })();
+    };
+    // 여러 각 · 돌린 네모 · 둥근(때를 준 것) 전장 · 바닥 없는 전장
+    const deckPoly = (A, sea0) => {
+      if (sea0) { const sea = new T.Mesh(track(new T.PlaneGeometry(900, 900)), track(new T.MeshStandardMaterial({ color: dark ? 0x173a5c : 0x8fc3e8, roughness: 0.6 }))); sea.rotation.x = -Math.PI / 2; sea.position.y = -8; sea.receiveShadow = true; FG.add(sea); }
+      const rm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9 })); let deck = null;
+      if (A.pts) { const mk = (k, dep, y, m) => { const s = new T.Shape(); A.pts.forEach(([x, z], j) => { const L = Math.hypot(x, z) || 1, q = (L + k) / L; j ? s.lineTo(x * q, -z * q) : s.moveTo(x * q, -z * q); }); const g = new T.ExtrudeGeometry(s, { depth: dep, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y - dep, 0); const M = new T.Mesh(track(g), m); M.receiveShadow = true; M.userData.body = 1; FG.add(M); return M; };
+        deck = mk(0, 4, 0, track(new T.MeshStandardMaterial({ color: A.c ? resolveColor(A.c).hex : pal.floor.hex, roughness: 0.95 }))); mk(1.2, 10, -4, rm);
+        const e = new T.Line(track(new T.BufferGeometry().setFromPoints(A.pts.concat([A.pts[0]]).map(([x, z]) => V(x, 0.12, z)))), track(new T.LineBasicMaterial({ color: pal.rim.hex }))); e.userData.body = 1; FG.add(e);
+        if (A.rail === true) A.pts.forEach((a, j) => { const c = A.pts[(j + 1) % A.pts.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), r = new T.Mesh(track(new T.BoxGeometry(1.6, 3, L + 1.2)), rm); r.position.set((a[0] + c[0]) / 2, 1.5, (a[1] + c[1]) / 2); r.rotation.y = Math.atan2(c[0] - a[0], c[1] - a[1]); r.userData.body = 1; FG.add(r); }); }
+      [['북', 0, -A.h - 12], ['남', 0, A.h + 12], ['서', -A.w - 12, 0], ['동', A.w + 12, 0]].forEach(([t, x, z]) => { const lb = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); lb.position.set(x, 4, z); FG.add(lb); });
+      return deck; };
+    const deckOf = (A, sea0) => !A ? deckRound() : A.pts || A.none ? deckPoly(A, sea0) : deckRect(A);
+    // 전장 바뀜: 모양마다 바닥 한 벌 + 옛 바닥 조각(새 모양 밖 = 무너짐 · 새로 생기는 곳 = 솟음)
+    const ARSW = [], FLOORS = []; let floorDisc = null;
+    if (!ARS.length) floorDisc = deckOf(AR, true);
+    else { [AR, ...ARS].forEach((A, k) => { FG = new T.Group(); G.floor.add(FG); FLOORS.push(FG); const d = deckOf(A, !!AR); if (!k) floorDisc = d; FG.children.forEach(c => { if (!c.isSprite && !(c.geometry && c.geometry.type === 'PlaneGeometry' && c.position.y === -8)) c.userData.body = 1; }); }); FG = G.floor;
+      const at0 = (A, n) => { const P0 = A && A.none ? null : arPts(A), on = PLATS.filter(p => p.o.plat !== 'pit' && !(+p.o.sq > n) && !(p.o.gq != null && p.o.gq !== false && +p.o.gq < n)); return (x, z) => (P0 && inPoly(x, z, P0)) || on.some(p => onPlat(p, x, z)); };
+      ARS.forEach((B, k) => { const A = k ? ARS[k - 1] : AR, n = +B.sq, a = at0(A, n - 1), b = at0(B, n), C = 12.5, ex = Math.max(100, ...[A, B].map(v => v ? Math.max(v.w || 0, v.h || 0) : 100)), cells = [];
+        const pa = A && A.none ? () => false : (q => (x, z) => inPoly(x, z, q))(arPts(A));
+        for (let x = -ex + C / 2; x < ex; x += C) for (let z = -ex + C / 2; z < ex; z += C) { const ia = a(x, z), ib = b(x, z); if (!ia && !ib) continue; if (ia && !pa(x, z)) continue; const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1; cells.push({ x, z, m: ia && ib ? 0 : ia ? 1 : 2, h }); }
+        const im = new T.InstancedMesh(track(new T.BoxGeometry(C - 0.3, 4, C - 0.3)), track(new T.MeshStandardMaterial({ color: B.c ? resolveColor(B.c).hex : pal.floor.hex, roughness: 0.95 })), Math.max(1, cells.length)); im.frustumCulled = false; im.visible = false; G.floor.add(im);
+        ARSW.push({ sq: n, k, im, cells, old: B.old || 'fall', dl: B.dl != null ? clamp01(+B.dl) : 0.05, none0: !!(A && A.none), fall: cells.some(c => c.m === 1), rise: cells.some(c => c.m === 2) && !B.none }); }); }
+    const FM4 = new T.Matrix4(), FQ = new T.Quaternion(), FE = new T.Euler(), FP = new T.Vector3(), FS = new T.Vector3();
+    function floorStep(i, u) { const uu = u == null ? 1 : u; let cur = 0, tr = null; ARSW.forEach((S, k) => { S.im.visible = false; if (i > S.at) cur = k + 1; else if (i === S.at) { const q = clamp01((uu - S.dl) / 0.75); if (q >= 1 || (REDUCED && q > 0)) cur = k + 1; else if (q > 0) { cur = k; tr = [S, q]; } } });
+      const S = tr && tr[0], q = tr && tr[1], show = !S ? cur : S.rise ? S.k : S.k + 1, body = !(S && S.rise && S.fall); FLOORS.forEach((g, k) => { g.visible = k === show; if (g.visible) g.children.forEach(c => { if (c.userData.body) c.visible = body; }); });
+      if (!S) return; S.im.visible = true; S.cells.forEach((c, j) => { let y = 0, s = 1, r = 0;
+        if (c.m === 0) s = body && !S.none0 ? 0 : 1;
+        else if (c.m === 1) { const k = clamp01((q - c.h * 0.35) / 0.65); if (S.old === 'gone') s = 0; else if (S.old === 'sink') { y = -14 * easeIO(k); } else { y = -k * k * 190 - (k > 0 && k < 0.15 ? Math.sin(k * 90) * 0.6 : 0); r = k * k * (c.h - 0.5) * 2.4; } if (k >= 1) s = 0; }
+        else { const k = easeO(clamp01((q - c.h * 0.35) / 0.65)); y = -34 * (1 - k); s = k > 0 ? 1 : 0; }
+        FE.set(r, 0, r * 0.7); FQ.setFromEuler(FE); FP.set(c.x, y - 2.03, c.z); FS.setScalar(Math.max(0.0001, s)); FM4.compose(FP, FQ, FS); S.im.setMatrixAt(j, FM4); });
+      S.im.instanceMatrix.needsUpdate = true; }
     // 지형 발판 그리기: 옆면은 테두리색, 윗면은 바닥색, 위 테두리에 밝은 선
     // sq 가 있는 발판(천지 붕괴 기둥 등): 그 단계에 하늘에서 떨어져 꽂힘 → 꿍
     // sq + gq 발판: gq 장면에서 사라짐. topple:각도(0 = 북 · 90 = 동)면 그쪽으로 쓰러짐, 없으면 바닥으로 가라앉음
     //   in:'rise' = 바닥 밑에서 솟아오름 · in:'slide'(+ dir:오는 쪽 나침반 각도 · dist:거리, 기본 160) = 옆에서 밀려와 붙음 · in:'grow' = 통로(path)는 from → to 로 뻗고 나머지는 가운데에서 펼쳐짐
-    //   out:'fall' = 흔들리다 기울며 아래로 떨어짐 · out:'slide'(+ dir) = 옆으로 밀려 나감 · out:'fade' = 작아지며 사라짐 · sq 없이 gq 만 주면 처음부터 있다가 그 장면에 사라짐
+    //   out:'fall' = 흔들리다 기울며 아래로 떨어짐 · out:'lift' = 뽑혀 위로 들려 올라감 · out:'slide'(+ dir) = 옆으로 밀려 나감 · out:'fade' = 작아지며 사라짐 · sq 없이 gq 만 주면 처음부터 있다가 그 장면에 사라짐
     //   c = 윗면 색(옆면은 같은 색을 어둡게)
     const PDROP = [], shadeC = (c, k) => new T.Color(c).lerp(new T.Color('#000000'), k);
     PLATS.forEach(p => { if (p.o.plat === 'pit') return;
@@ -1349,6 +1392,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
      *  falloff:1 (원 · 도넛 · 부채꼴) → 가운데가 진하고 멀수록 옅어지는 장판(거리 감쇠) · 경계 벽 없음 · falloff:0.3 = 안쪽 30% 까지는 꽉 찬 색 */
     const pt0 = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v);
     const clipArea = o => { const R = typeof o.clip === 'number' && o.clip > 1 ? o.clip : 100;
+      if (ARX && !(typeof o.clip === 'number' && o.clip > 1)) return arPts(arAt(+o.sq || 0));
       if (AR && !(typeof o.clip === 'number' && o.clip > 1)) { const w = AR.w || 64, h = AR.h || 96; return [[-w, -h], [w, -h], [w, h], [-w, h]]; }
       return Array.from({ length: 144 }, (_, i) => { const a = i / 144 * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R]; }); };
     const clipPoly = (pts, C) => { // Sutherland–Hodgman: 볼록한 바닥 모양 C 안쪽만 남김
@@ -1360,7 +1404,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return out; };
     // clip:'plat' · 'plats' → (가운데 바닥과) 발판 위에만 그림(발판 사이 허공은 비움). 바닥마다 한 조각씩 · 그 장판이 나오는 장면에 없는 발판은 뺌
     const platPts = p => p.pts || (p.a ? (() => { const L = p.len || 1, nx = -(p.b[1] - p.a[1]) / L * p.w / 2, nz = (p.b[0] - p.a[0]) / L * p.w / 2; return [[p.a[0] + nx, p.a[1] + nz], [p.b[0] + nx, p.b[1] + nz], [p.b[0] - nx, p.b[1] - nz], [p.a[0] - nx, p.a[1] - nz]]; })() : p.o.plat === 'box' ? [[p.x - p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z + p.d / 2], [p.x - p.w / 2, p.z + p.d / 2]] : p.o.plat === 'hex' ? Array.from({ length: 6 }, (_, i) => { const a = (30 + i * 60 - (p.o.rot || 0)) * Math.PI / 180 + Math.PI / 6; return [p.x + Math.cos(a) * p.r, p.z + Math.sin(a) * p.r]; }) : ringPts(p.x, p.z, p.r, 48));
-    const platAreas = o => [...(o.clip === 'plats' ? [] : [clipArea({ clip: 1 })]), ...PLATS.filter(p => p.o.plat !== 'pit' && p.o.topple == null && !(+p.o.sq > (+o.sq || 0)) && !(p.o.gq != null && p.o.gq !== false && +p.o.gq < (+o.sq || 0))).map(p => Object.assign(platPts(p).slice(), { ah: p.h }))];
+    const platAreas = o => [...(o.clip === 'plats' || (arAt(+o.sq || 0) || {}).none ? [] : [clipArea({ clip: 1 })]), ...PLATS.filter(p => p.o.plat !== 'pit' && p.o.topple == null && !(+p.o.sq > (+o.sq || 0)) && !(p.o.gq != null && p.o.gq !== false && +p.o.gq < (+o.sq || 0))).map(p => Object.assign(platPts(p).slice(), { ah: p.h }))];
     const insetC = C => { const x = C.reduce((s, p) => s + p[0], 0) / C.length, z = C.reduce((s, p) => s + p[1], 0) / C.length; return C.map(p => [x + (p[0] - x) * 0.995, z + (p[1] - z) * 0.995]); };
     const polyArea = q => Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
     let CREF = 0; const platZones = (o, pts, hole, k, idx, done) => { const A = platAreas(o), move = !!(o.on || o.aim != null || (o.rot && typeof o.rot === 'object') || typeof o.chase === 'string' || (o.path && typeof o.path === 'object')), ref = (CREF++ % 250) + 1;
@@ -1376,6 +1420,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const conePts = o => { const [x, y] = at(o), n = Math.max(8, Math.ceil(o.w / 4)), pts = []; /* r1 = 안쪽이 빈 부채꼴(고리 한 조각) */ if (o.r1 > 0) for (let i = n; i >= 0; i--) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.r1); pts.push([x + dx, y + dy]); } else pts.push([x, y]); for (let i = 0; i <= n; i++) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.len); pts.push([x + dx, y + dy]); } return pts; };
     const bandPts = o => { const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
       return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]; };
+    // z:'poly' {pts:[[x,y],…]} = 세모 · 마름모 등 여러 각 장판 · z:'curve' {pts:[[x,y],…], w} = 점들을 부드럽게 잇는 휘는 띠(곡선 길). 둘 다 clip · c · dl · til 됨 · on 으로 따라갈 때는 기준점 xy 를 같이 적음
+    const curvePts = o => { const q = o.pts.map(v => xy(v)), n = q.length, at1 = i => q[Math.max(0, Math.min(n - 1, i))], c = []; for (let i = 0; i < n - 1; i++) { const [a, b, d, e] = [at1(i - 1), at1(i), at1(i + 1), at1(i + 2)]; for (let k = 0; k < 10; k++) { const t = k / 10, f1 = j => 0.5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * t * t * t); c.push([f1(0), f1(1)]); } } c.push(q[n - 1]);
+      const L = [], R = []; c.forEach((p, i) => { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = (o.w || 20) / 2; L.push([p[0] - dy / l * w, p[1] + dx / l * w]); R.push([p[0] + dy / l * w, p[1] - dx / l * w]); }); return L.concat(R.reverse()); };
+    const freePts = o => o.z === 'curve' ? curvePts(o) : o.pts.map(v => xy(v));
     const arrowPts = o => { const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, w = (o.w || 10) / 2, hl = Math.min(L * 0.45, w * 3.2), hw = w * 2.1, mx = x2 - ux * hl, my = y2 - uy * hl;
       return [[x1 - uy * w, y1 + ux * w], [mx - uy * w, my + ux * w], [mx - uy * hw, my + ux * hw], [x2, y2], [mx + uy * hw, my - ux * hw], [mx + uy * w, my - ux * w], [x1 + uy * w, y1 - ux * w]]; };
     const unitXY = nm => { const q = items.find(x => x && x.b != null && (x.b === nm || String(x.b).replace(/#\d+$/, '') === nm) && (x.at || x.xy)); return q ? at(q) : null; };
@@ -1400,8 +1448,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const k = o.k || 'bad';
       ZCOL = o.z && o.c ? o.c : null; NOLIFT = !!(o.env || o.flat || (o.k === 'shade' && !o.sq));
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
-      if (/^plats?$/.test(o.clip) && /^(c|cone|band|donut)$/.test(o.z)) {
-        const c0 = o.z === 'band' ? null : at(o); platZones(o, o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), o.z === 'donut' ? ringPts(c0[0], c0[1], o.r1, 96) : null, k, idx, FO != null && c0 ? g => falloffZone(g, c0[0], c0[1], o.r2 || o.r || o.len, FO) : null);
+      if (/^plats?$/.test(o.clip) && /^(c|cone|band|donut|poly|curve)$/.test(o.z)) {
+        const c0 = /^(band|poly|curve)$/.test(o.z) ? null : at(o); platZones(o, o.pts ? freePts(o) : o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), o.z === 'donut' ? ringPts(c0[0], c0[1], o.r1, 96) : null, k, idx, FO != null && c0 ? g => falloffZone(g, c0[0], c0[1], o.r2 || o.r || o.len, FO) : null);
       } else if (o.z === 'c') {
         const [x, y] = at(o); let s; if (o.clip) s = polyShape(clipPoly(ringPts(x, y, o.r, 96), clipArea(o))); else { s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); } const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
       } else if (o.z === 'donut') {
@@ -1424,6 +1472,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else {
         const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b); const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
         const s = new T.Shape(); s.moveTo(x1 + nx, y1 + ny); s.lineTo(x2 + nx, y2 + ny); s.lineTo(x2 - nx, y2 - ny); s.lineTo(x1 - nx, y1 - ny); s.lineTo(x1 + nx, y1 + ny); add('zone', zone(s, k), { idx }); }
+      } else if ((o.z === 'poly' || o.z === 'curve') && Array.isArray(o.pts)) {
+        const q = freePts(o); add('zone', zone(polyShape(o.clip ? clipPoly(q, clipArea(o)) : q), k, o.flat ? 1 : 0), { idx });
       } else if (o.z === 'arrow') { // 바닥 화살표(밀리는 방향 등)
         ZCOL = o.c || null; const ap = arrowPts(o); add('zone', zone(polyShape(o.clip ? clipPoly(ap, clipArea(o)) : ap), o.k || 'warn', 2), { idx });
       } else if (o.z === 'shadow') { // 시야 그림자: 큰 장판에서 가리는 것 뒤쪽만 도려냄
@@ -1569,7 +1619,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     //   walkIn:false = 앞 카드에서 이어 걷지 않고 새로 배치 · walkIn:'avoid' | {avoid:true, via:{T1:[[x,y],…], '*':[[x,y]], '보스':[[x,y]]}} = 보스 몸 · 처음부터 있는 즉사 원을 돌아서 / 들를 곳을 거쳐 걸음
     //   경기장 모양(원형 ↔ 사각 · 크기)이 앞 카드와 다르면 저절로 새로 배치(다른 방으로 넘어감)
     const WI = (() => { const o = items.find(x => x && x.seq) || {}; return o.walkIn !== undefined ? o.walkIn : o.seq && o.seq[0] && o.seq[0].walkIn !== undefined ? o.seq[0].walkIn : undefined; })();
-    const LAYSIG = AR ? 'rect:' + (AR.w || 64) + 'x' + (AR.h || 96) : 'round';
+    const zSig = o => JSON.stringify(['z', 'xy', 'at', 'r', 'r1', 'r2', 'a', 'b', 'w', 'dir', 'len', 'pts', 'k', 'c'].map(k => o[k] == null ? null : o[k]));
+    if (carry && carry.zones && carry.zones.length) ENT.forEach(e => { if (e.kind === 'zone' && !items[e.idx].sq && carry.zones.includes(zSig(items[e.idx]))) e.kept = 1; }); // 앞 카드에서 이어진 장판: 새로 돋지 않고 처음부터 깔려 있음
+    const LAYSIG = arSig(AR);
     const carryOK = !!carry && WI !== false && !(carry.lay && carry.lay !== LAYSIG);
     if (carryOK) {
       pawnsE.forEach(e => { if (carry.pawns[e.role]) e.carry = carry.pawns[e.role]; });
@@ -1603,8 +1655,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const extend = () => { pawnsE.forEach(e => e.pos.push(e.pos[e.pos.length - 1])); unitsE.forEach(e => e.upos.push(e.upos[e.upos.length - 1])); };
     const ptOf = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v); // [x,y] · 극좌표 pol · {at:[각도,거리]}
     // 넉백 가장자리: s 에서 (ux,uy) 쪽으로 경기장 끝(말 반지름만큼 안쪽)까지 갈 수 있는 거리. lim = 멈출 반경(원형)
-    const edgeRun = (s, ux, uy, lim) => {
-      if (AR && lim == null) { const Wd = (AR.w || 64) - 5, Hd = (AR.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
+    let KBN = 0; // 지금 읽는 장면 번호(전장이 중간에 바뀌는 카드의 넉백 가장자리)
+    const edgeRun = (s, ux, uy, lim) => { const A = ARX && lim == null ? arAt(KBN) : null;
+      if (A && A.none) return 1e6; if (A && A.rd) lim = (A.r || 100) - 5;
+      else if (A && A.pts) { let t = Infinity; A.pts.forEach((a, i) => { const b = A.pts[(i + 1) % A.pts.length], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez) || 1, sg = Math.sign(ex * -a[1] + ez * a[0]) || 1, nx = -ez / L * sg, nz = ex / L * sg, d = (s[0] - a[0]) * nx + (s[1] - a[1]) * nz - 5, v = ux * nx + uy * nz; if (v < -1e-6) t = Math.min(t, d / -v); }); return Math.max(0, t); }
+      const AK = A || (ARX ? null : AR); if (AK && lim == null) { const Wd = (AK.w || 64) - 5, Hd = (AK.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
       const R = lim != null ? lim : 95, b = s[0] * ux + s[1] * uy, c = s[0] * s[0] + s[1] * s[1] - R * R, dd = b * b - c; return dd < 0 ? 0 : Math.max(0, -b + Math.sqrt(dd)); };
     const seqItem = items.find(o => o && o.seq) || {};
     if (seq && seq.length && seqItem.start) {
@@ -1649,7 +1704,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 외생기: 그 공격 단계에 누를 사람 머리 위에 스킬 아이콘 (notes-mit.js · 최근 트라이 직업 기준)
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
-      seq.forEach((f, si) => {
+      seq.forEach((f, si) => { KBN = si + 1;
         STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter === true || undefined, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop && typeof f.hop === 'object' ? (+f.hop.h || 28) : f.hop, hopPath: !!(f.hop && typeof f.hop === 'object' && f.hop.path), uface: f.uface, pface: f.pface, sqi: si + 1 });
         extend();
         const i = STEPS.length - 1;
@@ -1959,6 +2014,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.sq) o.step = o.sq + 2; if (o && o.gq != null && o.gq !== false && +o.gq >= 0) { o.gone = +o.gq + 2; if (+o.gq === 0) e.gq0 = 1; } }); // gq:0 = 배치(· 장판) 단계 끝에 사라짐
     ENT.forEach(e => { if (e.pass) e.pass.forEach(p => { p.at = Math.min(LAST, p.sq + 1); }); }); // 줄 넘겨받기 단계(sq 와 같은 셈)
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.step) { e.at = Math.min(LAST, Math.max(0, o.step - 1)); e.delay = 0; e.span = e.kind === 'zone' ? 0.6 : 1; } });
+    ARSW.forEach(d => { d.at = Math.min(LAST, d.sq + 1); });
     PDROP.forEach(d => { d.at = d.sq ? Math.min(LAST, d.sq + 1) : -1; if (d.gq != null && d.gq !== false && +d.gq >= d.sq) d.goneAt = +d.gq + 1; }); // 떨어지는 발판도 sq → 단계 번호(장판 단계 빼기 · 강조 끼우기 때 같이 옮김)
     // 지형(env:1): 물·돌기둥처럼 처음부터 그대로 있음. 등장 애니메이션 없음, 연속 재생 때도 안 사라짐
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.dl != null && !o.env) { e.delay = Math.min(0.9, +o.dl); e.span = Math.max(0.1, Math.min(e.span, 1 - e.delay)); } }); // 개별 등장 지연
@@ -1979,12 +2035,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
         unitsE.forEach(e => { e.upos.splice(idx, 0, e.upos[idx - 1]); if (e.upaths) e.upaths.splice(idx, 0, undefined); });
         ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; if (e.pass) e.pass.forEach(p => { if (p.at >= idx) p.at++; }); });
+        ARSW.forEach(d => { if (d.at >= idx) d.at++; });
         PDROP.forEach(d => { if (d.at >= idx) d.at++; if (d.goneAt != null && d.goneAt >= idx) d.goneAt++; });
       } else {
         STEPS.splice(idx, 1);
         pawnsE.forEach(e => { e.pos.splice(idx, 1); e.paths.splice(idx, 1); });
         unitsE.forEach(e => { e.upos.splice(idx, 1); if (e.upaths) e.upaths.splice(idx, 1); });
         ENT.forEach(e => { if (e.at > idx) e.at--; if (e.goneAt != null && e.goneAt >= idx) e.goneAt = e.gq0 && e.goneAt === idx ? idx - 1 : Math.max(idx, e.goneAt - 1); if (e.pass) e.pass.forEach(p => { if (p.at > idx) p.at--; }); });
+        ARSW.forEach(d => { if (d.at > idx) d.at--; });
         PDROP.forEach(d => { if (d.at > idx) d.at--; if (d.goneAt != null && d.goneAt > idx) d.goneAt--; });
       }
     };
@@ -2353,8 +2411,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const FOLLOWZ = ENT.filter(e => e.follow);
     // 움직이는(on · chase · path · aim · rot) 장판의 clip: 지금 자리 · 방향에서 다시 자름. 전장 안에 다 들어와 있는 동안은 원래 모양 그대로라 아무것도 안 함
     const swapGeo = (m, g2) => { const g = m.geometry; g.dispose(); Object.keys(g2.attributes).forEach(k => g.setAttribute(k, g2.attributes[k])); g.setIndex(g2.index); g.computeBoundingSphere(); };
-    const RECLIP = ENT.filter(e => { const o = items[e.idx] || {}, Z = e.g.userData.z; if (e.kind !== 'zone' || !o.clip || !Z || e.grow || e.sweep || !(e.follow || e.turn || e.zmove) || !/^(c|cone|band|donut)$/.test(o.z)) return false;
-      const c0 = o.z === 'band' ? null : at(o), base = o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), hole = o.z === 'donut' ? (o.n1 ? nPts(c0[0], c0[1], o.r1, o.n1) : ringPts(c0[0], c0[1], o.r1, 96)) : null;
+    const RECLIP = ENT.filter(e => { const o = items[e.idx] || {}, Z = e.g.userData.z; if (e.kind !== 'zone' || !o.clip || !Z || e.grow || e.sweep || !(e.follow || e.turn || e.zmove) || !/^(c|cone|band|donut|poly|curve)$/.test(o.z)) return false;
+      const c0 = /^(band|poly|curve)$/.test(o.z) ? null : at(o), base = o.pts ? freePts(o) : o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), hole = o.z === 'donut' ? (o.n1 ? nPts(c0[0], c0[1], o.r1, o.n1) : ringPts(c0[0], c0[1], o.r1, 96)) : null;
       const C = e.area || clipArea(o), q = Z.fill.position, off = v => [v[0] + q.x, v[1] + q.z], sg = Math.sign(C.reduce((s, p, i) => { const n = C[(i + 1) % C.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) || 1;
       const inside = P0 => P0.every(p => C.every((a, i) => { const b = C[(i + 1) % C.length]; return sg * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= -0.02; }));
       e.rc = { base: base.map(off), hole: hole && hole.map(off), C, inside, full: inside(base), key: '', fo: o.falloff ? c0 && { c: off(c0), R: o.r2 || o.r || o.len } : null }; return true; });
@@ -2448,6 +2506,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (sg.fin) { sg.fin.position.set(sg.x, y + r + 1.5, sg.z); sg.fin.visible = sg.b.visible && w > 0.2; } }); } }
     }
     function renderStep(i, u) {
+      if (ARSW.length) floorStep(i, u);
       PDROP.forEach(d => { const at = d.at, q = i > at ? 1 : i === at ? clamp01((u == null ? 1 : u) / 0.5) : 0, PI = d.p.o.in, P0 = d.p.o;
         d.g.visible = q > 0;
         if (PI === 'rise') d.g.position.y = -(d.h + 7) * (1 - easeO(q));
@@ -2464,6 +2523,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const PO = P0.out;
         if (PO === 'fall') { const s = f < 0.2 && !REDUCED ? Math.sin(f * 160) * 0.7 : 0, k = clamp01((f - 0.18) / 0.82), t = d.x < -1 ? 1 : d.x > 1 ? -1 : 0, tz = d.z < -1 ? -1 : d.z > 1 ? 1 : 0; // 떨다가 바깥쪽부터 기울며 떨어짐
           g.quaternion.setFromEuler(new T.Euler(tz * k * k * 0.22, 0, t * k * k * 0.22)); const c = new T.Vector3(-d.x, 0, -d.z).applyQuaternion(g.quaternion); g.position.set(d.x + c.x + s, c.y - k * k * 170, d.z + c.z); if (k >= 1) g.visible = false; return; }
+        if (PO === 'lift') { const k = easeIO(f); g.quaternion.setFromEuler(new T.Euler(0, 0, (d.x < 0 ? -1 : 1) * k * 0.35)); const c = new T.Vector3(-d.x, 0, -d.z).applyQuaternion(g.quaternion); g.position.set(d.x + c.x, c.y + k * 150, d.z + c.z); if (f >= 1) g.visible = false; return; } // 뽑혀 올라감
         if (PO === 'slide') { const a = (P0.dir || 0) * Math.PI / 180, s = (P0.dist != null ? +P0.dist : 160) * f * f; g.position.set(Math.sin(a) * s, 0, -Math.cos(a) * s); if (f >= 1) g.visible = false; return; }
         if (PO === 'fade') { const s = Math.max(0.001, 1 - easeIO(f)); [d.m, d.eg].forEach(m => { m.scale.x = m.scale.z = s; }); if (f >= 1) g.visible = false; return; }
         if (d.tp == null) { g.position.y = -(d.h + 7) * easeIO(f); return; }
@@ -2473,7 +2533,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       { const a = tiltAt(i - 1), b = tiltAt(i), f = i > 0 ? easeIO(clamp01(u == null ? 1 : u)) : 1, D = Math.PI / 180;
         ROOT.rotation.z = -(a[0] + (b[0] - a[0]) * f) * D; ROOT.rotation.x = -(a[1] + (b[1] - a[1]) * f) * D; }
       ENT.forEach(e => {
-        const v = i > e.at ? 1 : i === e.at ? clamp01((u - e.delay) / e.span) : 0;
+        const v = i > e.at || (e.kept && i === e.at) ? 1 : i === e.at ? clamp01((u - e.delay) / e.span) : 0;
         if (e.kind === 'pawn') {
           e.g.visible = v > 0 || !!e.carry;
           e.g.scale.setScalar(Math.max(0.001, i > 0 || e.carry ? 1 : backO(v)));
@@ -3232,21 +3292,23 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const EXIT_MS = 550;
     function tickExit(now) {
       const u = clamp01((now - exiting.s) * SPEED / EXIT_MS);
+      // 다음 카드에도 처음부터 깔려 있는 같은 장판(자리 · 크기 · 색이 같음)은 걷지 않고 이어 보임 — 데이터는 장판에 keep 을 주면 notes-hw.js 의 chain 이 다음 카드에 옮겨 적음
+      if (!exiting.stay) { const nx = (L => L[L.indexOf(items) + 1])(allCards(items)) || [], q = (nx.find(x => x && x.seq) || {}).seq, S0 = new Set(q ? nx.filter(o => o && o.z && !o.sq && o.dl == null && o.til == null && o.at0 == null).map(zSig) : []); exiting.stay = new Set(ENT.filter(e => e.kind === 'zone' && e.g.visible && S0.has(zSig(items[e.idx])))); }
       ENT.forEach(e => {
-        if (e.env) return;
+        if (e.env || exiting.stay.has(e)) return;
         if (e.kind === 'zone') { const z = e.g.userData.z; z.fill.material.opacity = z.baseOp * (1 - u); z.lineMat.opacity = z.lineOp * (1 - u); z.wall.scale.y = Math.max(0.001, 1 - u); }
         else if (e.kind === 'arrow' || e.kind === 'tether') e.g.visible = u < 0.5;
         else if (e.kind === 'label' && e.g.material) e.g.material.opacity = 1 - u;
       });
       if (u >= 1) {
-        exiting = null;
-        CARRY = snapshot();
+        const exiting0 = exiting; exiting = null;
+        const stay = exiting0 && exiting0.stay; CARRY = snapshot(); if (stay && stay.size) CARRY.zones = [...stay].map(e => zSig(items[e.idx]));
         if (!go(1, true)) { CARRY = null; CONT = false; CONT_PHASE = null; playing = false; syncUI(); }
       }
     }
     function snapshot() {
       return {
-        pawns: Object.fromEntries(Object.entries(pawns).map(([r, o]) => [r, [o.g.position.x, o.g.position.z]])), lay: LAYSIG,
+        pawns: Object.fromEntries(Object.entries(pawns).map(([r, o]) => [r, [o.g.position.x, o.g.position.z]])), lay: arSig(arAt(1e9)),
         units: ENT.filter(e => e.kind === 'unit' && e.g.visible).map(e => { const o = items[e.idx]; return { key: o.b ? 'b:' + o.b : o.m ? 'm:' + o.m : '', pos: [e.g.position.x, e.g.position.z] }; }).filter(x => x.key)
       };
     }

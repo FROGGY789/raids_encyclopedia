@@ -20,14 +20,15 @@
   //   → 넉백으로 끝나는 카드 다음 카드(chain)도 밀려난 자리에서 시작. 걷기(mv)만 있는 카드는 예전 셈 그대로
   const kbEnd = c => {
     const pt = v => !v ? null : Array.isArray(v) ? (v.length && (Array.isArray(v[0]) || (v[0] && v[0].at)) ? pt(v[v.length - 1]) : v.pol ? P(v[0], v[1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const items = c.d || [], AR = items.find(o => o && o.arena === 'rect'), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
+    const items = c.d || [], AR0 = items.find(o => o && o.arena === 'rect' && !(+o.sq > 0)) || (items.some(o => o && o.arena === 'none' && !(+o.sq > 0)) ? { w: 1e6, h: 1e6 } : null), LATER = items.filter(o => o && o.arena && +o.sq > 0).sort((a, b) => a.sq - b.sq), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
     const unit = key => { const ex = U.find(u => u.b === String(key)); if (ex) return ex; const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return U.filter(u => u.b === m[1] || u.m === m[1])[n - 1]; };
     const boss = (items.find(o => o && o.b && (o.r || 11) >= 9) || {}).b || '';
+    const shapeOf = a => !a ? null : a.arena === 'none' ? { w: 1e6, h: 1e6 } : a.arena === 'rect' ? a : null; let AR = AR0; // 전장이 장면 중간에 바뀌면(arena 항목의 sq) 그 장면의 모양
     const edgeRun = (s, ux, uy, lim) => {
       if (AR && lim == null) { const Wd = (AR.w || 64) - 5, Hd = (AR.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
       const R = lim != null ? lim : 95, b = s[0] * ux + s[1] * uy, cc = s[0] * s[0] + s[1] * s[1] - R * R, dd = b * b - cc; return dd < 0 ? 0 : Math.max(0, -b + Math.sqrt(dd)); };
     Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-    c.seq.forEach(f => {
+    c.seq.forEach((f, si) => { LATER.forEach(a => { if (+a.sq <= si + 1) AR = shapeOf(a); });
       Object.entries(f.mv || {}).forEach(([r, v]) => { if (v !== 'home') cur[r] = pt(v); });
       Object.entries(f.bm || {}).forEach(([k, v]) => { const u = k !== '*' && unit(k); if (u && v !== 'home') u.p = pt(v); });
       [].concat(f.kb || []).forEach(Kb => { if (!Kb || typeof Kb !== 'object') return;
@@ -60,8 +61,10 @@
     clock: (d = 70, order = ['T1', 'T2', 'H2', 'D2', 'D4', 'H1', 'D1', 'D3']) => Object.fromEntries(order.map((r, i) => [r, P(i * 45, d)])),
     // 카드 이어 붙이기: 다음 카드는 앞 카드가 끝난 자리에서 시작 · 첫 장면에서 제자리로 걸어감(뚝 끊김 방지)
     chain: PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length), K = v => JSON.stringify(v);
-      const lay = c => { const a = (c.d || []).find(o => o && o.arena); return a ? a.arena + ':' + (a.w || '') + 'x' + (a.h || '') : 'round'; }; // 경기장 모양이 바뀌면(다른 방) 이어 붙이지 않음
-      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1]; if (lay(pv) !== lay(c) || c.walkIn === false) return; const end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+      const lay = (c, end) => { const L = (c.d || []).filter(o => o && o.arena), a = (end && L.filter(o => +o.sq > 0).sort((x, y) => y.sq - x.sq)[0]) || L.find(o => !(+o.sq > 0)); if (a && a.pts) return 'poly:' + JSON.stringify(a.pts); return a ? a.arena + ':' + (a.w || '') + 'x' + (a.h || '') : 'round'; }; // 경기장 모양이 바뀌면(다른 방) 이어 붙이지 않음
+      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1]; // keep:1 = 이 카드 끝까지 남은 장판을 다음 카드 첫 장면부터 그대로 깔아 둠 · keep:{gq:2} = 다음 카드 2번째 장면에 걷힘 · keep:{n:2} = 다음 두 카드까지
+        (pv.d || []).forEach(o => { if (!o || !o.z || !o.keep) return; const K0 = typeof o.keep === 'object' ? o.keep : {}, q = Object.assign({}, o, K0.set || {}); ['sq', 'gq', 'dl', 'til', 'keep', 'fall'].forEach(k => delete q[k]); if (K0.gq != null) q.gq = K0.gq; else if (K0.n > 1) q.keep = Object.assign({}, K0, { n: K0.n - 1 }); if (!c.d.some(x => x && x.z && x.kept === o.kept && JSON.stringify([x.z, x.xy, x.a, x.b, x.r]) === JSON.stringify([q.z, q.xy, q.a, q.b, q.r]) && !x.sq)) c.d.unshift(q); });
+        if (lay(pv, 1) !== lay(c) || c.walkIn === false) return; const end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
         Object.keys(end).forEach(r => { let v = end[r]; while (v && !Array.isArray(v) && typeof v === 'object' && v.to !== undefined) v = v.to; if (Array.isArray(v) && Array.isArray(v[0])) v = v[v.length - 1]; end[r] = v; }); // mv:{to,…} 는 to · 여러 지점 경로면 마지막 지점
         if (!Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r]))) return;
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
