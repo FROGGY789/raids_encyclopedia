@@ -109,11 +109,13 @@
   window.JamMD.raid(function dtExB3(K, n) {
     if (!/^(영원한 어둠(:흑동|:흑서)?|푸른 영혼 덩어리(:가운데|:양옆|:원|:고리)?|죽음을 부르는 손|죽음으로 이끄는 손|거대한 어둠의 팔)$/.test(n)) return 0;
     const { T, add, anims, ph, r } = K; let k; const f = n.split(':')[1] || '';
-    // 손 하나: 손목 a 에서 위로 뻗은 손(손가락 다섯). 크기 q, 재질 m, 손톱 재질 t, 굽힘 cv
+    // 굵기가 바뀌는 팔 · 손가락: pts 를 잇는 둥근 관 하나(끝은 공으로 막음) — rad = 점마다 굵기
+    const tube = (kt, pts, rad, m, par, q) => { const cv = new T.CatmullRomCurve3(pts.map(x => new T.Vector3(...x))), n = (pts.length - 1) * 3, geo = new T.TubeGeometry(cv, n, 1, q || 9, false), at = geo.attributes.position, c = new T.Vector3(); for (let i = 0; i <= n; i++) { cv.getPointAt(i / n, c); const u = i / n * (rad.length - 1), a = Math.min(rad.length - 2, Math.floor(u)), R = (rad[a] + (rad[a + 1] - rad[a]) * (u - a)) * k; for (let j = 0; j <= (q || 9); j++) { const o = i * ((q || 9) + 1) + j; at.setXYZ(o, c.x + (at.getX(o) - c.x) * R, c.y + (at.getY(o) - c.y) * R, c.z + (at.getZ(o) - c.z) * R); } } geo.computeVertexNormals(); const e = pts[pts.length - 1], b = new T.Mesh(new T.SphereGeometry(rad[rad.length - 1] * k, 9, 7), m); b.position.set(...e); b.castShadow = true; par.add(b); return add(geo, m, 0, 0, 0, par); };
+    // 손 하나: 손목 위로 뻗은 손(두툼한 손바닥 · 마디진 손가락 넷과 엄지 · 앞으로 굽은 손톱). q 크기, m 재질, t 손톱 · 마디 재질, cv 굽힘
     const hand = (kt, m, t, q, cv, par) => { const { V, ball } = kt, g = grp(K, 0, 0, 0, par), v = (x, y, z) => V(x * q, y * q, z * q);
-      ball(2.1 * q, m, 0, 2.2 * q, 0, g, [1, 1.15, 0.55]);
-      [[-1.7, 1.0], [-0.65, 1.2], [0.45, 1.12], [1.5, 0.9]].forEach(([x, l], i) => { const y0 = 3.8 - Math.abs(x) * 0.25, o = x * 0.22; K.chain([v(x, y0, 0.1), v(x + o, y0 + 2.1 * l, 0.3 + cv * 0.5), v(x + o * 1.3, y0 + 3.7 * l, 0.9 + cv * 1.7), v(x + o * 1.2, y0 + 4.7 * l, 1.8 + cv * 3)], 0.58 * q * kt.kk, 0.3 * q * kt.kk, m, g); kt.cone(0.32 * q, v(x + o * 1.2, y0 + 4.6 * l, 1.7 + cv * 3), v(x + o * 1.1, y0 + 5.5 * l, 2.6 + cv * 3.9), t, g, 5); });
-      K.chain([v(2, 1.4, 0.2), v(3.5, 2.7, 0.9 + cv * 0.6), v(3.9, 4.4, 1.6 + cv * 1.2)], 0.66 * q * kt.kk, 0.34 * q * kt.kk, m, g); return g; };
+      tube(kt, [v(0, -0.6, 0), v(0, 1.4, 0.1), v(0, 3.2, 0.2)], [1.6 * q, 2.3 * q, 2 * q], m, g, 10).scale.z = 0.72;
+      [[-1.95, 0.95], [-0.68, 1.15], [0.62, 1.1], [1.85, 0.88]].forEach(([x, l]) => { const y0 = 3.4 - Math.abs(x) * 0.3, o = x * 0.3; tube(kt, [v(x * 0.9, y0 - 0.6, 0.1), v(x + o, y0 + 2 * l, 0.1 + cv * 0.5), v(x + o * 1.5, y0 + 3.7 * l, 0.7 + cv * 2), v(x + o * 1.4, y0 + 4.5 * l, 1.8 + cv * 3.4)], [0.82 * q, 0.74 * q, 0.66 * q, 0.46 * q], m, g, 7); ball(0.84 * q, m, (x + o) * q, (y0 + 2 * l) * q, (0.1 + cv * 0.5) * q, g); kt.cone(0.5 * q, v(x + o * 1.4, y0 + 4.4 * l, 1.7 + cv * 3.3), v(x + o * 1.2, y0 + 4.4 * l, 3.6 + cv * 4.6), t, g, 6); });
+      tube(kt, [v(1.5, 0.6, 0.2), v(3.5, 2, 0.9 + cv * 0.6), v(4.1, 3.8, 1.8 + cv * 1.4)], [0.95 * q, 0.8 * q, 0.5 * q], m, g, 7); kt.cone(0.5 * q, v(4.1, 3.7, 1.7 + cv * 1.4), v(3.8, 5, 3.4 + cv * 2), t, g, 6); return g; };
 
     /* ── 푸른 영혼 덩어리: 푸른 불꽃 구슬. 모양이 붙으면 곧 터질 자리를 작은 판으로 띄움(가운데 직선 · 양옆 직선 · 보스 둘레 원 · 고리) */
     if (/^푸른 영혼/.test(n)) { k = r / 8; const kt = kit(K, k), { V, ball, box, soft, gl, lit, cone } = kt, g = grp(K, 0, 0, 0), y = f ? 13 : 8;
@@ -130,14 +132,14 @@
     /* ── 죽음을 부르는 손 · 죽음으로 이끄는 손: 늪에서 솟은 푸른 보랏빛 팔 */
     if (/손$/.test(n)) { const big = /이끄는/.test(n); k = r / (big ? 10 : 8); const kt = kit(K, k); kt.kk = k; const g = grp(K, 0, 0, 0), m = kt.soft(big ? 0x3c3a78 : 0x5a62c8, { emissive: big ? 0x201850 : 0x2830a0, emissiveIntensity: 0.45 }), t = kt.soft(big ? 0x9a90d0 : 0xb0b8f8), a = grp(K, 0, 0, 0, g);
       const mud = K.noSh(add(new T.CircleGeometry(7 * k, 30), new T.MeshBasicMaterial({ color: 0x2a1048, transparent: true, opacity: 0.7, depthWrite: false }), 0, 0.3, 0, g)); mud.rotation.x = -Math.PI / 2;
-      K.chain([kt.V(0, -1, -0.6), kt.V(0.5, 5, -0.9), kt.V(0, 11, 0)], 2 * k, 1.5 * k, m, a); const h = hand(kt, m, t, 1.05, 0.55, a); h.position.y = 11 * k;
-      if (big) [3.4, 6, 8.6].forEach((y, i) => { const o = new T.Mesh(new T.TorusGeometry((2.3 - i * 0.15) * k, 0.34 * k, 6, 20), t); o.rotation.x = Math.PI / 2; o.position.set(0.3 * k, y * k, -0.7 * k); a.add(o); });
+      tube(kt, [kt.V(0, -1, -2.6), kt.V(0.6, 4, -2.8), kt.V(0.4, 8.4, -1.4), kt.V(0, 11.6, 0)], [3.2, 2.6, 2.3, 1.7], m, a, 11); [[-1.5, 0.6], [1.6, 0.3], [0, -1.2]].forEach(([x, z]) => tube(kt, [kt.V(x * 1.4, 1, -2.6 + z * 3), kt.V(x * 1.3, 5, -2.4 + z * 2.4), kt.V(x * 0.7, 9.4, -0.9 + z * 1.6)], [0.3, 0.55, 0.2], t, a, 5)); const h = hand(kt, m, t, 1.2, 0.6, a); h.position.y = 11.6 * k;
+      if (big) [3.4, 6, 8.6].forEach((y, i) => { const o = new T.Mesh(new T.TorusGeometry((2.85 - i * 0.2) * k, 0.36 * k, 6, 18), t); o.rotation.x = Math.PI / 2 - 0.1 * i; o.position.set(0.5 * k, y * k, (-2.8 + i * 0.6) * k); a.add(o); });
       anims.push(q => { a.rotation.x = 0.1 * Math.sin(q * 1.6 + ph); a.rotation.z = 0.08 * Math.sin(q * 1.1 + ph); }); return { top: 21 * k, ls: 8 }; }
 
     /* ── 거대한 어둠의 팔: 벽 너머에서 앞(+z)으로 길게 뻗은 시커먼 팔 */
     if (/팔$/.test(n)) { k = r / 10; const kt = kit(K, k); kt.kk = k; const g = grp(K, 0, 9 * k, 0), m = kt.soft(0x2c2448, { emissive: 0x3a1070, emissiveIntensity: 0.4 }), t = kt.lit(0x9a60f0, 0.8);
-      K.chain([kt.V(0, 5, -16), kt.V(1.6, 3.4, -9), kt.V(0, 0.6, -2), kt.V(0, 0, 3)], 4.4 * k, 2.4 * k, m, g); const h = hand(kt, m, t, 1.5, 0.5, g); h.position.set(0, 0, 3 * k); h.rotation.x = Math.PI / 2 - 0.15;
-      [-12, -7, -2].forEach(z => { const o = new T.Mesh(new T.TorusGeometry(4.6 * k, 0.4 * k, 6, 20), t); o.position.set(0.6 * k, (3 + -z * 0.12) * k, z * k); g.add(o); });
+      tube(kt, [kt.V(0, 5, -16), kt.V(1.6, 3.4, -9), kt.V(0, 0.6, -2), kt.V(0, 0, 4)], [4.8, 4, 3.4, 2.4], m, g, 12); const h = hand(kt, m, t, 1.5, 0.5, g); h.position.set(0, 0, 3 * k); h.rotation.x = Math.PI / 2 - 0.15;
+      [[-12, 0.9, 4.4, 4.6], [-7, 1.4, 2.7, 4], [-2, 0.1, 0.6, 3.6]].forEach(([z, x, y, R]) => { const o = new T.Mesh(new T.TorusGeometry(R * k, 0.4 * k, 6, 20), t); o.position.set(x * k, y * k, z * k); g.add(o); });
       anims.push(q => { g.position.z = 0.9 * k * Math.sin(q * 1.5 + ph); }); return { top: 22 * k, ls: 8 }; }
 
     /* ── 영원한 어둠: 팔짱을 낀 푸른 거인 · 소용돌이 무늬의 거대한 어깨 · 가슴 앞의 큰 청록 고리와 머리 뒤 눈금 고리 · 흐트러진 네모 조각으로 가려진 눈. 형태 = 양쪽에 떠오른 두 손 가운데 검은 손이 있는 쪽(흑동 = 동 · 흑서 = 서), 나머지는 흰 손 */
