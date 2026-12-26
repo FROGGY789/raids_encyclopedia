@@ -12,18 +12,27 @@
   const KEY = 'jamkeon.fs', H = document.documentElement, P = [null, [17, .32, 2], [19, .44, 3.25]];
   let lv = 0; try { lv = Math.max(0, Math.min(2, +localStorage.getItem(KEY) || 0)); } catch (e) {}
   const size = (f, l) => { const p = P[l == null ? lv : l]; return !p || f >= p[0] || f < 6 ? f : Math.round((f + Math.min(p[2], (p[0] - f) * p[1])) * 2) / 2; };
+  let chg = 0; // 이번에 바꾼 글자 크기가 있는지
   const O = new WeakMap(), SH = new WeakMap(), roots = new Set([document]);
   function one(st) {
     let o = O.get(st);
     if (!o) { if (!lv) return; const f = st.fontSize, h = st.lineHeight; o = { f: /^[\d.]+px$/.test(f) ? parseFloat(f) : 0, c: /^clamp\(.*, *1[0-8](\.\d+)?px\)$/.test(f) ? f : '', h: /^[\d.]+px$/.test(h) ? parseFloat(h) : 0 }; O.set(st, o); }
-    if (o.c) { st.setProperty('font-size', lv ? o.c.replace(/([\d.]+)px/g, (m, v) => size(+v) + 'px') : o.c, st.getPropertyPriority('font-size')); return; }
-    if (!o.f) return; const n = size(o.f); if (n === (o.n || o.f)) return; o.n = n;
+    if (o.c) { chg = 1; st.setProperty('font-size', lv ? o.c.replace(/([\d.]+)px/g, (m, v) => size(+v) + 'px') : o.c, st.getPropertyPriority('font-size')); return; }
+    if (!o.f) return; const n = size(o.f); if (n === (o.n || o.f)) return; o.n = n; chg = 1;
     st.setProperty('font-size', n + 'px', st.getPropertyPriority('font-size'));
     if (o.h && o.h < 40) st.setProperty('line-height', (lv ? Math.max(o.h, Math.ceil(n * 1.36)) : o.h) + 'px', st.getPropertyPriority('line-height')); // 줄 높이는 글자가 닿을 때만 늘림
   }
   const walk = R => { for (const r of R) { const s = r.style; if (s && r.type !== 5 && r.type !== 8 && (!s.fill || s.fill === 'unset' || s.fill === 'inherit') && !/(^|[\s>,+~])(svg|text|tspan)\b/.test(r.selectorText || '')) one(s); if (r.cssRules && r.cssRules.length && r.type !== 7) walk(r.cssRules); } };
   function sheet(s, all) { if (s.ownerNode && s.ownerNode.dataset && s.ownerNode.dataset.fs) return; let R; try { R = s.cssRules; } catch (e) { return; } if (!R || !all && SH.get(s) === R.length) return; SH.set(s, R.length); walk(R); }
-  const scan = all => roots.forEach(r => { for (const s of r.styleSheets) sheet(s, all); (r.adoptedStyleSheets || []).forEach(s => sheet(s, all)); });
+  const scan = all => { chg = 0; roots.forEach(r => { for (const s of r.styleSheets) sheet(s, all); (r.adoptedStyleSheets || []).forEach(s => sheet(s, all)); }); if (chg) again(); };
+  // 글자가 커지면 칸 폭이 달라지므로: 폭을 재서 그리는 것들을 다시 재게 하고, 고른 칸 밑의 미끄럼 바탕을 새 자리에 맞춤
+  let ag = 0;
+  function again() { cancelAnimationFrame(ag); ag = requestAnimationFrame(() => { dispatchEvent(new Event('resize')); requestAnimationFrame(pills); setTimeout(pills, 420); setTimeout(pills, 1100); }); }
+  const pills = () => roots.forEach(r => r.querySelectorAll('i[style*=translate][style*=width],span[style*=translate][style*=width]').forEach(k => {
+    const g = k.parentElement, t = k.style.transform; if (!g || !t || k.firstChild || k.style.opacity === '0') return; const b = [...g.querySelectorAll('.on,[aria-selected=true],[aria-pressed=true],[aria-checked=true]')].find(x => x !== k && x.offsetParent === k.offsetParent && x.offsetWidth); if (!b) return;
+    const y = /translate\(/.test(t), to = y ? `translate(${b.offsetLeft}px,${b.offsetTop}px)` : `translateX(${b.offsetLeft}px)`; if (!y && !/translateX\(/.test(t) || t.replace(/\s/g, '') === to.replace(/\s/g, '') && Math.abs(parseFloat(k.style.width) - b.offsetWidth) < 1) return;
+    const o = k.style.transition; k.style.transition = 'none'; k.style.transform = to; k.style.width = b.offsetWidth + 'px'; if (k.style.height) k.style.height = b.offsetHeight + 'px'; void k.offsetWidth; k.style.transition = o;
+  }));
   // 태그에 바로 적은 크기
   const inl = () => { let h = ''; for (let f = 8; f < P[lv][0]; f += .5) { const n = size(f); if (n !== f) h += `[style*="font-size:${f}px"]:not(svg *),[style*="font-size: ${f}px"]:not(svg *){font-size:${n}px!important}`; } return h; };
   // 작은 창처럼 따로 떨어진 화면(shadow)도 같이
@@ -47,8 +56,34 @@ html[data-fs] .jhw .nm.nm small{white-space:normal;word-break:keep-all}html[data
 html[data-fs] .jhw .gh.gh small{font-size:13px}
 /* 공략 왼쪽 목록 이름 */
 html[data-fs] .jk-dm span{word-break:keep-all}
+html[data-fs] .jk-dm>div:last-child>div:last-child>span:first-child:not(.jk-star){font-size:14px!important;letter-spacing:-.045em}@media(max-width:760px){html[data-fs] .jk-dm.jk-dm>div:last-child>div:last-child>span:first-child:not(.jk-star){font-size:12px!important;letter-spacing:-.05em}}
+/* 매크로: 아이콘 아래 이름 자리 */
+html[data-fs] .jmc .wc.wc{width:72px;letter-spacing:-.065em}html[data-fs="2"] .jmc .wc.wc{width:80px}
+@media(max-width:560px){html[data-fs="2"] .jmc .wc.wc{width:74px}}
+/* 토벌수첩 단계 칩 · 지역 이름 */
+html[data-fs] .jbk .rkc.rkc{gap:5px;padding:0 10px}
+@media(min-width:561px){html[data-fs] .jbk .rks.rks{grid-template-columns:repeat(auto-fill,minmax(182px,1fr))}}
+@media(max-width:560px){html[data-fs] .jbk .rkc.rkc :is(b,span,i){font-size:13.5px;letter-spacing:-.03em}html[data-fs] .jbk .hzm.hzm{white-space:normal;word-break:keep-all;overflow:visible;line-height:1.35}
+/* 중요 퀘스트 · 채집 제작 퀘스트 목록 */
+html[data-fs] .jbq .bnm.bnm :is(b,.bsb){white-space:normal;overflow:visible}html[data-fs] .jbq .bt.bt{height:auto;min-height:22px;line-height:1.35;padding-block:3px;white-space:normal}
+/* 낚시: 제목과 설명이 붙으면 아래로 */
+html[data-fs] .jgt .fz-tlh.fz-tlh{flex-wrap:wrap}
+/* 특수필드 지역 칸 */
+html[data-fs] .jfd .zbar.zbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 검색 창의 줄 */
+html[data-fs] .jfn .nm.nm{letter-spacing:-.03em}}
+/* 장터 */
+html[data-fs] :is(.mkc,.mkp) .wf div>span{white-space:nowrap;letter-spacing:-.03em}html[data-fs] .mcart .ce :is(b,small){font-size:13px;letter-spacing:-.045em}html[data-fs] .mcart .ce b{font-size:14px}
+html[data-fs] :is(.mkc,.mkp,.mkt) .uses small{letter-spacing:-.04em}
+html[data-fs] .mcart .nt small{font-size:13px;letter-spacing:-.05em}html[data-fs] .mcart .hd small .lk{display:block;margin:2px 0 0;width:max-content}
+html[data-fs] :is(.mkc,.mkp) .srv div{grid-template-columns:82px minmax(0,1fr) 90px 90px}html[data-fs] :is(.mkc,.mkp) .srv span{white-space:nowrap}
+@media(max-width:760px){html[data-fs] :is(.mkc,.mkp) .srv div{grid-template-columns:74px minmax(0,1fr) 78px 74px;gap:5px}
+html[data-fs] :is(.mkc,.mkp,.mkt) .hero .k{font-size:12.5px;letter-spacing:-.045em}
+html[data-fs] :is(.mkc,.mkp) .list .nm b{font-size:15px;letter-spacing:-.05em}
+html[data-fs] .mcart .its small.n{font-size:13px;letter-spacing:-.05em}}
 html[data-fs="2"] .jgt .nvzn.nvzn{font-size:14px}
 html[data-fs="2"] .jgt .kv.kv{grid-template-columns:104px minmax(0,1fr)}
+@media(max-width:560px){html[data-fs] .qm figcaption .nm{font-size:13px;letter-spacing:-.05em;white-space:normal;word-break:keep-all}}
 @media(max-width:560px){html[data-fs] .jgt .ch.ch{font-size:13.5px;padding:1px 6px 0}}
 @media(max-width:560px){html[data-fs="2"] .jgt .kv.kv{grid-template-columns:80px minmax(0,1fr)}}
 `;
@@ -63,7 +98,7 @@ html[data-fs="2"] .jgt .kv.kv{grid-template-columns:104px minmax(0,1fr)}
   }
   function set(n) {
     n = Math.max(0, Math.min(2, +n || 0)); if (n === lv) return; const y = anchor(); lv = J.lv = n; try { if (n) localStorage.setItem(KEY, n); else localStorage.removeItem(KEY); } catch (e) {}
-    apply(); if (y) y(); dispatchEvent(new Event('resize')); try { dispatchEvent(new CustomEvent('jam:fs', { detail: n })); } catch (e) {}
+    apply(); if (y) y(); again(); try { dispatchEvent(new CustomEvent('jam:fs', { detail: n })); } catch (e) {}
   }
   // 바꿔도 보고 있던 줄이 화면에서 달아나지 않게
   function anchor() { const e = document.elementsFromPoint(innerWidth / 2, innerHeight / 2).find(x => !x.closest('.jfs')); if (!e) return null; const t = e.getBoundingClientRect().top; let s = e; while (s && !(s.scrollHeight > s.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; if (!s || s === document.scrollingElement || s === document.body || s.scrollTop < 2) return null; return () => { if (e.isConnected) s.scrollTop += e.getBoundingClientRect().top - t; }; }
