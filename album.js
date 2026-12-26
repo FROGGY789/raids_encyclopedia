@@ -778,7 +778,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
   function askFs() {
     const rq = DE.requestFullscreen || DE.webkitRequestFullscreen; if (!rq || fsEl() || fsNo() || dlg) return;
     const touch = matchMedia('(pointer:coarse)').matches; fsNo(true); // 바깥을 누르거나 Esc 로 닫아도 거절로 침
-    const d = openDlg(`<div class="a-dlg sm a-fsq" role="dialog" aria-modal="true" aria-label="전체화면으로 감상하실래요?"><b>전체화면으로 감상하실래요?</b><p class="hp">${touch ? '화면을 위에서 아래로 쓸면' : 'Esc 키를 누르면'} 언제든 돌아와요.</p><div class="wb"><button type="button" class="a-ab" data-x>괜찮아요</button><button type="button" class="a-ab pri" data-fs>전체화면으로 보기</button></div></div>`);
+    const d = openDlg(`<div class="a-dlg sm a-fsq" role="dialog" aria-modal="true" aria-label="전체화면으로 보는걸 추천드려요."><b>전체화면으로 보는걸<br>추천드려요.</b><p class="hp">${touch ? '화면을 위에서 아래로 쓸면' : 'Esc 키를 누르면'} 언제든 돌아와요.</p><div class="wb"><button type="button" class="a-ab" data-x>괜찮아요</button><button type="button" class="a-ab pri" data-fs>전체화면으로 보기</button></div></div>`);
     const y = d.querySelector('[data-fs]'); y.focus({ preventScroll: true });
     y.addEventListener('click', () => { fsNo(false); closeDlg(); try { const r = rq.call(DE); fsOn = true; if (r && r.catch) r.catch(() => { fsOn = false; }); } catch (e) { fsOn = false; } });
   }
