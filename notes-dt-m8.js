@@ -16,7 +16,7 @@
   const M = 100 / 17; // 1m (처음 링)
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   // 나중에 솟을 기둥 자리의 바닥 예고 원: 원(c)은 기둥 꼭대기 높이에 떠 버려서 구멍이 거의 없는 도넛을 바닥에 눕힘
-  const GND = (xy, r, sq) => ({ z: 'donut', xy, r1: 0.2, r2: r, k: 'warn', sq, gq: sq, clip: 1, flat: 1 });
+  const GND = (xy, r, sq) => ({ z: 'c', xy, r, k: 'warn', sq, gq: sq, clip: 1, flat: 1 });
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CN = (xy, dir, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len: 300, k, clip: 1, sq, gq: gq || sq }, o);
