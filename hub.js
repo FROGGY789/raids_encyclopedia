@@ -286,7 +286,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S5 = Shift+1~5) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
   const FIND_NAME = '검색'; // 「검색」 화면 · 창의 이름: 여기 한 곳만 바꾸면 메뉴 · 단축바 · 화면 제목 · 안내가 모두 바뀜 (JamHub.findName · 권한 표에 보이는 이름만 worker PERMS 의 t)
-  const DOCK = [['find', FIND_NAME], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범'], ['etc', '기타']];
+  const DOCK = [['find', FIND_NAME], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['etc', '기타'], ['album', '연말 앨범']];
   const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4', 'S5'];
   const PAGES = [
     { k: 'find', no: '00', t: FIND_NAME, d: '아이템 · 마물 · 퀘스트 · 공략을 한 번에. 아이템은 만드는 법과 살 수 있는 곳까지.', to: '#f3f1f8' },
@@ -303,8 +303,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 12강.', to: '#f6f5f8' },
     { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 · 보즈야 · 초승달 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
     { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' },
-    { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' },
-    { k: 'etc', no: '15', t: '기타', d: '직업별 매크로 · 초코보 염색 · 보물지도 · 날씨.', to: '#f6f5f8' }
+    { k: 'etc', no: '14', t: '기타', d: '직업별 매크로 · 초코보 염색 · 보물지도 · 날씨.', to: '#f6f5f8' },
+    { k: 'album', no: '15', t: '연말 앨범', d: '해마다 한 권. 올해 돌아보기 · 앙케이트 · 롤링페이퍼.', to: '#101d3d' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
