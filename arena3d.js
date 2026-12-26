@@ -984,7 +984,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return track(g);
     }
 
-    let zIndex = 0, ZCOL = null; // ZCOL: 장판 하나에 c(색)를 따로 준 경우 (보라 장판 등)
+    let NOLIFT = false, zIndex = 0, ZCOL = null; // ZCOL: 장판 하나에 c(색)를 따로 준 경우 (보라 장판 등)
     function zone(shape, kind, flat) {
       let fill = pal[kind] || pal.bad, stroke = pal[kind + 'S'] || pal.badS;
       if (ZCOL) { const c = resolveColor(ZCOL); fill = Object.assign({}, c, { a: Math.min(fill.a, 0.34) }); stroke = Object.assign({}, c, { a: 0.9 }); }
@@ -1013,9 +1013,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const c = new T.Box3().setFromObject(g).getCenter(V(0, 0, 0));
       g.children.forEach(ch => { ch.position.x -= c.x; ch.position.z -= c.z; });
       let zy = !flat && typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0; // flat = 가운데 발판이 있어도 바닥 높이(경기장 테두리 고리 등)
+      // 낮은 발판(높이 2.6 이하)에 걸친 장판은 가운데가 발판 틈에 있어도 발판 위에 깔림(발판 밑에 숨지 않게) · flat:1 · 처음부터 있는 어두운 바닥(shade)은 그대로
+      const sh = LOWP.length ? { o: ex.shape.map(p => [p.x, p.y]), h: ex.holes.map(q => q.map(p => [p.x, p.y])) } : null;
+      if (sh && flat !== 1 && !NOLIFT) { const h = liftOf(sh); if (h > zy && zy >= 0) zy = h; }
       if (zy < 0) { const sz = new T.Box3().setFromObject(g).getSize(V(0, 0, 0)), rr = Math.max(sz.x, sz.z) / 2; if (PITS.some(p => Math.hypot(c.x - p.x, c.z - p.z) + rr > p.r * 0.62)) zy = 0; } // 구덩이보다 큰 장판은 바닥 높이
       g.position.set(c.x, zy, c.z);
       g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone() };
+      if (sh && !NOLIFT && flat !== 1) { const n = sh.o.length, st = Math.max(1, Math.round(n / 14)); g.userData.z.smp = sh.o.filter((_, j) => j % st === 0).map(p => [(p[0] - c.x) * 0.86, (p[1] - c.z) * 0.86]); } // 움직이는 장판이 낮은 발판을 밟았는지 볼 점
+      if (zy > 0 && TALLT.some(p => onPlat(p, c.x, c.z))) g.userData.z.live = 1; // 때가 있는 높은 발판 위 장판: 발판이 오기 전 · 사라진 뒤엔 바닥으로
       G.zones.add(g);
       return g;
     }
@@ -1215,6 +1220,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const onPlat = (p, x, z) => { const k = p.o.plat; return k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : p.pts ? inPoly(x, z, p.pts) : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); };
     // p.now = 때(sq · gq)가 있는 발판의 지금 높이(아직 안 나왔거나 사라졌으면 -1) → 허공에 뜬 채로 서 있지 않게
     function heightAt(x, z) { let y = pitAt(x, z); PLATS.forEach(p => { const k = p.o.plat; if (k === 'pit' || p.o.topple != null) return; const h = p.now != null ? p.now : p.h; if (h > y && onPlat(p, x, z)) y = h; }); return y; }
+    // 낮은 발판(LOWP)과 장판 모양이 겹치면 그 발판 높이 · 움직이는 장판은 둘레 점으로 잼
+    const LOWP = PLATS.filter(p => p.o.plat !== 'pit' && p.o.topple == null && p.h > 0 && p.h <= 2.6).sort((a, b) => b.h - a.h), TALLT = PLATS.filter(p => p.o.plat !== 'pit' && p.o.topple == null && p.h > 2.6 && (+p.o.sq > 0 || p.o.gq != null));
+    LOWP.forEach(p => { const q = p.a ? [p.a, p.b] : p.pts || [[p.x, p.z]], m = p.a ? p.w / 2 : p.pts ? 0 : p.w ? 0 : p.r, X = q.map(v => v[0]), Z = q.map(v => v[1]), w = p.w && !p.a && !p.pts ? p.w / 2 : m, d = p.w && !p.a && !p.pts ? p.d / 2 : m; p.bb = [Math.min(...X) - w, Math.min(...Z) - d, Math.max(...X) + w, Math.max(...Z) + d]; });
+    function liftOf(sh) { const X = sh.o.map(p => p[0]), Z = sh.o.map(p => p[1]), b = [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
+      for (const p of LOWP) { const B = p.bb; if (B[0] > b[2] || B[2] < b[0] || B[1] > b[3] || B[3] < b[1]) continue; let n = 0;
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const x = B[0] + (B[2] - B[0]) * (i + 0.5) / 7, z = B[1] + (B[3] - B[1]) * (j + 0.5) / 7; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || !onPlat(p, x, z) || !inPoly(x, z, sh.o) || sh.h.some(q => inPoly(x, z, q))) continue; if (++n >= 2) return p.h; } }
+      return 0; }
+    const moveY = (Z, x, z) => { let y = heightAt(x, z); if (Z && Z.smp && y >= 0) for (const p of LOWP) { const h = p.now != null ? p.now : p.h; if (h > y && Z.smp.some(q => onPlat(p, x + q[0], z + q[1]))) y = h; } return y; };
     const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
     const floorDisc = AR ? (function deck() {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
@@ -1375,7 +1388,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     items.forEach((o, idx) => {
       if (!o || typeof o !== 'object' || o.plat) return;
       const k = o.k || 'bad';
-      ZCOL = o.z && o.c ? o.c : null;
+      ZCOL = o.z && o.c ? o.c : null; NOLIFT = !!(o.env || o.flat || (o.k === 'shade' && !o.sq));
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
       if (o.clip === 'plat' && (o.z === 'c' || o.z === 'cone' || o.z === 'band')) {
         platZones(o.z === 'c' ? ringPts(at(o)[0], at(o)[1], o.r, 96) : o.z === 'cone' ? conePts(o) : bandPts(o), k, idx);
@@ -1386,7 +1399,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (o.clip) { const C = clipArea(o), out = clipPoly(ringPts(x, y, o.r2, 144), C), hole = clipPoly(o.n1 ? nPts(x, y, o.r1, o.n1) : ringPts(x, y, o.r1, 96), C.map(p => [p[0] * 0.995, p[1] * 0.995])); s = polyShape(out, [hole.reverse()]); }
         else { s = new T.Shape(); s.absarc(x, y, o.r2, 0, Math.PI * 2, false);
           const hole = new T.Path(); hole.absarc(x, y, o.r1, 0, Math.PI * 2, true); s.holes.push(hole); }
-        const g = zone(s, k, o.flat || o.r1 > 30); if (FO != null) falloffZone(g, x, y, o.r2, FO); add('zone', g, { idx });
+        const g = zone(s, k, o.flat ? 1 : o.r1 > 30 ? 2 : 0); if (FO != null) falloffZone(g, x, y, o.r2, FO); add('zone', g, { idx });
       } else if (o.z === 'cone') {
         const [x, y] = at(o); let s;
         if (o.clip) s = polyShape(clipPoly(conePts(o), clipArea(o)));
@@ -1402,10 +1415,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b); const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
         const s = new T.Shape(); s.moveTo(x1 + nx, y1 + ny); s.lineTo(x2 + nx, y2 + ny); s.lineTo(x2 - nx, y2 - ny); s.lineTo(x1 - nx, y1 - ny); s.lineTo(x1 + nx, y1 + ny); add('zone', zone(s, k), { idx }); }
       } else if (o.z === 'arrow') { // 바닥 화살표(밀리는 방향 등)
-        ZCOL = o.c || null; const ap = arrowPts(o); add('zone', zone(polyShape(o.clip ? clipPoly(ap, clipArea(o)) : ap), o.k || 'warn', 1), { idx });
+        ZCOL = o.c || null; const ap = arrowPts(o); add('zone', zone(polyShape(o.clip ? clipPoly(ap, clipArea(o)) : ap), o.k || 'warn', 2), { idx });
       } else if (o.z === 'shadow') { // 시야 그림자: 큰 장판에서 가리는 것 뒤쪽만 도려냄
-        const SG = shadowGeo(o), g = zone(polyShape(SG.outer, SG.holes.map(h => h.slice().reverse())), k, 1);
-        if (o.safe !== 0) SG.holes.forEach(h => { const ZC = ZCOL; ZCOL = null; const sg = zone(polyShape(h), 'safe', 1); ZCOL = ZC; G.zones.remove(sg); sg.position.sub(g.position); g.add(sg); });
+        const SG = shadowGeo(o), g = zone(polyShape(SG.outer, SG.holes.map(h => h.slice().reverse())), k, 2);
+        if (o.safe !== 0) SG.holes.forEach(h => { const ZC = ZCOL; ZCOL = null; const sg = zone(polyShape(h), 'safe', 2); ZCOL = ZC; G.zones.remove(sg); sg.position.sub(g.position); g.add(sg); });
         add('zone', g, { idx });
       } else if (o.ring) { // 공중에 뜬 고리: {ring:[x,z], y, r, dir(날아가는 방향 °, 북=0 시계)}
         const p = xy(o.ring), rm = new T.Mesh(track(new T.TorusGeometry(o.r || 7, 1.1, 10, 40)), track(new T.MeshStandardMaterial({ color: resolveColor(o.c || '#3d8fe0').hex, emissive: resolveColor(o.c || '#3d8fe0').hex, emissiveIntensity: 0.5, transparent: true, opacity: 1 })));
@@ -2358,12 +2371,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function drawFx2(i, u) { const uu = u == null ? 1 : u;
       // 따라다니는 장판
       FOLLOWZ.forEach(e => { if (!e.g.visible && !(e.grow)) return; const k = e.follow.key, pw = pawns[k], ue = !pw && unitBy(k), tp = pw ? pw.g.position : ue && ue.g.position; if (!tp) return;
-        const x = tp.x + e.follow.off[0], z = tp.z + e.follow.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = heightAt(x, z);
+        const x = tp.x + e.follow.off[0], z = tp.z + e.follow.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = moveY(e.g.userData.z, x, z);
         if (e.grow) e.grow.waves.forEach(W => [W.f, W.cr, W.wl].forEach(m => { m.position.x = x; m.position.z = z; })); });
       // 쫓아가는 · 길 따라 움직이는 장판(chase · path) + 지나간 자리 자국(trail) · 도는 띠 · 부채꼴(aim · rot)  (17-d P3)
       if (ZMOVE.length || TURNZ.length) { const TT = i + uu; let nt = 0;
         ZMOVE.forEach(e => { const M = e.zmove;
-          if (e.g.visible) { const q = zoneAt(e, TT); if (q) { const x = q[0] + M.off[0], z = q[1] + M.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = heightAt(x, z); } }
+          if (e.g.visible) { const q = zoneAt(e, TT); if (q) { const x = q[0] + M.off[0], z = q[1] + M.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = moveY(e.g.userData.z, x, z); } }
           const Tr = M.trail; if (!Tr || e.at < 0) return; const Ta = e.at + e.delay, end = Math.min(TT, zEnd(e)), ev = Math.max(0.05, +Tr.every || 0.25), life = Math.max(0.1, +Tr.life || 1.5), Z = e.g.userData.z;
           for (let s = Ta + ev, j = 0; s <= end && j < 48; s += ev, j++) { const age = (TT - s) / life; if (age >= 1) continue; const q = zoneAt(e, s); if (!q) continue; const O = trailObj(nt++, e);
             O.disc.material.color.copy(Z.fill.material.color); O.ring.material.color.copy(Z.lineMat.color); const a = clamp01((1 - age) / 0.35), g0 = clamp01((TT - s) / 0.08);
@@ -2498,7 +2511,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (i !== e.at || v < 1) e.land.done = 0; }
           if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; const X = e.elx; if (X.pts) X.pts.forEach(q => setTimeout(() => { JamEL.burst3D(T, scene, q[0], heightAt(q[0], q[1]) + 0.5, q[1], X.r, X.el, X.pts.length > 10 ? 4 : 3.5); }, q[2])); else JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, X.r, X.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
-          e.g.visible = v > 0;
+          e.g.visible = v > 0; if (z.live) e.g.position.y = Math.max(0, heightAt(z.home.x, z.home.z));
           e.g.scale.set(0.12 + 0.88 * w, 1, 0.12 + 0.88 * w);
           z.lineMat.opacity = z.lineOp * Math.min(1, v * 4);
           z.fill.material.opacity = z.baseOp * (w + 0.7 * Math.sin(Math.PI * v));
