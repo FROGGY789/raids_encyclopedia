@@ -1,4 +1,5 @@
-/* book-mount.js — 🐎 수집 도감 「탈것」 화면 (수첩 → 수집 도감 → 탈것 · book-coll.js 가 그 탭을 처음 열 때 받아 부름)
+/* book-mount.js — 🐎 🐣 수집 도감 「탈것」 · 「꼬마 친구」 화면 (수첩 → 수집 도감 · book-coll.js 가 그 탭을 처음 열 때 받아 부름)
+ *   어느 쪽인지는 X.kd ('mount' | 'minion') — 자료 · 그림 폴더 · 글이 그것만 따라 바뀜 (아래 글은 탈것 기준)
  *   위: 다음에 모을 탈것 한 마리씩 추천 (옆으로 넘기기) + 자세히 · 가운데: 묶음 → 누르면 모으는 길이 그 자리에서 펼쳐짐 · 아래: 전체 목록 (누르면 자세히 창)
  *
  * 데이터: data/coll/mount.json · mount-lore.json · where.json (book-coll.js 가 받아 X 로 넘김) · data/coll/mount-more.json (여기서 받음 · 없어도 화면은 됨)
@@ -20,24 +21,28 @@
   const MODES = [['near', '거의 다 모았어요'], ['solo', '혼자 차근차근'], ['team', '함께 도전'], ['gil', '길로 바로 사기'], ['goal', '내 목표']];
 
   // 묶음 갈래(자료의 c) → 화면의 큰 갈래. 처음 보는 갈래는 「퀘스트 · 업적」 쪽에
-  const GRP = [['극 토벌전', ['극 토벌전', '토벌전']], ['레이드 · 던전', ['레이드', '딥 던전', '변형 던전']], ['우호부족', ['우호부족']], ['필드 · 사냥', ['특수 필드', '마물 사냥', '돌발 임무', '보물']], ['생활', ['우주 개척', '무인도', '창천 거리', '골드 소서']], ['퀘스트 · 업적', ['퀘스트', '업적', '공상 수첩', '그 밖']], ['PvP', ['PvP']], ['행사 · 유료', ['행사', '유료', 'PC방']]];
-  const grp = s => (GRP.find(g => g[1].includes(s.c)) || GRP[5])[0];
-  let X = null, root = null, esc = String, j = null, BY = {}, MORE = null, moreP = null, SOF = {}, NOPIC = new Set();
-  let V = { md: '', at: 0, src: '', own: '', q: '', kind: null, set: '', pm: 0 }, PL = {};
+  const GRP = [['극 토벌전', ['극 토벌전', '토벌전']], ['레이드 · 던전', ['레이드', '던전', '딥 던전', '변형 던전']], ['우호부족', ['우호부족']], ['필드 · 사냥', ['특수 필드', '마물 사냥', '돌발 임무', '보물']], ['생활', ['탐사', '제작', '우주 개척', '무인도', '창천 거리', '골드 소서']], ['퀘스트 · 업적', ['퀘스트', '업적', '공상 수첩', '그 밖']], ['PvP', ['PvP']], ['행사 · 유료', ['행사', '유료', 'PC방']]];
+  const grp = s => kd === 'minion' && s.c === '토벌전' ? GRP[1][0] : (GRP.find(g => g[1].includes(s.c)) || GRP[5])[0];
+  // 종류마다 다른 것: 이름과 조사 · 「혼자 차근차근」에 넣을 얻는 법
+  const KC = { mount: { n: '탈것', y: '이에요', e: '을', u: '은', i: '이', solo: ['q'] }, minion: { n: '꼬마 친구', y: '예요', e: '를', u: '는', i: '가', solo: ['q', 'ga', 'fa', 'is', 'co', 'sk'] } };
+  const freshV = () => ({ md: '', at: 0, src: '', own: '', q: '', kind: null, set: '', pm: 0 });
+  let X = null, root = null, esc = String, j = null, BY = {}, MORE = null, SOF = {}, NOPIC = new Set(), kd = 'mount', N = KC.mount;
+  const moreP = {}, moreC = {}, VS = {}; // 종류마다 따로 두는 덧자료 · 보던 자리
+  let V = freshV(), PL = {};
   let deck = [], cur = [], shown = 0, io = null, ro = null, dlg = null, sheetId = 0, back = null, nav = null, T = 0, swipe = null;
 
   const has = i => !!X.own()[i], lack = i => !has(i), goal = i => !!X.goal()[i], MM = i => (MORE && MORE.M[i]) || {};
   const cnt = s => s.m.filter(has).length, nameOf = s => s.r && BY[s.r] ? BY[s.r][1] : s.n;
-  const pic = (i, c, eager) => { const e = BY[i]; return NOPIC.has(+i) || !e ? '<span class="mq-im mq-ni"></span>' : `<img class="mq-im${c ? ' ' + c : ''}" data-ic="${e[2]}" src="./assets/mount/${c === 's' ? 's/' : ''}${i}.webp" alt="" width="384" height="384" ${eager ? '' : 'loading="lazy" '}decoding="async" draggable="false">`; };
+  const pic = (i, c, eager) => { const e = BY[i]; return NOPIC.has(+i) || !e ? '<span class="mq-im mq-ni"></span>' : `<img class="mq-im${c ? ' ' + c : ''}" data-ic="${e[2]}" src="./assets/${kd}/${c === 's' ? 's/' : ''}${i}.webp" alt="" width="384" height="384" ${eager ? '' : 'loading="lazy" '}decoding="async" draggable="false">`; };
   const ck = i => `<button type="button" class="mq-ck" data-ck="${i}" aria-pressed="${has(i)}" aria-label="${esc(BY[i][1])} 가진 것 표시">${I.ck}</button>`;
 
   /* ---------- 자료 ---------- */
   function loadMore() {
-    if (MORE) return Promise.resolve();
-    return moreP || (moreP = fetch(X.base() + 'mount-more.json?v=' + X.VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(m => {
-      const S = (Array.isArray(m.S) ? m.S : []).map(s => Object.assign({}, s, { m: (s.m || []).filter(i => BY[i]), r: BY[s.r] ? s.r : 0, o: (s.o || []).filter(i => BY[i]) })).filter(s => s.m.length);
-      SOF = {}; S.forEach(s => s.m.concat(s.r || []).forEach(i => (SOF[i] = SOF[i] || []).push(s))); NOPIC = new Set((m.N || []).map(Number)); MORE = { S, M: m.M || {}, C: m.C || {} };
-    }).catch(() => { moreP = null; }));
+    const k = kd, by = BY, use = () => { if (kd === k && moreC[k]) ({ MORE, SOF, NOPIC } = moreC[k]); };
+    return (moreP[k] || (moreP[k] = fetch(X.base() + k + '-more.json?v=' + X.VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(m => {
+      const S = (Array.isArray(m.S) ? m.S : []).map(s => Object.assign({}, s, { m: (s.m || []).filter(i => by[i]), r: by[s.r] ? s.r : 0, o: (s.o || []).filter(i => by[i]) })).filter(s => s.m.length), F = {};
+      S.forEach(s => s.m.concat(s.r || []).forEach(i => (F[i] = F[i] || []).push(s))); moreC[k] = { MORE: { S, M: m.M || {}, C: m.C || {} }, SOF: F, NOPIC: new Set((m.N || []).map(Number)) };
+    }).catch(() => { moreP[k] = null; }))).then(use);
   }
   const okW = (i, q) => { const s = MM(i).s; return !s || s[q] === 'y'; }; // 그 얻는 법이 지금 되는지
   const W1 = (e, r) => e[5].some((h, q) => r.includes(h[0]) && okW(e[0], q));
@@ -61,7 +66,7 @@
     if (md === 'near') return u(nearSets().flatMap(([s, , l]) => l.length ? l.filter(can) : [s.r]));
     if (md === 'goal') return Object.keys(X.goal()).map(Number).filter(i => BY[i] && lack(i));
     if (md === 'gil') return E.filter(e => gil(e) && !e[8] && open(e[0])).sort((a, b) => gil(a) - gil(b)).map(id);
-    const f = md === 'team' ? e => W1(e, ['it', 'ir', 'id', 'dd']) : e => (e[8] || W1(e, ['q']) || live(e[0])) && ready(e[0]), L = E.filter(e => f(e) && open(e[0])).map(id);
+    const f = md === 'team' ? e => W1(e, ['it', 'ir', 'id', 'dd']) : e => (e[8] || W1(e, N.solo) || live(e[0])) && ready(e[0]), L = E.filter(e => f(e) && open(e[0])).map(id);
     return md === 'solo' ? L.filter(live).sort((a, b) => end(a) < end(b) ? -1 : 1).concat(L.filter(i => !live(i))) : L; // 지금 열린 행사 것 먼저
   }
   const modes = () => MODES.filter(([k]) => k === 'goal' || k === V.md || listOf(k).length);
@@ -91,11 +96,11 @@
       return li(c, t, `<div class="mq-wl"><span class="mq-wn">${b}</span>${Array.isArray(x) ? at(x[0], x[1]) : ''}</div>${typeof x === 'string' ? nt(x) : ''}${sm}`);
     }).join('');
     const p = pl[sel] || pl[0], f = (m.f || []).filter(x => BY[x]), se = (SOF[i] || []);
-    const pills = `${wn && wn[0] && m.a !== 'n' ? `<span class="cpl mq-vy">${wn[1]}</span>` : m.a && STT[m.a] ? `<span class="cpl mq-v${m.a}">${STT[m.a]}</span>` : ''}<span class="cpl">${(e[6] || 0) + 1}인승</span>${m.t ? '<span class="cpl csp">장터 거래</span>' : ''}${e[7] ? `<span class="cpl cev" title="${esc(X.evTitle(e[7]))}">이벤트</span>` : ''}`;
+    const pills = `${wn && wn[0] && m.a !== 'n' ? `<span class="cpl mq-vy">${wn[1]}</span>` : m.a && STT[m.a] ? `<span class="cpl mq-v${m.a}">${STT[m.a]}</span>` : ''}${kd === 'mount' ? `<span class="cpl">${(e[6] || 0) + 1}인승</span>` : ''}${m.t ? '<span class="cpl csp">장터 거래</span>' : ''}${e[7] ? `<span class="cpl cev" title="${esc(X.evTitle(e[7]))}">이벤트</span>` : ''}`;
     const ev = e[7] ? `<p class="mq-ev"><b>${esc(X.evTitle(e[7]))}</b> ${esc(e[7][1].split('').map(z => X.EVW[z]).filter(Boolean).join(' · '))}</p>` : '';
     return `<div class="mq-ps">${pills}</div>
       <div class="mq-i1">${e[8] ? `<ul class="mq-w">${li('cfr0', '우호부족', `<b>${esc(X.trTxt(e[8]))}</b>`)}${rows}</ul>` : rows ? `<ul class="mq-w">${rows}</ul>` : ''}${nt(m.o)}${wn && !wn[0] ? nt(wn[1]) : ''}${ev}${rows || e[7] || e[8] ? '' : '<p class="mq-nt">얻는 법을 아직 확인하지 못했어요.</p>'}
-      ${f.length ? `<div class="mq-f"><p>먼저 모을 탈것 <em>${f.filter(has).length} / ${f.length}</em></p><div>${f.map(z => `<button type="button" data-open="${z}" class="${has(z) ? 'y' : ''}" data-m="${z}" title="${esc(BY[z][1])}" aria-label="${esc(BY[z][1])}">${pic(z, 's')}</button>`).join('')}</div></div>` : ''}</div>
+      ${f.length ? `<div class="mq-f"><p>먼저 모을 ${N.n} <em>${f.filter(has).length} / ${f.length}</em></p><div>${f.map(z => `<button type="button" data-open="${z}" class="${has(z) ? 'y' : ''}" data-m="${z}" title="${esc(BY[z][1])}" aria-label="${esc(BY[z][1])}">${pic(z, 's')}</button>`).join('')}</div></div>` : ''}</div>
       ${p ? `<div class="mq-mp">${X.mapHtml(p.a, ar)}<span class="mq-xy">X ${p.a[2]} · Y ${p.a[3]}</span></div>` : ''}
       <div class="mq-i2">${e[4] ? `<div class="mq-it"><img src="${X.ICO(e[4][2])}" alt="" width="30" height="30" loading="lazy" decoding="async"><span><small>얻으면 쓰는 아이템</small><b>${esc(e[4][1])}</b></span></div>` : ''}
       ${lo ? `${lo[0] ? `<p class="mq-lo">${esc(lo[0])}</p>` : ''}${lo[1] ? `<p class="mq-tt">“${esc(lo[1])}”</p>` : ''}` : e[3] ? `<p class="mq-lo">${esc(e[3])}</p>` : ''}
@@ -119,11 +124,11 @@
   }
 
   /* ---------- 추천 ---------- */
-  function heroHead() { const M = modes(); $('.mq-q').hidden = j.E.every(e => has(e[0])); $('.mq-q').innerHTML = `<h3>${V.md === 'goal' ? '내 목표로 담은 탈것이에요' : '다음은 이 탈것 어떠세요?'}</h3>${seg('md', M.map(([k, t]) => [k, t, k === 'goal' ? listOf('goal').length : null]), V.md, '추천 고르기')}`; }
+  function heroHead() { const M = modes(); $('.mq-q').hidden = j.E.every(e => has(e[0])); $('.mq-q').innerHTML = `<h3>${V.md === 'goal' ? `내 목표로 담은 ${N.n}${N.y}` : `다음은 이 ${N.n} 어떠세요?`}</h3>${seg('md', M.map(([k, t]) => [k, t, k === 'goal' ? listOf('goal').length : null]), V.md, '추천 고르기')}`; }
   function setMode(md) { V.md = md; V.at = 0; deck = listOf(md); heroHead(); hero(); slide(true); }
   function empty() {
     const all = j.E.every(e => has(e[0])), next = modes().find(([k]) => k !== V.md && k !== 'goal' && listOf(k).length), none = V.md !== 'goal';
-    const t = all ? '탈것을 모두 모으셨어요' : none ? '여기 있는 탈것은 다 모으셨어요' : '아직 담은 목표가 없어요', s = all ? `${j.E.length}마리가 모두 함께해요` : none ? '' : '마음에 드는 탈것에서 「목표로 담기」를 눌러 주세요';
+    const t = all ? `${N.n}${N.e} 모두 모으셨어요` : none ? `여기 있는 ${N.n}${N.u} 다 모으셨어요` : '아직 담은 목표가 없어요', s = all ? `${j.E.length}마리가 모두 함께해요` : none ? '' : `마음에 드는 ${N.n}에서 「목표로 담기」를 눌러 주세요`;
     const R = (MORE ? MORE.S.filter(x => x.r && has(x.r)).map(x => x.r) : []).slice(-5);
     return `<div class="mq-em">${none && R.length ? `<div class="mq-row">${R.map(i => pic(i)).join('')}</div>` : ''}<h4>${t}</h4>${s ? `<p>${s}</p>` : ''}${next ? `<button type="button" class="mq-bt mq-gh" data-md="${next[0]}">「${next[1]}」 보기</button>` : ''}</div>`;
   }
@@ -131,7 +136,7 @@
     const st = $('.mq-st'), n = deck.length; st.classList.toggle('mq-no', !n);
     if (!n) { st.innerHTML = empty(); marks(); return; }
     V.at = (V.at % n + n) % n; const id = deck[V.at];
-    if (!anim || !$('.mq-cs')) st.innerHTML = `<div class="mq-dk" tabindex="0" role="group" aria-label="추천 탈것 · 좌우 화살표로 넘기기"><i class="mq-fl"></i><div class="mq-cs"></div><div class="mq-tx"></div>${n > 1 ? `<button type="button" class="mq-ar l" data-go="-1" aria-label="앞 탈것">${I.l}</button><button type="button" class="mq-ar r" data-go="1" aria-label="다음 탈것">${I.r}</button>` : ''}</div><div class="mq-if"></div>`;
+    if (!anim || !$('.mq-cs')) st.innerHTML = `<div class="mq-dk" tabindex="0" role="group" aria-label="추천 ${N.n} · 좌우 화살표로 넘기기"><i class="mq-fl"></i><div class="mq-cs"></div><div class="mq-tx"></div>${n > 1 ? `<button type="button" class="mq-ar l" data-go="-1" aria-label="앞 ${N.n}">${I.l}</button><button type="button" class="mq-ar r" data-go="1" aria-label="다음 ${N.n}">${I.r}</button>` : ''}</div><div class="mq-if"></div>`;
     const box = $('.mq-cs'), at = {}; (n > 2 ? [-2, -1, 0, 1, 2] : n > 1 ? [0, 1] : [0]).forEach(d => { const i = deck[((V.at + d) % n + n) % n]; if (!(i in at) || Math.abs(d) < Math.abs(at[i])) at[i] = d; });
     $$('.mq-cd', box).forEach(c => { if (!(c.dataset.c in at)) c.remove(); });
     Object.entries(at).forEach(([i, d]) => { let c = $(`[data-c="${i}"]`, box); if (!c) { c = document.createElement('div'); c.dataset.c = i; c.innerHTML = pic(i, '', 1); box.append(c); if (anim) { c.className = 'mq-cd p' + (d < 0 ? -2 : 2); void c.offsetWidth; } } c.className = 'mq-cd p' + d; if (d) c.dataset.go = d; else delete c.dataset.go; });
@@ -187,12 +192,12 @@
   /* ---------- 전체 목록 ---------- */
   function listHead() {
     const S = X.SRC.filter(x => !x[0] || x[0] === V.src || j.E.some(e => e.k.has(x[0])));
-    $('.mq-ah').innerHTML = `<div class="mq-a1"><h3>모든 탈것</h3>${seg('own', X.OWN.map(([k, t]) => [k, t]), V.own, '가진 것 고르기')}<label class="mq-fd">${I.fd}<input type="search" data-mq placeholder="이름 · 얻는 곳 · 화폐로 찾기" value="${esc(V.q)}" aria-label="탈것 찾기"></label></div>${seg('src', S, V.src, '얻는 법')}`;
+    $('.mq-ah').innerHTML = `<div class="mq-a1"><h3>모든 ${N.n}</h3>${seg('own', X.OWN.map(([k, t]) => [k, t]), V.own, '가진 것 고르기')}<label class="mq-fd">${I.fd}<input type="search" data-mq placeholder="이름 · 얻는 곳 · 화폐로 찾기" value="${esc(V.q)}" aria-label="${N.n} 찾기"></label></div>${seg('src', S, V.src, '얻는 법')}`;
   }
   const tile = e => `<div class="mq-c${has(e[0]) ? ' y' : ''}" data-m="${e[0]}"><button type="button" class="mq-cb" data-open="${e[0]}" title="${esc(e[1])}">${pic(e[0])}<b${e[1].length > 9 ? ' class="mq-lg"' : ''}>${esc(e[1])}</b></button>${ck(e[0])}</div>`;
   function list(go = true) { // go = false: 가까이 내려왔을 때 그림 (처음 열 때 큰 그림을 한꺼번에 받지 않게)
     const q = X.norm(V.q); cur = j.E.filter(e => (!V.src || e.k.has(V.src)) && (!V.own || (V.own === 'y') === has(e[0])) && (!q || e.q.includes(q) || (SOF[e[0]] || []).some(s => X.norm(nameOf(s)).includes(q))));
-    shown = 0; $('.mq-gl').innerHTML = cur.length ? '' : `<div class="mq-nf"><b>찾는 탈것이 없어요</b><button type="button" class="mq-bt mq-gh" data-clr>처음부터 다시 보기</button></div>`; if (go) more(); watch(go);
+    shown = 0; $('.mq-gl').innerHTML = cur.length ? '' : `<div class="mq-nf"><b>찾는 ${N.n}${N.i} 없어요</b><button type="button" class="mq-bt mq-gh" data-clr>처음부터 다시 보기</button></div>`; if (go) more(); watch(go);
   }
   function more() { if (shown >= cur.length) return; $('.mq-gl').insertAdjacentHTML('beforeend', cur.slice(shown, shown += CHUNK).map(tile).join('')); }
   function watch(go) { if (io) io.disconnect(); io = new IntersectionObserver(a => { if (root && a.some(x => x.isIntersecting)) { more(); if (shown >= cur.length) io.disconnect(); else watch(true); } }, { rootMargin: go ? '700px 0px' : '0px' }); io.observe($('.mq-sn')); }
@@ -200,7 +205,7 @@
   /* ---------- 자세히 창 (넓은 화면은 오른쪽 · 폰은 아래에서) ---------- */
   function sheet(i, L) { // L = 앞뒤로 넘길 줄 (묶음에서 열었으면 그 묶음 · 아니면 전체 목록)
     if (!BY[i]) return; const was = dlg.open; sheetId = i; if (L) nav = L; else if (!was || !nav || !nav.includes(i)) nav = cur.map(e => e[0]); const k = nav.indexOf(i), a = k > 0 && nav[k - 1], b = k >= 0 && nav[k + 1];
-    dlg.innerHTML = `<div class="mq-dh"><button type="button" class="mq-ib" data-open="${a || ''}"${a ? '' : ' disabled'} aria-label="앞 탈것">${I.l}</button><button type="button" class="mq-ib" data-open="${b || ''}"${b ? '' : ' disabled'} aria-label="다음 탈것">${I.r}</button><button type="button" class="mq-ib" data-x aria-label="닫기">${I.x}</button></div><div class="mq-db"><div class="mq-dp">${pic(i, '', 1)}</div><h4 id="mq-dt">${esc(BY[i][1])}</h4><p class="mq-ds" data-why="${i}">${esc(why(i))}</p>${acts(i)}${dHtml(i, PH() ? 1.7 : 2)}</div>`;
+    dlg.innerHTML = `<div class="mq-dh"><button type="button" class="mq-ib" data-open="${a || ''}"${a ? '' : ' disabled'} aria-label="앞 ${N.n}">${I.l}</button><button type="button" class="mq-ib" data-open="${b || ''}"${b ? '' : ' disabled'} aria-label="다음 ${N.n}">${I.r}</button><button type="button" class="mq-ib" data-x aria-label="닫기">${I.x}</button></div><div class="mq-db"><div class="mq-dp">${pic(i, '', 1)}</div><h4 id="mq-dt">${esc(BY[i][1])}</h4><p class="mq-ds" data-why="${i}">${esc(why(i))}</p>${acts(i)}${dHtml(i, PH() ? 1.7 : 2)}</div>`;
     if (!was) { back = document.activeElement; dlg.classList.remove('out'); dlg.showModal(); dlg.focus({ preventScroll: true }); } marks();
   }
   function close() { if (!dlg || !dlg.open || dlg.classList.contains('out')) return; const d = dlg, end = () => { d.classList.remove('out'); if (d.open) d.close(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }; sheetId = 0; if (X.RM()) return end(); d.classList.add('out'); setTimeout(end, 190); }
@@ -244,7 +249,7 @@
     const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0, t = ev.target;
     if (ev.key === 'Escape' && !dlg.open && V.set && t.closest('.mq-jw,.mq-t')) { ev.stopPropagation(); ev.preventDefault(); const k = V.set; openSet(k); const n = $$('.mq-t').find(x => x.dataset.set === k); if (n) n.focus(); return; }
     if (!d || t.matches('input') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-    if (dlg.open) { const b = $(d > 0 ? '.mq-dh [aria-label="다음 탈것"]' : '.mq-dh [aria-label="앞 탈것"]', dlg); if (b && !b.disabled) { ev.preventDefault(); sheet(+b.dataset.open); dlg.focus({ preventScroll: true }); } return; }
+    if (dlg.open) { const b = $(d > 0 ? '.mq-dh .mq-ib:nth-child(2)' : '.mq-dh .mq-ib:nth-child(1)', dlg); if (b && !b.disabled) { ev.preventDefault(); sheet(+b.dataset.open); dlg.focus({ preventScroll: true }); } return; }
     const g = t.closest('.mq-sg'); if (g) { const L = $$('button', g), n = L[L.indexOf(t) + d]; if (n) { ev.preventDefault(); const k = g.dataset.sg, v = n.dataset[k]; n.click(); const z = $$(`[data-sg="${k}"] button`).find(x => x.dataset[k] === v); if (z) z.focus({ preventScroll: true }); } return; }
     if (t.closest('.mq-dk')) { ev.preventDefault(); go(d); return; }
     if (t.matches('.mq-nb')) { const L = $$('.mq-pg .mq-nb'), n = L[L.indexOf(t) + d]; if (n) { ev.preventDefault(); n.focus(); if (!PH()) pickNode(+n.dataset.pm); } }
@@ -259,8 +264,9 @@
     deck = listOf(V.md); heroHead(); hero(); sets(); if (V.set && MORE) { $('.mq-jw').classList.add('op'); path(true); } else { V.set = ''; $('.mq-jw').classList.remove('op'); } $('.mq-jw').inert = !V.set; slide();
   }
   function mount(el, x) {
-    X = x; esc = X.esc; j = X.j; BY = {}; j.E.forEach(e => { BY[e[0]] = e; }); addCss(); if (root) unmount();
-    el.innerHTML = '<div class="jmq"><section class="mq-hero"><div class="mq-q"></div><div class="mq-st"></div></section><section class="mq-ss" hidden><div class="mq-sh"></div><div class="mq-ts"></div><div class="mq-jw"><div class="mq-ji"></div></div></section><section class="mq-al"><div class="mq-ah"></div><div class="mq-gl"></div><div class="mq-sn"></div></section><dialog class="mq-dlg" tabindex="-1" aria-labelledby="mq-dt"></dialog></div>';
+    if (root) unmount(); const k = x.kd || 'mount'; if (k !== kd) { VS[kd] = V; kd = k; N = KC[k]; V = VS[k] || freshV(); PL = {}; MORE = null; SOF = {}; NOPIC = new Set(); deck = []; cur = []; nav = null; }
+    X = x; esc = X.esc; j = X.j; BY = {}; j.E.forEach(e => { BY[e[0]] = e; }); addCss();
+    el.innerHTML = `<div class="jmq${kd === 'minion' ? ' mq-sq' : ''}"><section class="mq-hero"><div class="mq-q"></div><div class="mq-st"></div></section><section class="mq-ss" hidden><div class="mq-sh"></div><div class="mq-ts"></div><div class="mq-jw"><div class="mq-ji"></div></div></section><section class="mq-al"><div class="mq-ah"></div><div class="mq-gl"></div><div class="mq-sn"></div></section><dialog class="mq-dlg" tabindex="-1" aria-labelledby="mq-dt"></dialog></div>`;
     root = el.firstChild; dlg = $('dialog'); const me = root;
     root.addEventListener('click', onClick); root.addEventListener('keydown', onKey); root.addEventListener('input', onInput); root.addEventListener('error', onErr, true); root.addEventListener('pointerdown', onDown); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', () => { swipe = null; });
     dlg.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
@@ -326,7 +332,7 @@
 .jmq .mq-mi{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:4px}.jmq .mq-mi span{opacity:.24}.jmq .mq-mi span.y{opacity:1}
 .jmq .mq-jw{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .42s cubic-bezier(.3,1,.4,1),margin .42s,visibility 0s .42s}.jmq .mq-jw.op{grid-template-rows:1fr;margin-top:12px;visibility:visible;transition:grid-template-rows .42s cubic-bezier(.3,1,.4,1),margin .42s}.jmq .mq-ji{overflow:hidden;min-height:0;background:var(--card);border-radius:28px}
 .jmq .mq-pg{position:relative}.jmq .mq-ln{position:absolute;left:0;top:0}.jmq .mq-ln path{stroke:var(--mq-dot);stroke-width:5;stroke-dasharray:1 13}.jmq .mq-ln path.y{stroke:var(--ok);stroke-dasharray:none}
-.jmq .mq-n{position:absolute}.jmq .mq-nb{position:relative;display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:26px;text-align:center}.jmq .mq-nb::before{content:"";position:absolute;left:0;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:var(--mq-on);box-shadow:inset 0 0 0 3px var(--pri);opacity:0;transition:opacity .25s}.jmq .mq-n.on .mq-nb::before{opacity:1}.jmq .mq-nb .mq-im{position:relative;transition:opacity .25s}.jmq .mq-nb b{display:block;font-size:13.5px;font-weight:800;line-height:22px;margin:0 -16px;white-space:nowrap;letter-spacing:-.2px}
+.jmq .mq-n{position:absolute}.jmq .mq-nb{position:relative;display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:26px;text-align:center}.jmq .mq-nb::before{content:"";position:absolute;left:0;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:var(--mq-on);box-shadow:inset 0 0 0 3px var(--pri);opacity:0;transition:opacity .25s}.jmq .mq-n.on .mq-nb::before{opacity:1}.jmq.mq-sq .mq-nb::before{inset:-3px;width:auto;border-radius:17%}.jmq .mq-nb .mq-im{position:relative;transition:opacity .25s}.jmq .mq-nb b{display:block;font-size:13.5px;font-weight:800;line-height:22px;margin:0 -16px;white-space:nowrap;letter-spacing:-.2px}
 .jmq .mq-n:not(.y) .mq-im{opacity:.55}.jmq .mq-n:not(.y) b{color:var(--cs)}.jmq .mq-n .mq-nb:hover .mq-im{opacity:1}.jmq .mq-n.on .mq-im{opacity:1}.jmq .mq-n.on b{color:var(--pri)}.jmq .mq-n .mq-ck{right:8%;top:4%}.jmq .mq-rw .mq-ck{right:17%;top:8%}
 .jmq .mq-oo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:0 22px 14px;font-size:13px;color:var(--cs);white-space:nowrap}.jmq .mq-oo button{border:0;background:none;padding:0 12px 0 4px;height:52px;border-radius:26px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}.jmq .mq-oo .mq-im{width:48px;opacity:.42}.jmq .mq-oo .y .mq-im,.jmq .mq-oo button:hover .mq-im{opacity:1}.jmq .mq-oo b{font-size:13.5px;font-weight:800}
 .jmq .mq-rw{text-align:center}.jmq .mq-rw .mq-nb b{font-size:30px;font-weight:880;letter-spacing:-.9px;line-height:1.3;color:inherit}.jmq .mq-rw:not(.y) .mq-im{opacity:.85}.jmq .mq-rw p,.jmq .mq-rt p{font-size:14.5px;font-weight:750;color:var(--pri)}.jmq .mq-rw small{font-size:12.5px;color:var(--cs);white-space:nowrap}
@@ -334,7 +340,7 @@
 .jmq .mq-x{position:absolute;right:12px;top:12px;z-index:6;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .jmq .mq-flat{display:flex;gap:10px;align-items:center;padding:20px}.jmq .mq-flat .mq-n{position:relative}.jmq .mq-flat .mq-rw{flex:0 0 280px}.jmq .mq-flat .mq-gd{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px 6px}.jmq .mq-flat .mq-nb b{margin:0;overflow:hidden;text-overflow:ellipsis}.jmq .mq-flat .mq-rt{padding:0 40px 8px 6px;width:100%}.jmq .mq-flat:has(.mq-rt){flex-direction:column;align-items:stretch}
 .jmq .mq-pd{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:24px;margin:0 22px;padding:20px 0 22px;border-top:1px solid var(--line)}.jmq .mq-pl h4{font-size:25px;font-weight:850;letter-spacing:-.6px;line-height:1.3}.jmq .mq-pl p{font-size:13.5px;color:var(--cs);line-height:1.6;margin:3px 0 14px}
-.jmq .mq-wd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-content:start}.jmq .mq-wd .mq-ps{grid-column:1/-1}.jmq .mq-wd .mq-i1,.jmq .mq-wd .mq-i2{grid-column:1}.jmq .mq-wd .mq-mp{grid-column:2;grid-row:2/span 2;margin:0}
+.jmq .mq-wd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-content:start}.jmq .mq-wd .mq-ps{grid-column:1/-1}.jmq .mq-wd .mq-i1,.jmq .mq-wd .mq-i2{grid-column:1}.jmq .mq-wd .mq-mp{grid-column:2;grid-row:2/span 2;margin:0;align-self:start}
 /* 전체 */
 .jmq .mq-al{margin-top:30px}.jmq .mq-ah{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:14px}.jmq .mq-a1{display:flex;align-items:center;gap:16px;width:100%}
 .jmq .mq-fd{margin-left:auto;display:flex;align-items:center;gap:8px;width:300px;height:38px;padding:0 14px;border-radius:19px;background:var(--card);border:1px solid var(--line);color:var(--cs)}.jmq .mq-fd:focus-within{border-color:var(--pri)}.jmq .mq-fd svg{flex:none}.jmq .mq-fd input{all:unset;flex:1;min-width:0;height:36px;font-size:13.5px;color:var(--ink,#16151a)}.jmq .mq-fd input::placeholder{color:var(--cs)}
