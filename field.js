@@ -563,7 +563,7 @@
     if (d.ce) { setAgo(ED.id, agoMin(ED.id) + +d.ce); return; }
     if (d.ceo != null || d.cdt) { ED = null; if (d.cdt) edOpen(+d.cdt); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.cdx != null) { ED = null; zone().nms.forEach(n => delete S.done[n.fate]); save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
-    if (d.done) { const k = +d.done; if (S.done[k] && Date.now() - S.done[k] < CD) { delete S.done[k]; if (ED && ED.id === k) ED = null; } else { ED = null; edOpen(k); S.done[k] = Date.now(); } save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
+    if (d.done) { const k = +d.done; if (S.done[k] && Date.now() - S.done[k] < CD) { delete S.done[k]; if (ED && ED.id === k) ED = null; } else { ED = null; S.done[k] = Date.now(); } save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       return; }
