@@ -221,14 +221,21 @@
     const f = (b, k, nm, l) => n.ph & b ? `<figure class="${k}"><img src="${BASE}assets/eumob/${k === 't' ? 't' : ''}${n.fate}.webp?v=${VER}" alt="${esc(nm)} 생김새" loading="lazy" draggable="false"><figcaption class="nw">${l}</figcaption></figure>` : '';
     return n.ph ? `<div class="mph">${f(1, 'm', n.ko, '이 마물')}${f(2, 't', n.trig && n.trig.ko || '', '부르는 몹')}</div>` : '';
   }
+  // 부르는 요령: 마물마다 적은 글(call)이 먼저, 없으면 날씨 · 밤 조건으로
+  function callHtml(n) {
+    const t = n.trig, cw = (n.cond && n.cond.weather) || [];
+    const m = n.call || (!t ? '' : cw.length && !(t.weather && t.weather.length) ? `부르는 몹은 아무 때나 있어요. ${cw.join(' · ')} 날씨가 오기 전에 미리 잡아 두면 날씨가 바뀔 때 바로 나올 수 있어요.` : '');
+    return m ? `<div class="sec"><div class="st">📣 부르는 요령</div><div class="ka">${esc(m)}</div></div>` : '';
+  }
   function popHtml(z, n, now) {
     const s = stat(z, n, now), t = n.trig, d = !!S.done[n.fate];
     const tip = Array.isArray(n.tip) ? n.tip.join(' ') : n.tip;
     return `<div class="pop" role="region" aria-label="${esc(n.ko)}"><div class="ph1">${dots(n)}<b class="nw">${esc(n.ko)}</b>${pill('', 'Lv ' + n.lv0)}<button type="button" class="px" data-close aria-label="닫기">✕</button></div>
       ${phHtml(n)}<div class="fk">돌발 「${esc(n.fk || '')}」${n.x ? ' ' + xy(n.x, n.y) : ''}</div>
-      ${t && t.ko ? `<div class="rw"><span class="nw sub">부르는 몹</span><b class="nw">${esc(t.ko)}</b>${t.lv ? pill('', 'Lv ' + t.lv) : ''}${xy(t.x, t.y)}</div>` : '<div class="rw sub">부르는 몹 없이 조건이 맞으면 나타나요</div>'}
+      ${t && t.ko ? `<div class="rw"><span class="nw sub">부르는 몹</span><b class="nw">${esc(t.ko)}</b>${t.lv ? pill('', 'Lv ' + t.lv) : ''}${xy(t.x, t.y)}</div>${t.n ? `<div class="rw"><span class="nw sub">잡는 수</span><b class="nw">약 ${esc(t.n)}마리</b><span class="nw sub">이용자 경험 · 운에 따라 달라요</span></div>` : ''}` : '<div class="rw sub">부르는 몹 없이 조건이 맞으면 나타나요</div>'}
       <div class="rw">${condPills(n) || pill('', '조건 없음')}${stPill(s, now)}</div>
       ${n.respawnMin ? `<div class="rw sub ka">한 번 나오면 같은 인스턴스에서 실제 ${Math.round(n.respawnMin / 60)}시간 뒤에 다시 나올 수 있어요</div>` : ''}
+      ${callHtml(n)}
       ${n.drops && n.drops.length ? `<div class="sec"><div class="st">🎁 보상</div><div class="drops">${n.drops.map(x => `<span class="dr"><span class="nw">${esc(x.ko)}</span>${x.n ? `<em>×${fmt(x.n)}</em>` : ''}</span>`).join('')}</div></div>` : ''}
       ${mechHtml(n)}
       ${tip ? `<div class="tip">💡 ${esc(tip)}</div>` : ''}
@@ -301,7 +308,8 @@
         ${a.jobs ? `<div class="aj">${esc(a.jobs)}</div>` : ''}<div class="ae2">${esc(a.effect || '')}</div>
         ${(a.recipes || []).length ? `<div class="rc">${a.recipes.map(r => `<span class="rcp">${(r.mnemes || []).map(m => `<span class="mn1">${esc(m.ko)}</span>`).join('<i>+</i>')}</span>`).join('<em>또는</em>')}${a.recipesUnverified ? chk : ''}</div>` : ''}</div>`).join('')}</div>`;
     const bunny = s.bunny ? `<h5>행운토끼</h5><p>${esc(s.bunny.ko)}</p>${ul(s.bunny.rules)}` : '';
-    const a3 = `<p>${esc(nm.ko)}</p>${ul(nm.rules)}${nm.pullTime ? `<p class="tp">💡 ${esc(nm.pullTime)}</p>` : ''}${bunny}`;
+    const cl = nm.call, how = cl ? `<h5>부르는 순서</h5><ol class="ol">${cl.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><h5>몇 마리나 잡나요</h5>${cl.count.map(([k, v]) => `<div class="kv"><span class="pl">${esc(k)}</span><b class="nw">${esc(v)}</b></div>`).join('')}<p class="note">${esc(cl.note)}</p><p class="tp">💡 ${esc(cl.log)}</p><h5>지켜 주세요</h5>${ul(cl.manners)}` : '';
+    const a3 = `<p>${esc(nm.ko)}</p>${ul(nm.rules)}${how}${nm.pullTime ? `<p class="tp">💡 ${esc(nm.pullTime)}</p>` : ''}${bunny}`;
     const ent = ov.entry || {}, uq = ov.unlockQuest || {};
     const a4 = `<div class="kv"><span class="pl ac">시작 퀘스트</span><span><b class="nw">「${esc(uq.ko)}」</b> · ${esc(uq.place)} ${esc(uq.npc)} ${xy(uq.x, uq.y)} — ${esc(uq.req || '')}</span></div>
       <div class="kv"><span class="pl ac">들어가기</span><span>${esc(ent.place)} <b class="nw">${esc(ent.npc)}</b> ${xy(ent.x, ent.y)} — ${esc(ent.note || '')}</span></div>
@@ -310,7 +318,7 @@
     const a5 = `<div class="items">${(D.items || []).map(i => `<div class="itm"><div class="ah"><b class="nw">${esc(i.ko)}</b>${i.untradable ? pill('', '거래 불가') : pill('ok', '거래 가능')}</div>${i.use ? `<div class="ae2"><b>쓰는 곳</b> ${esc(i.use)}</div>` : ''}${i.where ? `<div class="ae2"><b>얻는 곳</b> ${esc(i.where)}</div>` : ''}${(i.exchange || []).map(x => `<div class="ae2">🔁 <b class="nw">${esc(x.npc)}</b> <span class="nw">${esc(x.zone || '')}</span> ${xy(x.x, x.y)} ${esc(x.rate || '')}${x.rateUnverified ? chk : ''}</div>`).join('')}</div>`).join('')}</div>`;
     const kinds = [...new Set((D.rewards || []).map(r => r.kind))];
     const a6 = kinds.map(k => `<h5>${esc(k)}</h5><div class="rws">${D.rewards.filter(r => r.kind === k).map(r => `<div class="rw1"><b class="nw">${esc(r.ko)}</b><span>${esc(r.how || '')}</span></div>`).join('')}</div>`).join('');
-    return acc('el', '🔮 속성 · 마정반', a1, true) + acc('lg', '🧩 로고스 기술', a2) + acc('nm', '👑 악명 높은 마물이 나오는 방식', a3) + acc('nw', '🌱 처음 가는 분께', a4) + acc('it', '💎 아이템 · 교환', a5) + acc('rw', '🎁 보상', a6);
+    return acc('el', '🔮 속성 · 마정반', a1, true) + acc('lg', '🧩 로고스 기술', a2) + acc('nm', '👑 악명 높은 마물 부르는 법', a3) + acc('nw', '🌱 처음 가는 분께', a4) + acc('it', '💎 아이템 · 교환', a5) + acc('rw', '🎁 보상', a6);
   }
   /* ---------- 무기고 (field-ba.js) — 탭을 처음 열 때만 받아 옴 ---------- */
   let baP = null;
