@@ -32,8 +32,8 @@
   const bad = {};
   const need = p => V[p] || ((bad[p] || 0) < 2 && fetchJ(p).then(soon, () => { bad[p] = (bad[p] || 0) + 1; soon(); }), null);
   const undelta = l => { let p = 0; return l.map(v => (p += v)); };
-  let A = null, B = null, MI = null, DR = null, GA = null, TN = null, stage = 0, bootP = null, bootErr = null;
-  const E = [], BY = new Map(), IT = new Map(), DROPM = new Map(), HAS = [new Set(), new Set()], ZN = new Map();
+  let A = null, B = null, EVJ = null, MI = null, DR = null, GA = null, TN = null, stage = 0, bootP = null, bootErr = null;
+  const E = [], BY = new Map(), IT = new Map(), DROPM = new Map(), HAS = [new Set(), new Set()], ZN = new Map(), EV = new Map(); // EV 퀘스트 아이템: 번호 → [번호, 이름, 아이콘, 퀘스트, 자리, 의뢰] (data/find/ev.json)
   let MD = {}; // 돌발 · 마물 지역 번호 → Z 순서
 
   /* ---------- 낱말 맞추기 ---------- */
@@ -166,6 +166,12 @@
     colls('o', B.o); await turn();
     items(B.it, 1); await turn();
     { const w = B.nt[0]; undelta(B.nt[1]).forEach((i, n) => { const e = IT.get(i); if (e) { e.s = w[B.nt[2][n]]; e.d.nt = e.s; e.w += 10; } }); }
+    // 퀘스트 아이템: 목차에 없던 것은 새로 넣고, 있던 것은 얻는 곳만 이음
+    if (EVJ) EVJ.I.forEach(r => {
+      EV.set(r[0], r); const q = evQ(r)[0], z = r[4].find(s => s[1]), t = ['퀘스트 아이템', q && `「${q[1]}」`, z && EVJ.N[z[1]]].filter(Boolean).join(' · '); let e = IT.get(r[0]);
+      if (e) { if (!e.s) { e.s = t; e.w += 10; } return; }
+      e = { k: 'item', g: 'item', id: r[0], n: r[1], ic: r[2], s: t, d: { f: 0, ev: 1 }, w: 4, key: 'item:' + r[0], x: '퀘스트아이템', m: norm(r[1]) }; IT.set(r[0], e); if (e.m && !BY.has(e.key)) { E.push(e); BY.set(e.key, e); }
+    });
     for (const i in B.db) { const e = IT.get(+i); if (e) { e.d.db = B.db[i]; if (!e.s) { e.s = '공략 드랍'; e.w += 8; } } }
     if (DR) for (const m in DR) DR[m].forEach(x => { (DROPM.get(x[0]) || DROPM.set(x[0], []).get(x[0])).push(+m); });
     for (const [i] of DROPM) { const e = IT.get(i); if (e && !e.s) { e.s = '마물이 떨어뜨려요'; e.w += 6; } }
@@ -192,8 +198,8 @@
       const ga = window.JamHub && window.JamHub.gathAlarm ? window.JamHub.gathAlarm().then(g => g.index().then(ix => { GA = g; TN = ix; })) : Promise.resolve();
       A = await fetchJ('data/find/a.json'); build1(); soon(1);
       ga.then(() => soon(1), () => {});
-      const [b, mi, dr] = await Promise.all([fetchJ('data/find/b.json'), fetchJ('data/mob/idx.json').catch(() => null), fetchJ('data/mob/drop.json').catch(() => null)]);
-      B = b; MI = mi; DR = dr; await build2(); soon(1);
+      const [b, ev, mi, dr] = await Promise.all([fetchJ('data/find/b.json'), fetchJ('data/find/ev.json').catch(() => null), fetchJ('data/mob/idx.json').catch(() => null), fetchJ('data/mob/drop.json').catch(() => null)]);
+      B = b; EVJ = ev; MI = mi; DR = dr; await build2(); soon(1);
     })().catch(e => { bootP = null; bootErr = e; soon(1); }));
   }
 
@@ -218,7 +224,7 @@
         else if (/^에우레카/.test(nt)) o.push(['field.eureka', 'field', { tab: 'eureka' }, '에우레카에서 보기']);
         else if (/^보즈야/.test(nt)) o.push(['field.bz', 'field', { tab: 'bz' }, '보즈야에서 보기']);
         if (d.db && !DROPM.has(e.id) && !(f & 11)) o.push(['notes.view', 'notes', { raid: A.ra[d.db[0]][0] }, '공략 보기']);
-        o.push(mk); break;
+        if (d.ev) { const q = (EV.get(e.id)[3] || []).find(i => shown('quest:' + i)); if (q) { const x = dests(BY.get('quest:' + q))[0]; if (x) o.push([x[0], x[1], x[2], '퀘스트로 바로 가기']); } } else o.push(mk); break;
       }
       case 'mob': if (d.rk === 'S') o.push(['mob.hunt', 'mob', { tab: 's', mob: e.id }, '마물에서 보기']); else if (d.rk && d.zs[0]) o.push(['mob.find', 'mob', { tab: 'ab', zone: d.zs[0], mob: e.id }, '마물에서 보기']); o.push(['mob.find', 'mob', { tab: 'find', mob: e.id, q: e.n }, '마물에서 보기']); break;
       case 'eu': o.push(['field.eureka', 'field', { tab: 'eureka', z: d[3], fate: e.id }, '에우레카에서 보기']); break;
@@ -301,7 +307,7 @@
   const avg = L => { const p = (L || []).map(l => l.pricePerUnit).filter(v => v > 0).sort((a, b) => a - b); if (!p.length) return null; const k = p.filter(v => v <= p[p.length >> 1] * 3); return Math.round(k.reduce((a, v) => a + v, 0) / k.length); };
   const pOf = id => { const c = PC.get(scope() + '|' + id); return c && Date.now() - c.t < 6e5 ? c : null; };
   function wantPrice(id) {
-    if (id < 2 || !can('market.price') || pOf(id)) return; if (prW === id) return; prW = id; clearTimeout(prT);
+    if (id < 2 || id >= 2e6 || !can('market.price') || pOf(id)) return; if (prW === id) return; prW = id; clearTimeout(prT);
     prT = setTimeout(async () => { // 치는 동안에는 받지 않고, 잠깐 멈춘 뒤 고른 것만
       const sc = scope(), key = sc + '|' + id, ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000); let c;
       try {
@@ -314,7 +320,7 @@
     }, 500);
   }
   function priceH(id) {
-    if (id < 2 || !can('market.price')) return null; const c = pOf(id); if (!c) { wantPrice(id); return { big: '', ds: '장터 값을 불러오는 중이에요' }; }
+    if (id < 2 || id >= 2e6 || !can('market.price')) return null; const c = pOf(id); if (!c) { wantPrice(id); return { big: '', ds: '장터 값을 불러오는 중이에요' }; }
     if (c.na) return { big: '', ds: '장터에서 거래할 수 없어요', na: 1 }; if (c.er) return { big: '', ds: '장터 값을 불러오지 못했어요', na: 1 }; if (c.min == null && c.avg == null) return { big: '', ds: '장터에 올라온 것이 없어요', na: 1 };
     return { v: c.min == null ? c.avg : c.min, big: c.min == null ? `${won(c.avg)}<small>길 · 최근 평균</small>` : `${won(c.min)}<small>길 · 지금 가장 싼 것</small>`, ds: c.min == null ? '지금 올라온 것은 없어요' : `${c.avg != null ? `최근 평균 ${won(c.avg)}길 · ` : ''}올라온 것 ${c.n >= 20 ? '20개 이상' : c.n + '개'}` };
   }
@@ -390,6 +396,10 @@
 
   /* ---------- 답 조각 ---------- */
   const line = (a, b) => [a, b]; // [왼쪽 글, 오른쪽 html]
+  // 퀘스트 아이템 한 자리의 [무엇으로, 어디서] · 쓰는 퀘스트와 의뢰 [번호, 이름, 레벨]
+  const evT = s => s[0] === 'g' ? `${s[4]} 채집` : s[0] === 'f' ? s[6] || '낚시' : s[0] === 'm' ? '마물' : s[0] === 'n' ? '건네받기' : s[0] === 'd' ? '임무 공략' : s[0] === 'e' ? '돌발 임무' : '줍기 · 조사';
+  const evN = s => s[0] === 'g' || s[0] === 'f' || s[6] === '지정 지점' ? '' : s[6];
+  const evQ = r => r[3].map(i => { const q = EVJ.Q[i], e = BY.get('quest:' + i); return q ? [i, q[0], q[1]] : e ? [i, e.n, e.d.lv] : null; }).filter(Boolean).concat((r[5] || []).map(i => EVJ.L[i] && [0, '의뢰 · ' + EVJ.L[i][0].replace(/^획득 임무: /, ''), EVJ.L[i][1]]).filter(Boolean));
   // 아이템: { pos, near, get:[[왼, 오른]], mobs:[id], raids:[순서], quest:[[퀘스트, 개수]], use:[아이템], mate:[아이템] }
   function itemP(e) {
     const id = e.id, f = e.d.f, P = { get: [], mobs: [], raids: [], quest: [], use: [], mate: [] };
@@ -412,6 +422,11 @@
     if (can('mob.find')) P.mobs = (DROPM.get(id) || []).filter(m => BY.has('mob:' + m));
     if (can('book.craft')) { recs(); P.use = (USED && USED.get(id)) || []; }
     if (e.d.nt) P.get.push(line('얻는 곳', esc(e.d.nt)));
+    const ev = EV.get(id); if (ev && !P.get.length) {
+      ev[4].slice(0, 5).forEach(s => P.get.push(line(evT(s), s[1] ? `${esc([evN(s), EVJ.N[s[1]]].filter(Boolean).join(' · '))} <i>${s[2]}, ${s[3]}</i>` : esc(s[6])))); if (ev[4].length > 5) P.get.push(line('', `그 밖에 ${ev[4].length - 5}곳`));
+      const p = ev[4].find(s => s[1]); if (p && !P.pos) { const Z = EVJ.Z[p[1]] || zName(EVJ.N[p[1]]); if (Z) P.pos = [Z, ev[4].filter(s => s[1] === p[1]).map(s => [s[2], s[3]])]; }
+    }
+    if (ev) P.eq = evQ(ev);
     return P;
   }
   const shown = k => { const e = BY.get(k); return e && seen(e) ? e : null; };
@@ -567,7 +582,7 @@
       const g = bk('어디서 구해요', (P.get.length ? lns(P.get) : '') + rows(P.mobs.slice(0, 4).map(i => eRow(BY.get('mob:' + i), BY.get('mob:' + i).d.zs.length ? zn(MD[BY.get('mob:' + i).d.zs[0]]) : '')).join('') + P.raids.slice(0, 4).map(i => eRow(BY.get('raid:' + A.ra[i][0]), RK[A.ra[i][2]])).join('')));
       const use = P.use.length ? bk('어디에 써요', uic(P.use.map(i => IT.get(i)).filter(Boolean), mk ? 10 : 14), P.use.length + '가지') : '', p = priceH(e.id), pr = p ? bk('장터 값', (p.big ? `<p class="big">${p.big}</p>` : '') + `<p class="ds">${p.ds}</p>`, '', 'pr') : '';
       const bs = r && ings(e.id).some(i => isRec(i[0])) ? bk('처음부터 모으면', `<div class="bs">${base(e.id).map(([i, q]) => lk(IT.get(i), `${iIco(i, 36)}<span class="q">${q}</span><span class="sr">${esc(IT.get(i) ? IT.get(i).n : '')}</span>`, 'io').replace('<button', `<button title="${esc(IT.get(i) ? IT.get(i).n : '')}"`)).join('')}</div>`) : '';
-      const side = mk && !P.near; L += (side ? '' : g) + bk('같은 자리에서 나와요', rows(P.mate.slice(0, 3).map(i => itRow(i, 0)).join(''))) + bk('퀘스트에 내요', rows(P.quest.slice(0, 4).map(q => eRow(BY.get('quest:' + q[0]), q[1] + '개')).join(''))) + (mk ? '' : use);
+      const side = mk && !P.near; L += (side ? '' : g) + bk('같은 자리에서 나와요', rows(P.mate.slice(0, 3).map(i => itRow(i, 0)).join(''))) + bk('퀘스트에 내요', rows(P.quest.slice(0, 4).map(q => eRow(BY.get('quest:' + q[0]), q[1] + '개')).join(''))) + bk('이 퀘스트에서 써요', rows((P.eq || []).filter(q => !P.quest.some(x => x[0] === q[0])).slice(0, 4).map(q => { const x = q[0] && shown('quest:' + q[0]); return x ? eRow(x, q[2] ? 'Lv' + q[2] : '') : `<div class="lk"><span class="nm">${esc(q[1])}</span><span class="wh">${q[2] ? 'Lv' + q[2] : ''}</span></div>`; }).join(''))) + (mk ? '' : use);
       Q = (side ? g : '') + mapH(P.pos, { r: mk ? .62 : .72 }) + bs + pr + (mk ? use : ''); if (!L) { L = Q; Q = ''; }
     } else if (['mob', 'eu', 'dd'].includes(e.k)) {
       const P = mobP(e); w = ' wide'; L = (P.photo ? shot(P.photo, e.n) : '') + facts(P.facts) + bk(P.howT || '어떻게 나와요', P.how ? `<ol class="stp">${P.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '');
@@ -823,7 +838,7 @@
   }
 
   // 「검색」 화면(wiki.js)이 같은 목차 · 권한 · 알람을 그대로 씀
-  const api = { boot, find, near, mark, norm, jong, dests, dest, can, seen, shown, ans, inside, eIco, ICO, MAPU, nodes, nextOf, hoursOf, etNow, lt, left, zK, jobK, starT, alOk, alOn, alarm, recent, openNow, need, E, BY, IT, DROPM, KIND, CLS, RK, LENS, BELL,
-    get A() { return A; }, get B() { return B; }, get stage() { return stage; }, get err() { return bootErr; }, get rec() { return REC8.map(k => BY.get(k)).filter(e => e && seen(e)); }, boost(l) { l.forEach(([i, v]) => { const e = IT.get(i); if (e) e.w += v; }); fQ = null; }, on(f, t) { LS.add(f); tell = t || null; }, off(f) { LS.delete(f); tell = null; } };
+  const api = { boot, find, near, mark, norm, jong, dests, dest, can, seen, shown, ans, inside, eIco, ICO, MAPU, nodes, nextOf, hoursOf, etNow, lt, left, zK, jobK, starT, alOk, alOn, alarm, recent, openNow, need, E, BY, IT, EV, evT, evN, evQ, DROPM, KIND, CLS, RK, LENS, BELL,
+    get A() { return A; }, get B() { return B; }, get EVJ() { return EVJ; }, get stage() { return stage; }, get err() { return bootErr; }, get rec() { return REC8.map(k => BY.get(k)).filter(e => e && seen(e)); }, boost(l) { l.forEach(([i, v]) => { const e = IT.get(i); if (e) e.w += v; }); fQ = null; }, on(f, t) { LS.add(f); tell = t || null; }, off(f) { LS.delete(f); tell = null; } };
   window.JamFind = { open, close, isOpen: () => !!R, api };
 })();

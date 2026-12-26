@@ -7,7 +7,8 @@
 
   <받을 폴더>/ko/<시트>.csv 한국 서버 표 (이름 · 퀘스트 글) · en/<시트>.csv 칸 이름이 온전한 같은 표 (번호 · 좌표만 씀) · qt/ 퀘스트 글(한국 서버)
 
-모양  { v, Z, Q, L, I }
+모양  { v, Z, N, Q, L, I }
+  N  {지역키: 지역 이름}   쓰는 지역 전부
   Z  {지역키: [지역, 지도 그림 글, 배율, [[에테라이트, x, y]…]]}   지역키 = 게임 지도 번호(data/wiki/ix.json 의 Z 와 같은 키) · 거기 이미 있는 지역은 뺌
   Q  {퀘스트 번호: [이름, 레벨]}   data/find/a.json 의 q 에 없는 퀘스트만
   L  {길드 의뢰 번호: [이름, 레벨, 직업]}
@@ -464,6 +465,7 @@ for i in ids:
         if x not in QA: out['Q'][x] = [QN[x], LVL[x]]
     for x in l: out['L'][x] = [clean(LVK[x]['Name']), int(LE[x]['ClassJobLevel']), clean(LJ[LE[x]['LeveAssignmentType']]['Name'])]
 zs = {str(e[1]) for r in out['I'] for e in r[4] if e[1]}; out['Z'] = {k: v for k, v in Z.items() if k in zs}
+XZ = J('data/wiki/ix.json')['Z']; out['N'] = {k: (XZ.get(k) or Z[k])[0] for k in sorted(zs, key=int)}   # 지역키 → 지역 이름
 txt = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
 c = collections.Counter(e[0] for r in out['I'] for e in r[4]); ci = collections.Counter(k for r in out['I'] for k in {e[0] for e in r[4]})
 print('아이템', len(out['I']), '· 퀘스트 전용', sum(r[0] >= 2000000 for r in out['I']), '· 일반', sum(r[0] < 2000000 for r in out['I']), '· 종류마다 아이템', dict(ci), '· 자리', dict(c), '· 새 지역', len(out['Z']), '· 의뢰', len(out['L']))

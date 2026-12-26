@@ -31,7 +31,13 @@
     if (!SH[f] || (SH[f] < 0 && Date.now() + SH[f] > 5e3)) { SH[f] = 1; J(f).then(j => { SH[f] = 2; for (const i in j) M.set(+i, j[i]); redraw(); }, () => { SH[f] = -Date.now(); redraw(); }); }
     return SH[f] < 0 ? null : undefined;
   }
-  const rec = id => X ? piece('w', REC, X.w, +id) : undefined, use = id => X ? piece('u', USE, X.u, +id) : undefined;
+  // 퀘스트 아이템(find.js 의 EV)은 여기 자료에 얻는 곳이 없어서 붙여 줌 · 자리 종류 q = 줍기 · 조사 · 건네받기
+  const EVR = new Map();
+  const rec = id => {
+    if (!X) return undefined; id = +id; const v = F && F.EV.get(id), r = id >= 2e6 ? null : piece('w', REC, X.w, id); if (!v || r === undefined) return r; if (EVR.has(id)) return EVR.get(id);
+    const g = v[4].map(s => s[1] ? s[0] === 'g' ? ['g', s[1], s[2], s[3], s[5], 0, s[4] === '원예가' ? 1 : 0] : s[0] === 'f' ? ['f', s[1], s[2], s[3], s[5], s[6]] : s[0] === 'm' ? ['m', s[1], s[2], s[3], s[5], F.evN(s) || '이 부근의 마물'] : ['q', s[1], s[2], s[3], s[5], s[0] === 'n' ? `${s[6] || '이 사람'}에게 받기` : F.evN(s) ? `${s[6]} 조사` : '이 부근에서 찾기'] : ['o', F.evT(s), s[6]]);
+    const R = Object.assign({}, r || { c: -1, t: 1 }, { g: ((r && r.g) || []).concat(g) }); EVR.set(id, R); return R;
+  }, use = id => X ? piece('u', USE, X.u, +id) : undefined;
   const itm = id => { const e = F && F.IT.get(+id); return e ? [e.n, e.ic] : (X && X.N[id]) || null; };
   const nm = id => (itm(id) || [''])[0];
   const can = k => !!F && F.can(k);
@@ -63,7 +69,7 @@
   }
 
   /* ---------- 글 ---------- */
-  const zone = z => X.Z[z] || ['', '', 100, []];
+  const zone = z => X.Z[z] || F.EVJ && F.EVJ.Z[z] || ['', '', 100, []];
   const xy = (x, y) => `X ${x} · Y ${y}`;
   const condT = c => c === undefined ? '' : Array.isArray(X.C[c]) ? (X.C[c][1] ? `${X.C[c][0]} 우호도 ${X.C[c][1]}단계 「${X.R[X.C[c][1] - 1]}」` : `${X.C[c][0]} 우호부족 열기`) : X.C[c];
   const tribeOf = l => { for (const s of l) if (s[1] !== undefined && Array.isArray(X.C[s[1]])) return X.C[s[1]][0]; return ''; };
@@ -76,7 +82,7 @@
   const HOURS = g => g[0] === 'g' && g[8] ? g[8] : null;
   const whenT = g => HOURS(g) ? `${g[8].join('시 · ')}시` : g[0] === 'f' && g[7] >= 0 ? `${g[7]}시 ~ ${g[8]}시` : '';
   const gJob = g => g[0] === 'g' ? (g[11] ? '정제' : `${g[6] ? '원예가' : '광부'} ${g[4]}`) : g[0] === 'f' ? `어부 ${g[4]}` : g[5];
-  const isP = g => g[0] === 'g' || g[0] === 'f' || g[0] === 'm';
+  const isP = g => g[0] === 'g' || g[0] === 'f' || g[0] === 'm' || g[0] === 'q';
 
   /* ---------- 지도 (확대 · 끌기는 공용 지도 확대) ---------- */
   let mzP = null; const loadMZ = () => mzP || (mzP = window.JamMapZoom ? Promise.resolve() : new Promise(ok => { const s = document.createElement('script'); s.src = './book.js?v=' + VER; s.onload = s.onerror = ok; document.head.appendChild(s); })).then(() => { if (root && window.JamMapZoom) window.JamMapZoom.on(root); });
@@ -153,7 +159,7 @@
     }
     const g = (R.g || []).filter(isP); if (g.length) {
       const a = g[0], k = a[0], tm = F.nextOf(id), w = zone(a[1])[0];
-      o.push({ k: 'get', t: k === 'g' ? '직접 캐기' : k === 'f' ? '직접 낚기' : '직접 잡기', big: `<span class="tx">${esc(gJob(a))}</span>`, n: '0' + G, w: `${w}${g.length > 1 ? ` 외 ${g.length - 1}곳` : ` ${a[2]}, ${a[3]}`}`, c: whenT(a) ? `에오르제아 ${whenT(a)}` : k === 'f' && a[6] ? `미끼 ${a[6]}` : k === 'm' && a[4] ? `레벨 ${a[4]}` : '없음', b: tm && F.alOk(id) ? alB(id, 'jwk-bt') : btn('data-to="get"', '지도에서 보기') });
+      o.push({ k: 'get', t: k === 'g' ? '직접 캐기' : k === 'f' ? '직접 낚기' : k === 'q' ? '찾아 얻기' : '직접 잡기', big: `<span class="tx">${esc(gJob(a))}</span>`, n: '0' + G, w: `${w}${g.length > 1 ? ` 외 ${g.length - 1}곳` : ` ${a[2]}, ${a[3]}`}`, c: whenT(a) ? `에오르제아 ${whenT(a)}` : k === 'f' && a[6] ? `미끼 ${a[6]}` : (k === 'm' || k === 'q') && a[4] ? `레벨 ${a[4]}` : '없음', b: tm && F.alOk(id) ? alB(id, 'jwk-bt') : btn('data-to="get"', '지도에서 보기') });
     }
     const V = o.filter(w => w.v != null), wait = o.some(w => w.big === ld || w.wt); if (V.length > 1 && !wait) V.reduce((a, b) => b.v < a.v ? b : a).on = 1; return o;
   }
@@ -208,8 +214,8 @@
     }
     const g = (R.g || []).filter(isP), KS = new Set(g.map(x => x[0]));
     if (g.length) S.get = () => {
-      const L = g.map(a => ({ t: a[0] === 'f' && a[5] ? a[5] : gJob(a), z: a[1], x: a[2], y: a[3], r: a[0] === 'f' ? gJob(a) : a[0] === 'm' ? (a[4] ? `레벨 ${a[4]}` : '') : '', s: a[0] === 'f' ? [a[6] && `미끼 ${a[6]}`, whenT(a)].filter(Boolean).join(' · ') : whenT(a) || (a[0] === 'g' && a[10] ? a[10] : '') })), T = F.hoursOf(id), x = F.nextOf(id);
-      return `<div class="hh jwk-hj"><h2>${KS.size > 1 ? '얻는 자리' : KS.has('g') ? '캐는 자리' : KS.has('f') ? '낚는 자리' : '잡는 자리'}</h2>${x && F.alOk(id) ? alB(id, 'jwk-bt s') : `<small>${spotS(L)}</small>`}</div>${x && T.length ? clock(T, F.nodes(id)[0].up / 60, x) : ''}` + spots('get', L);
+      const L = g.map(a => ({ t: a[0] === 'f' && a[5] ? a[5] : gJob(a), z: a[1], x: a[2], y: a[3], r: a[0] === 'f' ? gJob(a) : a[0] === 'm' || a[0] === 'q' ? (a[4] ? `레벨 ${a[4]}` : '') : '', s: a[0] === 'f' ? [a[6] && `미끼 ${a[6]}`, whenT(a)].filter(Boolean).join(' · ') : whenT(a) || (a[0] === 'g' && a[10] ? a[10] : '') })), T = F.hoursOf(id), x = F.nextOf(id);
+      return `<div class="hh jwk-hj"><h2>${KS.size > 1 ? '얻는 자리' : KS.has('g') ? '캐는 자리' : KS.has('f') ? '낚는 자리' : KS.has('q') ? '얻는 자리' : '잡는 자리'}</h2>${x && F.alOk(id) ? alB(id, 'jwk-bt s') : `<small>${spotS(L)}</small>`}</div>${x && T.length ? clock(T, F.nodes(id)[0].up / 60, x) : ''}` + spots('get', L);
     };
     if (!R.t && can('market.price')) S.sv = () => {
       const c = pOf(id); if (!c || c.ld) return hh('서버별 최저가') + `<div class="jwk-sv">${Object.values(WORLD).map(w => `<div><span>${w}</span><b><span class="jwk-ld"></span></b></div>`).join('')}</div>`; if (c.er) return hh('서버별 최저가') + `<div class="jwk-sv er"><div><b>값을 못 받았어요</b></div>${btn('data-re="1"', '다시 받기', 'o s')}</div>`;
@@ -217,7 +223,9 @@
       return hh('서버별 최저가', '값 아래는 확인한 때') + `<div class="jwk-sv">${L.map(o => `<div${o.v != null && o.v === mn ? ' class="on"' : ''}><span>${o.w}</span><b>${o.v == null ? '<i class="z">없음</i>' : gil(o.v)}</b>${o.u ? `<small>${when(o.u)}</small>` : ''}</div>`).join('')}</div>`;
     };
     const et = etc(id, R), rest = W ? et : et.slice(1); if (rest.length) S.etc = () => hh(W ? '그 밖에 얻는 법' : '다른 얻는 법') + `<ul class="jwk-et">${rest.map(([k, l]) => `<li><span class="s">${esc(k)}</span><span class="l">${lim(l, k)}</span></li>`).join('')}</ul>`;
-    const q = F.B ? (F.B.nq[id] || []).filter(x => F.BY.has('quest:' + x[0])) : []; if (q.length) S.qst = () => hh('퀘스트에 내요', q.length + '개') + `<ul class="jwk-et">${q.slice(0, ALL.qst ? 99 : 6).map(x => `<li><span class="l">${toKey('quest:' + x[0], F.BY.get('quest:' + x[0]).n)}</span><span class="v">${num(x[1])}개</span></li>`).join('')}</ul>${q.length > 6 && !ALL.qst ? `<div class="jwk-al">${btn('data-all="qst"', `${q.length}개 모두 보기`, 'o')}</div>` : ''}`;
+    const q = F.B ? (F.B.nq[id] || []).filter(x => F.BY.has('quest:' + x[0])) : [], ev = F.EV.get(id), eq = ev ? F.evQ(ev).filter(x => !q.some(y => y[0] === x[0])) : [];
+    if (!q.length && eq.length) S.qst = () => hh('이 퀘스트에서 써요', eq.length > 1 ? eq.length + '개' : '') + `<ul class="jwk-et">${eq.slice(0, 12).map(x => `<li><span class="l">${x[0] ? toKey('quest:' + x[0], x[1]) : esc(x[1])}</span><span class="v">${x[2] ? 'Lv' + x[2] : ''}</span></li>`).join('')}</ul>`;
+    if (q.length) S.qst = () => hh('퀘스트에 내요', q.length + '개') + `<ul class="jwk-et">${q.slice(0, ALL.qst ? 99 : 6).map(x => `<li><span class="l">${toKey('quest:' + x[0], F.BY.get('quest:' + x[0]).n)}</span><span class="v">${num(x[1])}개</span></li>`).join('')}</ul>${q.length > 6 && !ALL.qst ? `<div class="jwk-al">${btn('data-all="qst"', `${q.length}개 모두 보기`, 'o')}</div>` : ''}`;
   }
   // 재료 줄 아래 한마디: 직접 캐는 곳 → 상점 → 만들기 → 그 밖
   function from(i) {
@@ -284,7 +292,7 @@
     const A = $('.jwk-it'), id = st.i, R = rec(id), it = itm(id);
     if (!R || !it) { const w = R === undefined ? !ixE && F.stage >= 0 : R && F.stage < 2 && !F.err; const gone = !w && (R === null || !it) && F.stage === 2 && !ixE; if (put($('.jwk-hd'), 'hd', w || !gone && !F.err && !ixE ? '<div class="jwk-wt"><span class="jwk-ld"></span></div>' : gone ? '<div class="jwk-no"><b>자료가 없는 아이템이에요</b></div>' : err())) ['.jwk-w', '.jwk-u'].forEach((s, k) => put($(s), 'wu'[k], '')); $$cols(); return; }
     const u = use(id), un = u && u.r ? u.r.length / 4 : 0, e = X.E[R.j] || '', thin = [!R.t, R.s, R.x, R.r, (R.g || []).some(isP)].filter(Boolean).length < 2 && !R.r;
-    const W0 = !R.t && can('market.price') || R.s || R.x || R.r || (R.g || []).some(isP), sub = [X.K[R.c], R.e > 1 ? `착용 레벨 ${R.e}` : '', R.e ? (e.length > 16 ? '여러 직업' : e) : '', R.e && R.l ? `아이템 레벨 ${R.l}` : '', un ? `${num(un)}가지 제작에 쓰임` : ''].filter(Boolean);
+    const W0 = !R.t && can('market.price') || R.s || R.x || R.r || (R.g || []).some(isP), sub = [X.K[R.c] || '퀘스트 아이템', R.e > 1 ? `착용 레벨 ${R.e}` : '', R.e ? (e.length > 16 ? '여러 직업' : e) : '', R.e && R.l ? `아이템 레벨 ${R.l}` : '', un ? `${num(un)}가지 제작에 쓰임` : ''].filter(Boolean);
     if (put($('.jwk-hd'), 'hd', `${pic(id, PH.matches ? 58 : 76).replace('jwk-ic"', 'jwk-ic hi"')}<div class="tt"><h1 tabindex="-1" title="${esc(it[0])}">${esc(it[0])}</h1><p title="${esc(sub.join(' · '))}">${sub.map(esc).join(' · ')}</p></div><label class="nd"${W0 ? '' : ' hidden'}><span>필요한 개수</span><span class="jwk-st"><button type="button" data-q="-1" aria-label="하나 줄이기"></button><input inputmode="numeric" maxlength="4" value="${st.n}" aria-label="필요한 개수"><button type="button" data-q="1" aria-label="하나 늘리기"></button></span></label>${thin && R.d ? `<p class="ds">${esc(R.d).replace(/\n/g, '<br>')}</p>` : ''}`)) fit();
     const n = $('.jwk-st input'); if (n && document.activeElement !== n) n.value = st.n;
     // 값이 필요한 것: 이 아이템 + 고른 직업의 재료
