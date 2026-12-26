@@ -17,9 +17,13 @@
   K  종류 이름 {글자: 이름}
   A  메인퀘로 자동으로 열리는 것 {메인퀘 번호: [[종류, 이름, 레벨, [임무 번호…] 또는 0]]}
   S  그 메인퀘를 깨면 받을 수 있는 다른 퀘스트로 열리는 것 {메인퀘 번호: [[종류, 이름, 레벨, 부가 퀘스트 번호, 단계, [임무 번호…] 또는 0]]}
-        단계 = 그 메인퀘 뒤로 이어서 해야 하는 부가 퀘스트 수(여는 퀘스트 포함) · 묶음 퀘스트에 걸린 것은 해당 갈래에만 적음
+        단계 = 그 메인퀘 뒤로 이어서 해야 하는 부가 퀘스트 수(여는 퀘스트 포함) · 묶음 퀘스트에 걸린 것은 묶음 모두에게 똑같이 적음(직업만 빼고)
   B  부가 퀘스트 {번호: [이름, 레벨, NPC 칸, 지도 칸, x, y]}   번호 900000 이상 = 퀘스트가 아니라 말 걸기(unlock.json 과 같은 번호)
   F  메인퀘 조건 없이 레벨 등만 맞으면 받는 것 [[종류, 이름, 레벨, 부가 퀘스트 번호, 단계, [임무 번호…] 또는 0]]
+
+ story.json (손으로 고치는 글 · 장마다 한 줄)
+  X  부마다 한 줄 소개[]
+  C  {장 번호: {t 제목, s 줄거리[{x 글, sp}], w 인물[{n 이름, d 한 줄 소개, sp}], p 장소[], m 이 장에서 기억할 것[{x 글, sp}]}}      sp 1 = 스포일러(그 장에 닿기 전에는 가림)
 """
 import csv, json, os, re, sys, urllib.request
 from collections import Counter, defaultdict
@@ -225,7 +229,7 @@ hol = lambda q: q < 900000 and int(Q[q][G]) and int(JG[int(Q[q][G])][2]) in FEST
 CITYQ = {65594: [65594, 65595, 65596], 67063: [67063, 67064, 67065]}; CITYQ.update({b: v for v in list(CITYQ.values()) for b in v})
 auto, sd, skip = defaultdict(list), defaultdict(list), []
 for d in sorted(DU, key=lambda d: (d[9], d[0])):
-    if hol(d[6]): skip.append(d[1]); continue
+    if hol(d[6]) or d[1].endswith('수렵전'): skip.append(d[1]); continue
     (auto if d[6] in MS else sd)[(d[6], DK[d[2]])].append((d[1], d[4], d[6], d[0]))
 for (q, k), L in auto.items():
     for nm, lv, _, cs in merge(L): add(A, q, [k, nm, lv, cs])
@@ -335,3 +339,7 @@ sp = R + '/data/msq/story.json'
 if os.path.exists(sp):
     s = json.load(open(sp, encoding='utf8')); cid = {str(c[0]) for c in C}
     must(set(s['C']) == cid, 'story.json 장 번호 %s' % sorted(set(s['C']) ^ cid)); must(len(s['X']) == 6, 'story.json 부 수')
+    nn = {r[1] for r in NP.values()}; pn = {r[1] for r in PN.values()}
+    for k, c in s['C'].items():
+        must(set(c) == {'t', 's', 'w', 'p', 'm'} and 2 <= len(c['s']) <= 4 and 1 <= len(c['m']) <= 3, 'story.json %s장 모양' % k)
+    print('이야기: 장', len(s['C']), '· 게임 데이터 이름과 다른 인물', sorted({w['n'] for c in s['C'].values() for w in c['w']} - nn), '· 장소', sorted({p for c in s['C'].values() for p in c['p']} - pn))
