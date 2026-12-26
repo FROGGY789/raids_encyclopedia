@@ -103,7 +103,7 @@
       const an = [[a - 1, L - 6], ...S.map(z => [z.i, z.x]), [b, R + 6]], at = i => { let k = 0; while (k < an.length - 2 && an[k + 1][0] < i) k++; const [i0, x0] = an[k], [i1, x1] = an[k + 1]; return x0 + (x1 - x0) * (i - i0) / Math.max(1, i1 - i0); };
       const x0 = ri ? L : L - 40, x1 = ri < rs.length - 1 || hasNext ? R : R + 10; base += P(`M${X(x0)} ${y}H${X(x1)}`, off); if (ri < rs.length - 1) base += P(`M${X(R)} ${y}a${C} ${C} 0 0 ${dir > 0 ? 1 : 0} 0 ${GP}`, off);
       if (pos > a) { const full = pos >= b, px = full ? x1 : at(pos); lit += P(`M${X(x0)} ${y}H${X(px)}`, on); if (full && ri < rs.length - 1) lit += P(`M${X(R)} ${y}a${C} ${C} 0 0 ${dir > 0 ? 1 : 0} 0 ${GP}`, on); }
-      const si = new Set(S.map(z => z.i)); for (let i = a; i < b; i++) if (!si.has(i) && i !== pos) dots += `<circle cx="${X(at(i)).toFixed(1)}" cy="${y}" r="2.2" fill="var(--cd)" data-dx="${X(at(i)).toFixed(0)}"/>`;
+      const si = new Set(S.map(z => z.i)); for (let i = a; i < b; i++) if (!si.has(i) && i !== pos) dots += `<circle cx="${X(at(i)).toFixed(1)}" cy="${y}" r="2.2" fill="var(--cd)"/>`;
       S.forEach(z => {
         const x = X(z.x), dn = z.i < pos, cl = `${dn ? ' d' : ''}${hid(z.c) ? ' off' : ''}${ui.pop === z.i ? ' on' : ''}`, ex = z.u.length - z.top.length, cu = z.i === pos;
         nodes += z.u.length ? `<circle cx="${x}" cy="${y}" r="${z.big ? 10 : 7.5}" fill="var(--cd)" stroke="${dn ? 'var(--v)' : 'var(--of2)'}" stroke-width="${z.big ? 5 : 4}"${cu ? ' opacity="0"' : ''}/>` : `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--cd)" stroke="${dn ? 'var(--v)' : 'var(--of2)'}" stroke-width="3"${cu ? ' opacity="0"' : ''}/>`;
@@ -111,7 +111,7 @@
         h += `<button type="button" class="st${z.lab ? '' : ' nl'}${cl}" data-m="pop" data-i="${z.i}" style="left:${x.toFixed(1)}px;top:${y}px;width:${z.lab ? z.w - 6 : 26}px" aria-label="${esc(nm)}"${z.lab ? '' : ` title="${esc(nm)}"`}>${z.lab ? `<span class="lbx${z.top.length > 1 ? ' two' : ''}">${z.top.map(u => `<span class="ln">${pill(u[0])}<b>${esc(uName(u, z.c))}</b></span>`).join('')}${ex > 0 ? `<em>외 ${ex}개</em>` : ''}</span>` : ''}</button>`;
       });
       if (pos >= a && pos < b) here = { x: X(at(pos)), y };
-      r.cs.forEach((c, k) => { const fx = k ? at(c.a) - 8 : L - 26; if (k) nodes += `<path d="M${X(fx)} ${y - 11}v22" stroke="var(--cd)" stroke-width="5"/>`; c._x = X(fx); c._y = y; c._d = dir; });
+      r.cs.forEach((c, k) => { const fx = k ? at(c.a) - 8 : L - 26; if (k && !S.some(z => Math.abs(z.x - fx) < 17)) nodes += `<path d="M${X(fx)} ${y - 11}v22" stroke="var(--cd)" stroke-width="5"/>`; c._x = X(fx); c._y = y; c._d = dir; });
     });
     if (hasNext) { const ri = rs.length - 1, y = Y(ri), dir = ri % 2 ? -1 : 1, X = v => dir > 0 ? v : W - v; base += P(`M${X(R)} ${y}H${X(R + 44)}`, off); }
     if (here) s = `<circle class="pul" cx="${here.x}" cy="${here.y}" r="24" fill="var(--rose)" opacity=".160"/><circle cx="${here.x}" cy="${here.y}" r="12" fill="var(--cd)" stroke="var(--rose)" stroke-width="8"/>`;

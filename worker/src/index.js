@@ -115,10 +115,11 @@ export const PERMS = [
   { k: 'quest.tribe', p: 'quest', t: '우호부족', d: ['v', 'v', 'v'] },
   { k: 'quest.dol', p: 'quest', t: '채집·제작 퀘스트', d: ['v', 'v', 'v'] },
   { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
-  // 특수필드 (2027-01 추가) — 딥던전 · 에우레카 · 보즈야 · 잡은 마물 계정 저장은 field.sync
+  // 특수필드 (2027-01 추가) — 딥던전 · 에우레카 · 보즈야 · 초승달 · 잡은 마물 계정 저장은 field.sync
   { k: 'field', g: 1, t: '특수필드' },
   { k: 'field.eureka', p: 'field', t: '에우레카', d: ['v', 'v', 'v'] },
   { k: 'field.bz', p: 'field', t: '보즈야', d: ['v', 'v', 'v'] },
+  { k: 'field.cr', p: 'field', t: '초승달', d: ['v', 'v', 'v'] },
   { k: 'field.dd', p: 'field', t: '딥던전', d: ['v', 'v', 'v'] },
   { k: 'field.sync', p: 'field', t: '계정에 저장', d: ['w', 'w', 'w'] },
   // 장비 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내 세트는 prefs.gm (본인 것만 · /api/me 에는 안 실음)
