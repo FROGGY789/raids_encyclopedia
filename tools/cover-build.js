@@ -10,7 +10,7 @@
  * 내용 표시는 카드의 3D 자료 · 페이즈 색 · 아래 LOOK 으로 정함 → 셋 중 하나가 바뀐 공략만 다시 찍음
  * playwright 와 인터넷(3D 엔진 받기)이 필요 */
 const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto'), { execSync } = require('child_process');
-const LOOK = 3; // 카메라 · 빛 · 크기를 바꾸면 하나 올림
+const LOOK = 4; // 카메라 · 빛 · 크기를 바꾸면 하나 올림
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'assets/cover'), IDX = path.join(OUT, 'index.json');
 const A = process.argv.slice(2), opt = k => { const i = A.indexOf(k); return i < 0 ? null : A.splice(i, 2)[1]; }, MAX = +(opt('--max') || 1e9), PORT = +(opt('--port') || 8899), ALL = A.includes('--all'), CHECK = A.includes('--check'), ONLY = A.filter(x => !x.startsWith('--'));
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
@@ -26,7 +26,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     await p.addScriptTag({ url: './cover.js' });
     await p.evaluate(() => { // 찍는 쪽 (사이트에는 안 실림)
       const { load, clip, world, TW, TH, COLS, AR } = JamCover._k; let W = null; const HOLD = []; // 다 찍은 장면은 조금 뒤에 버림: 바로 버리면 셰이더를 매번 새로 만들어 10배 느림
-      const shot = (n, c, q, w, h) => { W.sc.add(c.group); c.seek(q); c.S.settle(); c.S.tick(1, 1 / 60); W.aim(n, q, c.fit); W.rn.setPixelRatio(1); W.rn.setSize(w, h, false); W.rn.render(W.sc, W.cam); W.sc.remove(c.group); return W.rn.domElement; };
+      const shot = (n, c, q, w, h) => { W.sc.add(c.group); c.seek(q); c.S.settle(); c.S.tick(1, 1 / 60); c.group.children.forEach(o => { if (o.isMesh && ((o.geometry.type === 'CylinderGeometry' && o.material.blending === 2) || (o.geometry.type === 'CircleGeometry' && o.material.color.getHex() === 0x1a1210))) o.visible = false; }); /* 떨어지는 순간의 섬광 기둥 · 패인 자국은 멈춘 그림에서 하얗고 까만 덩어리로 보여서 뺌 */ W.aim(n, q, c.fit); W.rn.setPixelRatio(1); W.rn.setSize(w, h, false); W.rn.render(W.sc, W.cam); W.sc.remove(c.group); return W.rn.domElement; };
       window.__sig = k => { const D = load(JamNotes.bySet(k)); return JSON.stringify(D.P.map(x => [x.id, x.color, x.cards.map(c => [c.d, c.steps.length])])); };
       window.__make = async k => { const L = await Arena3D.libs(), D = load(JamNotes.bySet(k)), K = D.k, M = D.L.length; W = W || world(L.T, document.createElement('canvas'), true);
         const sh = document.createElement('canvas'); sh.width = COLS * TW; sh.height = Math.ceil(M * K / COLS) * TH; const x = sh.getContext('2d'); x.imageSmoothingQuality = 'high'; let ps, p0, li = '';
