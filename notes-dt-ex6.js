@@ -25,7 +25,7 @@
   const MK = (m, xy, o = {}) => Object.assign({ m, xy }, o);
   const TGT = (r, L = R8) => Object.fromEntries(L.map(x => [x, r]));
   const BOSS = (o = {}) => XB(BB, NP, BC, Object.assign({ r: 26 }, o));
-  const TWR = (xy, r, a, b) => [...(b > a ? [ZC(xy, r, a, 'safe', b - 1)] : []), ZC(xy, r, b, 'safe', b)]; // 탑: 서 있는 구간 + 밟는 장면
+  const TWR = (xy, r, a, b) => [ZC(xy, r, a, 'safe', b + 1)]; // 탑: 나타나서 터지는 장면까지 이어서 보임
   const rl = S => S.map(x => Array.isArray(x) ? x : [x, '']);
   const SAME = t => rl(R8.map(() => t));
   const ST = (p, L, s) => stack(M(p[0], p[1]), L, s), MM = o => Object.fromEntries(Object.entries(o).map(([r, p]) => [r, M(p[0], p[1])]));
@@ -47,16 +47,19 @@
   const W4 = (o, sq) => [['T1', GW], ['T2', GE]].map(([, L]) => { const c = L.reduce((a, r) => [a[0] + o[r][0] / 4, a[1] + o[r][1] / 4], [0, 0]); return CQ(DIR(c), 30, sq, 'safe'); });
   const W2 = (o, sq) => [['T1', 'D1'], ['T2', 'D2'], ['H1', 'D3'], ['H2', 'D4']].map(([a, b]) => CQ(DIR([(o[a][0] + o[b][0]) / 2, (o[a][1] + o[b][1]) / 2]), 20, sq, 'safe'));
   const SOUL = (f, xy, sq, gq, i) => XB(AZ + (i > 1 ? '#' + i : ''), xy, AC, Object.assign({ r: 8, md: f, sq, gq, out: 'fade' }, i > 1 ? { nl: 1 } : {}));
-  const SPT = [0, -88];
+  const SPT = [0, -74], CR = [[0, -72], [-44, -86], [0, -98], [44, -86]], TURN = [[CR[1], CR[2]], [CR[2], CR[3]], [CR[3], CR[0]], [CR[0], CR[1]]]; // 연속 푸른 영혼 네 자리(1번 = 보스 정면) · 순환은 두 칸
 
   /* ── 죽음에 대한 공포: 늪 여덟(두 배치). d = 유도하는 방향 ── */
   const PA = { T1: [-11.5, -4.5, 'w'], D1: [-7, -10.9, 'n'], D2: [5.7, -4.5, 'n'], T2: [10.2, -10.9, 'e'], H1: [-12, 10, 'w'], D3: [-7.3, 4.5, 's'], D4: [4.5, 9.8, 's'], H2: [10, 4.3, 'e'] };
   const PB = { T1: [-12.6, -9, 'w'], D1: [-6.1, -5.1, 'n'], D2: [4.9, -8.6, 'n'], T2: [12.4, -5, 'e'], H1: [-12.3, 4.9, 'w'], D3: [-5.7, 9.3, 's'], D4: [4.7, 5.6, 's'], H2: [12.4, 9.6, 'e'] };
   const DV = { w: [-1, 0], e: [1, 0], n: [0, -1], s: [0, 1] }, FC = { n: 0, e: 90, s: 180, w: 270 };
-  const MUD = (S, sq, gq) => R8.map(r => ZC(M(S[r][0], S[r][1]), 3 * U, sq, 'warn', gq)), MUDX = (S, sq) => R8.map(r => ZC(M(S[r][0], S[r][1]), 3 * U, sq));
-  const HNDS = (S, sq, gq, i0 = 0) => R8.map((r, i) => XB(HN + (i + i0 ? '#' + (i + i0 + 1) : ''), M(S[r][0], S[r][1]), HC, Object.assign({ r: 7, sq, gq, out: 'fade' }, i + i0 ? { nl: 1 } : {})));
-  const GRAB = (S, sq, k = 'bad', gq = sq) => R8.map(r => { const [x, z, d] = S[r], v = DV[d]; return BQ(M(x, z), M(x + v[0] * 24, z + v[1] * 24), 6 * U, sq, k, gq); });
+  const MUD = (S, sq, gq) => R8.map(r => ZC(M(S[r][0], S[r][1]), 3 * U, sq, 'warn', gq)), MUDX = (S, sq, o = {}) => R8.map(r => ZC(M(S[r][0], S[r][1]), 3 * U, sq, 'bad', sq, o));
+  const HNDS = (S, sq, gq, i0 = 0, dl = 0) => R8.map((r, i) => XB(HN + (i + i0 ? '#' + (i + i0 + 1) : ''), M(S[r][0], S[r][1]), HC, Object.assign({ r: 7, sq, gq, out: 'fade' }, dl ? { dl } : {}, i + i0 ? { nl: 1 } : {})));
+  const GRAB = (S, sq, k = 'bad', gq = sq, o = {}) => R8.map(r => { const [x, z, d] = S[r], v = DV[d]; return BQ(M(x, z), M(x + v[0] * 24, z + v[1] * 24), 6 * U, sq, k, gq, o); });
   const BAIT = (S, q = 3.7) => MM(Object.fromEntries(R8.map(r => { const [x, z, d] = S[r], v = DV[d]; return [r, [Math.max(-17, Math.min(17, x + v[0] * q)), Math.max(-14.2, Math.min(14.2, z + v[1] * q))]]; })));
+  // 유도한 자리에서 직선 옆으로 한 걸음(발판 안) → 목적지
+  const SIDEOUT = (S, to) => Object.fromEntries(R8.map(r => { const [x, z, d] = S[r], v = DV[d], p = [Math.max(-17, Math.min(17, x + v[0] * 3.7)), Math.max(-14.2, Math.min(14.2, z + v[1] * 3.7))], s = v[0] ? (z > 0 ? -1 : 1) : (x > 0 ? -1 : 1); return [r, [v[0] ? M(p[0], p[1] + 4.4 * s) : M(p[0] + 4.4 * s, p[1]), to[r]]]; }));
+  const EARLYB = MM({ T1: [-9.4, -7.6], D1: [-2.6, -6.6], D2: [1.3, -6.2], T2: [8.6, -6.6], H1: [-8.6, 3.2], D3: [-2.4, 6.6], D4: [1.2, 4.4], H2: [9.2, 6.8] });
   const HF = (S, i0 = 0) => Object.fromEntries(R8.map((r, i) => [HN + (i + i0 ? '#' + (i + i0 + 1) : ''), FC[S[r][2]]]));
   const ASIDE = MM({ T1: [-15.6, 0.6], D1: [-12.3, -13], D2: [0.6, -9.4], T2: [14, -5], D3: [-1.6, 7.6], H1: [-15.4, 4.6], D4: [-0.4, 11.6], H2: [14.4, 10] });
   const EARLY = MM({ T1: [-6.4, -5.4], D1: [-1.2, -8.4], D2: [1.3, -5], T2: [9.8, -5.2], H1: [-7.4, 0.2], D3: [-1.8, 2.6], D4: [2.6, 4], H2: [6, 0.4] });
@@ -82,33 +85,52 @@
   /* ── 거대한 어둠의 팔: [줄의 z, 나오는 쪽(동 1 · 서 -1)] ── */
   const ARM = (L, sq, gq, i0 = 0) => L.map(([z, s], i) => XB(AR + (i + i0 ? '#' + (i + i0 + 1) : ''), M(s * 20.4, z), PUR, Object.assign({ r: 11, sq, gq, out: 'fade' }, i + i0 ? { nl: 1 } : {})));
   const AFC = (L, i0 = 0) => Object.fromEntries(L.map(([, s], i) => [AR + (i + i0 ? '#' + (i + i0 + 1) : ''), s > 0 ? 270 : 90]));
-  const PULL = (L, sq, k = 'bad', gq = sq) => L.map(([z, s]) => BQ(M(s * 18, z), M(-s * 18, z), 10 * U, sq, k, gq));
+  const PULL = (L, sq, k = 'bad', gq = sq, o = {}) => L.map(([z, s]) => BQ(M(s * 18, z), M(-s * 18, z), 10 * U, sq, k, gq, o));
+  const LAN = { T1: [-13.8, -3.1], D1: [-7.4, -3.1], D2: [7.4, -3.1], T2: [13.8, -3.1], H1: [-13.8, 3.1], D3: [-7.4, 3.1], D4: [7.4, 3.1], H2: [13.8, 3.1] }; // 가운데 안전한 줄 산개(6m 넘게)
+  const LFC = Object.fromEntries(R8.map((r, i) => [HN + (i ? '#' + (i + 1) : ''), +((Math.atan2(-LAN[r][0], LAN[r][1]) * 180 / Math.PI + 360) % 360).toFixed(1)])); // 손은 모두 가운데를 봄
 
   /* ── 그랜드크로스(원형 경기장, 1m = 11) ── */
-  const U2 = 11, A2 = (a, m) => P(a, U2 * m), LN = (a, w, sq, k = 'bad', gq = sq) => { const t = A2(a, 12); return BQ([-t[0], -t[1]], t, w * U2, sq, k, gq); };
+  const U2 = 11, A2 = (a, m) => P(a, U2 * m), LN = (a, w, sq, k = 'bad', gq = sq, o = {}) => { const t = A2(a, 12); return BQ([-t[0], -t[1]], t, w * U2, sq, k, gq, o); };
   const AA = o => Object.fromEntries(Object.entries(o).map(([r, [a, m]]) => [r, A2(a, m)]));
   const GX0 = AA({ T1: [303, 6.2], D1: [325, 6.2], D2: [35, 6.2], T2: [57, 6.2], H2: [123, 6.2], D4: [145, 6.2], D3: [215, 6.2], H1: [237, 6.2] });
   const GTH = AA({ T1: [0, 6.6], T2: [90, 6.6], H2: [180, 6.6], H1: [270, 6.6], D1: [315, 6.4], D2: [45, 6.4], D4: [135, 6.4], D3: [225, 6.4] });
   const GPL = AA({ T1: [350, 6.6], D1: [8, 6.6], T2: [80, 6.6], D2: [98, 6.6], H2: [170, 6.6], D4: [188, 6.6], H1: [260, 6.6], D3: [278, 6.6] });
   const GED = AA({ T1: [355, 8.3], D1: [5, 8.3], T2: [85, 8.3], D2: [95, 8.3], H2: [175, 8.3], D4: [185, 8.3], H1: [265, 8.3], D3: [275, 8.3] });
+  const GSD = AA({ T1: [334, 8.3], D1: [26, 8.3], T2: [64, 8.3], D2: [116, 8.3], H2: [154, 8.3], D4: [206, 8.3], H1: [244, 8.3], D3: [296, 8.3] });
   const TX = o => [0, 90, 180, 270].map(a => A2(a + o, o ? 6.4 : 6.6));
 
   /* ── 푸른 고리 파동: 구슬 다섯 ── */
   const OR = [[12.3, 10], [12.3, -10], [0, 0], [-12.3, 10], [-12.3, -10]];
-  const ORB = (L, t0) => L.map((p, i) => XB(AZ + (i ? '#' + (i + 1) : ''), M(...p), AC, Object.assign({ r: 7, sq: 1, gq: t0[i], out: 'fade', dl: i * 0.25 }, i ? { nl: 1 } : {}))), LIFE = (p, sq) => DQ(M(...p), 3 * U, 50 * U, sq);
+  const ORB = (L, t0) => L.map((p, i) => XB(AZ + (i ? '#' + (i + 1) : ''), M(...p), AC, Object.assign({ r: 7, sq: 1, gq: t0[i], out: 'fade', dl: i * 0.18 }, i ? { nl: 1 } : {}))), LIFE = (p, sq) => DQ(M(...p), 3 * U, 50 * U, sq);
 
   /* ── 집단 공황: 탑 열 ── */
   const T4 = [[0, -6], [0, 6]], T2_ = [[-15, -3], [15, -3], [-15, 3], [15, 3]], T3 = [[-9, -12], [9, -12], [-9, 12], [9, 12]];
   const TWS = (L, a, b) => L.flatMap(p => TWR(M(...p), 3 * U, a, b));
 
-  H.add({
+  // 발판(가로 36m × 세로 30m · 그랜드크로스는 반지름 9m 원) 밖으로 나가는 장판은 발판 모양대로 자름(사람을 따라가는 원은 도착 자리에서)
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const rect = (c.d || []).some(o => o && o.arena), OUT = (p, r) => rect ? Math.abs(p[0]) + r > 99 || Math.abs(p[1]) + r > 82.5 : Math.hypot(p[0], p[1]) + r > 100; (c.d || []).forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade') return;
+    if (!o.on) { o.clip = 1; return; }
+    if (!o.xy || !OUT(o.xy, o.r)) return; o.clip = 1; const f = (c.seq || [])[(o.sq || 1) - 1]; if (f && f.mv && f.mv[o.on] && o.dl == null) o.dl = 0.55; }); })); return PH; };
+  const NOBODY = [AZ];
+  // 장면마다 걷는 길이 보스 · 분신 몸을 지나면 옆으로 돌아감 · 카드 첫 걸음도 돌아감
+  const RND = PH => { PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq) return; if (c.walkIn === undefined) c.walkIn = 'avoid';
+    const US = (c.d || []).filter(o => o && o.b && o.xy && !o.on && (o.r || 10) >= 7 && !NOBODY.includes(String(o.b).replace(/#\d+$/, ''))), up = new Map(US.map(o => [o, o.xy])), pos = Object.assign({}, c.start);
+    const way = (a, b, L, n) => { let hit = null; L.forEach(([p, R]) => { if (Math.hypot(a[0] - p[0], a[1] - p[1]) < R || Math.hypot(b[0] - p[0], b[1] - p[1]) < R) return; const dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy; if (q < 1) return;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / q)), f = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(f[0] - p[0], f[1] - p[1]); if (d < R && (!hit || t < hit.t)) hit = { t, f, d, p, R, dx, dy, q: Math.sqrt(q) }; });
+      if (!hit || n > 3) return [b]; const { p, R } = hit, u = hit.d < 0.5 ? [-hit.dy / hit.q, hit.dx / hit.q] : [(hit.f[0] - p[0]) / hit.d, (hit.f[1] - p[1]) / hit.d], w = [+(p[0] + u[0] * R * 1.15).toFixed(1), +(p[1] + u[1] * R * 1.15).toFixed(1)]; return [...way(a, w, L, n + 1), ...way(w, b, L, n + 1)]; };
+    c.seq.forEach((f, i) => { const n = i + 1; US.forEach(o => { const v = f.bm && f.bm[o.b]; if (!v) return; const t = Array.isArray(v) ? v : v.to; if (Array.isArray(t)) up.set(o, Array.isArray(t[0]) ? t[t.length - 1] : t); });
+      const L = US.filter(o => (!o.sq || o.sq <= n) && !(o.gq && o.gq < n)).map(o => [up.get(o), (o.r || 10) + 3]), mv = f.mv && Object.assign({}, f.mv); if (!mv) return; f.mv = mv;
+      Object.keys(mv).forEach(r => { const v = mv[r], a = pos[r]; if (!Array.isArray(v)) { if (v && Array.isArray(v.to)) pos[r] = Array.isArray(v.to[0]) ? v.to[v.to.length - 1] : v.to; return; }
+        if (Array.isArray(v[0])) { pos[r] = v[v.length - 1]; return; } pos[r] = v; if (!a || typeof v[0] !== 'number' || (f.kb && !(f.kb.who && !f.kb.who.includes(r)))) return; const W = way(a, v, L, 0); if (W.length > 1) mv[r] = W; }); }); })); return PH; };
+
+  const SET = H.add({
     key: 'dtex6', raid: BB, en: ["the minstrel's ballad: necron's embrace"], names: ['극 영원한 어둠', '극 영원한 어둠 토벌전'], lv: 100,
     BC: { [BB]: BC, [HN]: HC, [HB]: '#3c3a78', [AR]: PUR, [AZ]: AC },
     ov: { title: '한눈에 보는 극 영원한 어둠', one: '영원한 어둠. 발판 밖 북쪽에서 손과 직선으로 자리를 좁히는 보스. 손을 바깥으로 유도하고, 푸른 영혼의 모양을 외워 피하는 토벌전',
       lines: ['**죽음에 대한 공포** = 늪 여덟에서 나온 손을 저마다 바깥쪽으로 유도', '**검은 죽음의 팔** = 가운데 선 → 검게 빛나는 손 반대쪽', '**푸른 영혼** = 직선 · 양옆 · 원 · 고리 네 모양을 기억했다가 이중(4:4) · 사중(2인) 쉐어', '**그랜드크로스** = 반지름 9m 원 안에서 탑과 산개를 번갈아 두 번', '**개인 감옥** = 혼자 손을 처치하고 튀는 발판으로 복귀'],
       wipe: '공포 게이지 100 · 마지막 영원한 어둠', text: '푸른 충격 → 죽음에 대한 공포 → 검은 죽음의 팔 → 메멘토 모리 → 푸른 영혼 두 번 → 그랜드크로스 → 손 쫄 페이즈 → 영원한 어둠 · 개인 감옥 → 거대한 어둠의 팔 → 연속 푸른 영혼 → 푸른 고리 파동 → 집단 공황 → 앞 기믹 반복 → 그랜드크로스 2 → 전멸 영원한 어둠.',
       flow: [['시작', '공포 · 검은 팔', '메멘토 모리', '#4a52b0'], ['푸른 영혼', '이중 · 사중', '인도의 날개', '#3a8ac8'], ['그랜드크로스', '탑 · 산개 둘', '9m 원', '#c08a30'], ['쫄 · 감옥', '손 처치', '혼자 싸움', '#7a5ab0'], ['거대한 팔', '연속 푸른 영혼', '순환', '#5a4ab8'], ['고리 · 공황', '구슬 다섯', '탑 열', '#c04a4a'], ['마지막', '앞 기믹 반복', '전멸 시전', '#5a5a6a']] },
-    PH: chain([
+    PH: RND(CUT(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'nec0', name: '준비 · 추천 징 · 자리', color: '#b8a070',
         wake: '들어가기 전에: 기본 산개 두 줄 · 좌우 4명 · 메멘토 모리 자리만 정하면 나머지는 그대로 이어짐.',
@@ -152,7 +174,7 @@
             kp: ['두 모서리에서 교대', '나머지는 가운데'] },
 
           { h: '죽음에 대한 공포 → 늪 여덟 → 짓누르기 유도', en: 'Fear of Death → Choking Grasp', cast: '죽음에 대한 공포',
-            d: [SQ, BOSS(), ...MUD(PA, 1, 1), ...MUDX(PA, 2), ...HNDS(PA, 2, 4), ...GRAB(PA, 3, 'warn', 3), ...GRAB(PA, 4)],
+            d: [SQ, BOSS(), ...MUD(PA, 1, 1), ...MUDX(PA, 2), ...HNDS(PA, 2, 5), ...GRAB(PA, 3, 'warn', 3), ...GRAB(PA, 4)],
             cap: '전체 피해 뒤 늪 여덟(반지름 3m)이 터지고 그 자리에 손이 솟음 → 손마다 가장 가까운 사람 쪽으로 직선(폭 6m · 길이 24m) · 늪 배치는 이 그림과 좌우를 뒤집은 모양 두 가지 · 늪 위치는 그림을 보고 옮긴 값',
             start: Object.assign({ T1: NWC, T2: NEC }, CENT([0.6, 1.2])),
             steps: [
@@ -173,7 +195,7 @@
             kp: ['손이 솟은 뒤에 다가감', '바깥으로 유도'] },
 
           { h: '검은 죽음의 팔(양옆 → 검은 손 쪽) → 메멘토 모리(가운데 늪) + 짓누르기 + 어둠의 일격(산개)', en: 'Cold Grip → Existential Dread → Memento Mori → Smite of Gloom', cast: '검은 죽음의 팔',
-            d: [SQ, BOSS(), ...SIDES(1, 'warn', 1), ...SIDES(2), DREAD(1, 2, 'warn', 2), DREAD(1, 3), MIDL(4, 'warn', 4), MIDL(5), ABYSS(6, 8), ...MHND(1, 6, 7), ...MGRB(1, 6, 'warn', 6), ...MGRB(1, 7), ...SMITE(MEM(1), 8)],
+            d: [SQ, BOSS(), ...SIDES(1, 'warn', 1), ...SIDES(2), DREAD(1, 2, 'warn', 2), DREAD(1, 3), MIDL(4, 'warn', 4), MIDL(5), ABYSS(6, 9), ...MHND(1, 6, 8), ...MGRB(1, 6, 'warn', 6), ...MGRB(1, 7), ...SMITE(MEM(1), 8)],
             cap: '검은 죽음의 팔 = 양옆 폭 12m씩 → 약 2초 뒤 어두운 기류가 검은 손 쪽으로 폭 24m → 반대쪽 끝 폭 12m만 안전 · 메멘토 모리 = 가운데 폭 12m가 늪이 되어 약 11초 동안 발판이 둘로 갈림 · 어둠의 일격 = 모두에게 반지름 10m 산개 원 · 그림: 두 기술 모두 검은 손이 동쪽인 예시',
             start: ASIDE,
             steps: [
@@ -230,13 +252,13 @@
             kp: ['직선 · 원 = 밖 / 양옆 · 고리 = 안', '이중 4:4 · 사중 2인'] },
 
           { h: '푸른 영혼(기억) → 죽음에 대한 공포 → 인도의 날개(원 버리기) → 짓누르기 유도 → 푸른 충격 → 기억한 파동', en: "Soul Reaping → Fear of Death → The End's Embrace → Blue Shockwave", cast: '인도의 날개',
-            d: [SQ, BOSS(), SOUL('고리', SPT, 1, 8), ...MUD(PB, 2, 2), ...MUDX(PB, 3), ...HNDS(PB, 3, 3), ...GRAB(PB, 3, 'warn', 3), ...R8.map(r => ZC(M(PB[r][0], PB[r][1]), 3 * U, 5)), ...HNDS(PB, 5, 6, 8), ...GRAB(PB, 6), SHK('T1', 7), SHK('T2', 8), RINGB(9), ...W2(IN2, 9)],
+            d: [SQ, BOSS(), SOUL('고리', SPT, 1, 2), ...MUD(PB, 2, 2), ...MUDX(PB, 3, { til: 0.4 }), ...HNDS(PB, 3, 5, 0, 0.3), ...GRAB(PB, 3, 'warn', 3, { dl: 0.6 }), ...GRAB(PB, 4, 'bad', 4, { dl: 0.2, til: 0.55 }), ...MUDX(PB, 5, { dl: 0.45 }), ...HNDS(PB, 5, 7, 8, 0.7), ...GRAB(PB, 6, 'bad', 6, { dl: 0.2, til: 0.6 }), SHK('T1', 7), SHK('T2', 8), RINGB(9), ...W2(IN2, 9)],
             cap: '손 유도 → 모두에게 원(반지름 3m) → 원이 터진 자리에 또 손이 솟아 한 번 더 유도 · 푸른 충격 두 번 뒤, 맨 처음에 본 푸른 영혼 모양이 터짐 · 그림: 고리 + 사중 예시',
             start: IN2,
             steps: [
               '[푸른 영혼] 모양만 기억: 터지는 것은 이 묶음의 맨 끝.',
               '[죽음에 대한 공포] 전체 피해와 늪 여덟: 앞 순서와 같은 자리에서 늪 사이에 섬.',
-              '[짓누르기 유도 1] 손의 바깥쪽으로 유도: 뻗는 순간 직선에서 비켜 가운데로 돌아옴.',
+              '[짓누르기 유도 1] 손의 바깥쪽으로 유도: 뻗는 순간 직선에서 비켜 가운데로 돌아올 준비.',
               '[회복] 가운데에 모임: 피해가 연달아 들어오므로 여기서 체력을 채움.',
               '[인도의 날개] 모두에게 원: 자기 늪이 있던 자리에 두고 바깥쪽으로 나감.',
               '[짓누르기 유도 2] 원 자리에서 또 손이 솟음: 바깥으로 유도한 뒤 탱커는 두 모서리, 나머지는 가운데로.',
@@ -246,11 +268,11 @@
             ],
             seq: [
               { s: '모양 기억', cast: '푸른 영혼', by: BB, tg: TGT(BB), mv: HOME },
-              { s: '늪 사이로', cast: '죽음에 대한 공포', by: BB, tint: FLASH, mv: EARLY },
-              { s: '첫 유도', cast: '짓누르기', by: HN, face: HF(PB), mv: BAIT(PB) },
-              { s: '가운데에서 회복', cast: '', mk: R8, mkc: ORA, mv: ST([-0.4, 0], R8, 0.8) },
-              { s: '원 버리기', cast: '인도의 날개', by: BB, mk: [], face: HF(PB, 8), mv: BAIT(PB) },
-              { s: '둘째 유도 뒤 이동', cast: '짓누르기', by: HN + '#9', face: HF(PB, 8), mv: Object.assign({ T1: NWC, T2: M(17, -12.4) }, CENT([-0.4, 0])) },
+              { s: '늪 사이로', cast: '죽음에 대한 공포', by: BB, tint: FLASH, mv: EARLYB },
+              { s: '첫 유도', cast: '짓누르기', by: HN, face: HF(PB), mv: BAIT(PB), mvAfter: true },
+              { s: '가운데에서 회복', cast: '', mk: R8, mkc: ORA, face: HF(PB), mv: SIDEOUT(PB, ST([-0.4, 0], R8, 0.8)) },
+              { s: '원 버리기', cast: '인도의 날개', by: BB, mk: [], face: HF(PB, 8), mv: Object.fromEntries(R8.map(r => [r, [M(PB[r][0], PB[r][1]), BAIT(PB)[r]]])) },
+              { s: '둘째 유도 뒤 이동', cast: '짓누르기', by: HN + '#9', face: HF(PB, 8), mv: SIDEOUT(PB, Object.assign({ T1: NWC, T2: M(17, -12.4) }, CENT([-0.4, 0]))) },
               { s: '첫 강공격', cast: '푸른 충격', by: BB, beam: { from: BB, to: 'T1' }, aggro: 'T1', mv: { T2: NEC } },
               { s: '교대', cast: '푸른 충격', by: BB, beam: { from: BB, to: 'T2' }, aggro: 'T2', mv: CENT([-0.4, 1.2]) },
               { s: '고리 + 2인', cast: '충격파', by: BB, aggro: 'T1', mv: IN2 }
@@ -285,7 +307,7 @@
             kp: ['정가운데 모임', '원은 가운데 → 십자'] },
 
           { h: '직선 · 탑(방전) + 산개 두 번 → 발밑 원 두 번 + 거리 비례 직선 → 중성자 고리', en: 'Shock · Grand Cross spreads · Proximity lines → Neutron Ring', cast: '그랜드크로스', walkIn: false,
-            d: [BOSS({ xy: [0, -129] }), ...TX(45).flatMap(p => TWR(p, 3 * U2, 1, 2)), LN(0, 4, 1), LN(90, 4, 1), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, GTH[r], 3 * U2, 2)), ...TX(0).flatMap(p => TWR(p, 3 * U2, 3, 4)), LN(45, 4, 3), LN(135, 4, 3), ...['D1', 'D2', 'D3', 'D4'].map(r => ON(r, GTH[r], 3 * U2, 4)), ...[[-0.5, -0.4], [0.5, 0.4]].map(p => ZC([p[0] * U2, p[1] * U2], 3 * U2, 5)), LN(45, 10, 5, 'warn', 5), LN(135, 10, 5, 'warn', 5), LN(45, 10, 6), LN(135, 10, 6)],
+            d: [BOSS({ xy: [0, -129] }), ...[['B', 90], ['C', 180], ['D', 270]].map(([m, a]) => MK(m, A2(a, 9))), ...TX(45).flatMap(p => TWR(p, 3 * U2, 1, 2)), LN(0, 4, 1), LN(90, 4, 1), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, GTH[r], 3 * U2, 2)), ...TX(0).flatMap(p => TWR(p, 3 * U2, 3, 4)), LN(45, 4, 3), LN(135, 4, 3), ...['D1', 'D2', 'D3', 'D4'].map(r => ON(r, GTH[r], 3 * U2, 4)), ...[[-0.5, -0.4], [0.5, 0.4]].map(p => ZC([p[0] * U2, p[1] * U2], 3 * U2, 5)), LN(45, 10, 5, 'warn', 5), LN(135, 10, 5, 'warn', 5), LN(45, 10, 6, 'bad', 6, { til: 0.45 }), LN(135, 10, 6, 'bad', 6, { til: 0.45 }), ...[0, 90, 180, 270].map(a => ZC(A2(a, 8.3), 3 * U2, 6, 'bad', 6, { dl: 0.5 }))],
             cap: '줄어든 원만 크게 그린 그림 · 탑 넷(반지름 3m)과 산개 원 넷(3m)이 동시에: 표식이 없는 사람이 탑 · 탑이 대각선이면 산개는 십자, 탑이 십자면 산개는 대각선 · 가운데를 지나는 폭 4m 직선은 첫 탑 전에는 십자 근처, 둘째 탑 전에는 대각선 근처를 지나감 · 그림: 첫 표식이 탱커 · 힐러인 예시',
             start: GX0,
             steps: [
@@ -294,7 +316,7 @@
               '[회전 직선 2] 직선 세 번이 이번에는 대각선 근처로: 십자 방향에 붙어 다음 표식을 봄.',
               '[탑 + 산개 2] 탑이 십자, 산개는 대각선: 앞과 반대로 맡음.',
               '[발밑 원 1] 가운데에 겹쳐 놓기: 대각선으로 거리 비례 직선이 예고되면 십자 끝으로 나감.',
-              '[거리 비례 직선 + 발밑 원 2] 대각선에서 멀수록 피해가 작음: 십자 방향 가장자리 끝에 붙음.',
+              '[거리 비례 직선 + 발밑 원 2] 대각선에서 멀수록 피해가 작음: 십자 방향 가장자리 끝에서 받고, 바로 깔리는 발밑 원에서 옆으로 비킴.',
               '[중성자 고리] 전체 피해: 경감으로 받으면 발판이 원래 사각형으로 돌아옴.'
             ],
             seq: [
@@ -303,7 +325,7 @@
               { s: '십자에서 대기', cast: '그랜드크로스', by: BB, face: { [BB]: 180 }, mk: ['D1', 'D2', 'D3', 'D4'], mkc: ORA, mv: GPL },
               { s: '반대로', cast: '방전', by: BB, face: { [BB]: 180 }, mv: GTH },
               { s: '십자 끝으로', cast: '그랜드크로스', by: BB, face: { [BB]: 180 }, mk: [], mv: GED },
-              { s: '거리 비례', cast: '그랜드크로스', by: BB, face: { [BB]: 180 } },
+              { s: '거리 비례', cast: '그랜드크로스', by: BB, face: { [BB]: 180 }, mv: GSD, mvAfter: true },
               { s: '전체 피해', cast: '중성자 고리', by: BB, face: { [BB]: 180 }, tint: FLASH, tg: TGT(BB), mv: Object.fromEntries(Object.entries(HOME).map(([r, p]) => [r, [r1(p[0] * 1.1), r1(p[1] * 1.1 + 30)]])) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
@@ -318,7 +340,7 @@
         wake: '공포 게이지가 차기 전에 손을 모두 처치. 이어서 저마다 혼자 다른 방으로 끌려가므로 생존기와 끊기를 남겨 둠.',
         cards: [
           { h: '손 쫄 페이즈: 죽음을 부르는 손 · 죽음으로 이끄는 손(세 번에 걸쳐 등장)', en: 'Icy Hands · Beckoning Hands', cast: '짓누르기',
-            d: [SQ, BOSS(), ...[[-13, -4], [-4.5, 5.5], [5, -7], [13.5, 7]].map(p => ZC(M(...p), 3 * U, 1)), ...[[-13, -4], [-4.5, 5.5], [5, -7], [13.5, 7]].map((p, i) => XB(HN + (i ? '#' + (i + 1) : ''), M(...p), HC, Object.assign({ r: 8, sq: 2, gq: 5, dead: 5 }, i ? { nl: 1 } : {}))), XB(HB, M(0, -10.5), '#3c3a78', { r: 14, sq: 2, gq: 5, dead: 5 }), ...[[-13, -4, 24, 0], [13.5, 7, -24, 0]].map(([x, z, dx, dz]) => BQ(M(x, z), M(x + dx, z + dz), 6 * U, 3)), BQ(M(0, -10.5), M(-24, -10.5), 6 * U, 4)],
+            d: [SQ, BOSS(), ...MKS(), ...[[-13, -4], [-4.5, 5.5], [5, -7], [13.5, 7]].map(p => ZC(M(...p), 3 * U, 1)), ...[[-13, -4], [-4.5, 5.5], [5, -7], [13.5, 7]].map((p, i) => XB(HN + (i ? '#' + (i + 1) : ''), M(...p), HC, Object.assign({ r: 8, sq: 2, gq: 5, dead: 5 }, i ? { nl: 1 } : {}))), XB(HB, M(0, -10.5), '#3c3a78', { r: 14, sq: 2, gq: 5, dead: 5 }), ...[[-13, -4, 24, 0], [13.5, 7, -24, 0]].map(([x, z, dx, dz]) => BQ(M(x, z), M(x + dx, z + dz), 6 * U, 3)), BQ(M(0, -10.5), M(-24, -10.5), 6 * U, 4)],
             cap: '늪이 터진 자리에 손이 솟음(약 8초 간격으로 세 번) · 작은 손은 폭 6m 직선을 계속 내려치고, 큰 손(죽음으로 이끄는 손)은 어그로 1순위에게 직선 강공격 「찍어누르기」 · 시간이 갈수록 공포 게이지가 오르고 100이 되면 전멸 · 손의 수와 자리는 그림이 예시',
             start: HOME,
             steps: [
@@ -333,7 +355,7 @@
               { s: '큰 손 어그로', cast: '', tg: { T1: HB, T2: HB, D1: HB, D2: HB, D3: HB, D4: HB }, face: { [HB]: 270, [HN]: 90, [HN + '#4']: 270, [HN + '#2']: 180, [HN + '#3']: 0 }, aggro: 'T1', mv: MM({ T1: [-5, -10.6], T2: [4.4, -12.4], D1: [3.9, -9], D2: [1.6, -6.2], H1: [-8, 3], D3: [-1, 0.6], D4: [2, 0.4], H2: [6, 11.6] }) },
               { s: '작은 손 직선', cast: '짓누르기', by: HN, face: { [HB]: 270, [HN]: 90, [HN + '#4']: 270, [HN + '#2']: 180, [HN + '#3']: 0 }, mv: MM({ D3: [-9, 0.4], H1: [-13, 2], D1: [3.9, -9.6], D2: [1, -14.2], D4: [9, 2], T2: [5, -13] }) },
               { s: '큰 손 강공격', cast: '찍어누르기', by: HB, face: { [HB]: 270, [HN]: 90, [HN + '#4']: 270, [HN + '#2']: 180, [HN + '#3']: 0 }, beam: { from: HB, to: 'T1' }, aggro: 'T1', mk: ['T1'], mkc: RED },
-              { s: '모두 처치', cast: '', face: { [HB]: 270 }, mk: [], mv: MM({ T1: [-4.6, -7.8], T2: [4.4, -9] }) }
+              { s: '모두 처치', cast: '', face: { [HB]: 270 }, mk: [], mv: MM({ T1: [-4.6, -7.8], T2: [4, -11.6] }) }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl([['큰 손 어그로 · 서쪽으로 돌림'], ['다음 큰 손 어그로'], ['작은 손 옆에서 회복'], ['작은 손 옆에서 회복'], ['큰 손부터 처치'], ['큰 손부터 처치'], ['작은 손 처치'], ['작은 손 처치']]),
@@ -341,9 +363,9 @@
             kp: ['큰 손은 탱커가 바깥으로', '게이지 100 전에 전부'] },
 
           { h: '영원한 어둠(전체 피해) → 죽음의 범람 → 개인 감옥(역할마다 다른 손) → 복귀', en: 'Darkness of Eternity → Inevitability → Solo prison', cast: '영원한 어둠', walkIn: false,
-            d: [SQ, BOSS({ gq: 2, out: 'fade' }), ...[[-99, -90], [-28, -8], [28, 8], [99, 90]].slice(1, 3).map(([a, b]) => BQ([(a + b) / 2 - Math.sign(a) * -14, -82.5], [(a + b) / 2 - Math.sign(a) * -14, 82.5], 8, 2, 'shade', 5, { c: '#2a1048' })), { t: '탱커 방', xy: [-66, 74], sq: 2, gq: 5 }, { t: '힐러 방', xy: [0, 74], sq: 2, gq: 5 }, { t: '딜러 방', xy: [66, 74], sq: 2, gq: 5 },
+            d: [SQ, BOSS({ gq: 2, out: 'fade' }), ...[[-99, -90], [-28, -8], [28, 8], [99, 90]].slice(1, 3).map(([a, b]) => BQ([(a + b) / 2 - Math.sign(a) * -14, -82.5], [(a + b) / 2 - Math.sign(a) * -14, 82.5], 8, 2, 'shade', 6, { c: '#2a1048' })), { t: '탱커 방', xy: [-66, 74], sq: 2, gq: 6 }, { t: '힐러 방', xy: [0, 74], sq: 2, gq: 6 }, { t: '딜러 방', xy: [66, 74], sq: 2, gq: 6 },
               ...[[-66, -40], [0, -40], [52, -44], [84, 34]].map((p, i) => XB(HN + (i ? '#' + (i + 1) : ''), p, HC, Object.assign({ r: 9, sq: 2, gq: 5, dead: 5 }, i ? { nl: 1 } : {}))),
-              BQ([0, -40], [0, 82], 33, 3), BQ([-66, -40], [-66, 82], 33, 4), BQ([52, -44], [52, 82], 33, 4)],
+              BQ([0, -40], [0, 82], 33, 3), BQ([-66, -40], [-66, 82], 33, 4), BQ([52, -44], [52, 82], 33, 4), ...[-66, 0, 66].map(x => ZC([x, 40], 17, 5, 'safe', 5, { dl: 0.2 }))],
             cap: '실제로는 여덟 명이 저마다 다른 방에 혼자 들어감(그림은 같은 역할을 한 방에 모아 그림) · 들어가면 「죽음의 선고」가 붙고 끝날 때까지 나오지 못하면 사망 · 손 직선은 폭 6m',
             start: HOME,
             steps: [
@@ -358,7 +380,7 @@
               { s: '저마다 다른 방', cast: '죽음의 범람', by: BB, tg: '', face: { [HN]: 180, [HN + '#2']: 180, [HN + '#3']: 180, [HN + '#4']: 0 }, mk: R8, mkc: PUR, mv: { T1: [-78, 0], T2: [-54, 0], H1: [-8, 8], H2: [8, 8], D1: [44, 4], D2: [66, 0], D3: [56, 30], D4: [84, 8] } },
               { s: '끊기 · 피하기', cast: '퍼뜨리기', by: HN, face: { [HN]: 180, [HN + '#2']: 180, [HN + '#3']: 180, [HN + '#4']: 0 }, mk: [], beam: { from: HN, to: 'T1' }, mv: { H1: [-23, 0], H2: [23, 0], T1: [-78, -14], T2: [-54, -14] } },
               { s: '직선 피하기', cast: '짓누르기', by: HN + '#3', face: { [HN]: 180, [HN + '#2']: 180, [HN + '#3']: 180, [HN + '#4']: 0 }, mv: { D1: [76, -30], D2: [84, -6], D3: [76, 12], D4: [92, 10], H1: [-10, -14], H2: [10, -14] } },
-              { s: '처치 → 복귀', cast: '', face: { [HN]: 180 }, mv: { T1: [-78, 40], T2: [-54, 40], H1: [-10, 44], H2: [10, 44], D1: [48, 40], D2: [60, 52], D3: [66, 20], D4: [84, 60] } }
+              { s: '처치 → 복귀', cast: '', face: { [HN]: 180 }, mv: { T1: [-73, 40], T2: [-59, 40], H1: [-7, 40], H2: [7, 40], D1: [59, 34], D2: [73, 34], D3: [59, 47], D4: [73, 47] } }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: rl([['퍼뜨리기 끊기', '짓누르기에 생존기'], ['퍼뜨리기 끊기', '짓누르기에 생존기'], ['둔화 에스나', '자기 회복하며 공격'], ['둔화 에스나', '자기 회복하며 공격'], ['손 둘 사이에서', '직선 피하며 처치'], ['손 둘 사이에서', '직선 피하며 처치'], ['손 둘 사이에서', '직선 피하며 처치'], ['손 둘 사이에서', '직선 피하며 처치']]),
@@ -371,9 +393,9 @@
         wake: '복귀하면 바로 이어지는 구간. 공격 버프는 여기서 쓰고, 푸른 영혼은 안쪽 · 바깥쪽 네 글자로만 외움.',
         cards: [
           { h: '거대한 어둠의 팔(잡아끌기) + 인도의 날개 → 짓누르기 유도 → 검은 죽음의 팔', en: "Specter of Death + The End's Embrace → Cold Grip", cast: '거대한 어둠의 팔',
-            d: (() => { const L = [[-10, 1], [10, -1]], S = { T1: [-13.2, -2.4], D1: [-7.6, -2.4], D2: [7.6, -2.4], T2: [13.2, -2.4], H1: [-13.2, 2.4], D3: [-7.6, 2.4], D4: [7.6, 2.4], H2: [13.2, 2.4] };
+            d: (() => { const L = [[-10, 1], [10, -1]], S = LAN;
               const G = (sq, k, gq) => R8.map(r => { const [x, z] = S[r], q = Math.hypot(x, z), t = -24 / q; return BQ(M(x, z), M(x + x * t, z + z * t), 6 * U, sq, k, gq); });
-              return [SQ, BOSS(), ...ARM(L, 1, 2), ...PULL(L, 1, 'warn', 1), ...PULL(L, 2), ...R8.map(r => ZC(M(...S[r]), 3 * U, 3)), ...R8.map((r, i) => XB(HN + (i ? '#' + (i + 1) : ''), M(...S[r]), HC, Object.assign({ r: 7, sq: 3, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))), ...G(3, 'warn', 3), ...G(4, 'bad', 4), ...SIDES(4, 'warn', 4), ...SIDES(5), DREAD(-1, 5, 'warn', 5), DREAD(-1, 6)]; })(),
+              return [SQ, BOSS(), ...ARM(L, 1, 3), ...PULL(L, 1, 'warn', 1), ...PULL(L, 2, 'bad', 2, { til: 0.55 }), ...R8.map(r => ZC(M(...S[r]), 3 * U, 2, 'bad', 2, { dl: 0.6 })), ...R8.map((r, i) => XB(HN + (i ? '#' + (i + 1) : ''), M(...S[r]), HC, Object.assign({ r: 7, sq: 3, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}))), ...G(3, 'warn', 3), ...G(4, 'bad', 4), ...SIDES(4, 'warn', 4), ...SIDES(5), DREAD(-1, 5, 'warn', 5), DREAD(-1, 6)]; })(),
             cap: '보스에서 두 가장자리로 선이 이어지고 그 끝에서 거대한 팔이 등장 → 약 7초 뒤 폭 10m 직선 「잡아끌기」 · 세 줄(북 · 가운데 · 남) 중 팔이 없는 한 줄이 안전 · 그림: 가운데 줄이 안전 + 검은 손이 서쪽인 예시',
             start: HOME,
             steps: [
@@ -385,10 +407,10 @@
               '[어두운 기류] 검은 손 쪽 폭 24m: 반대쪽(그림은 동쪽) 끝으로.'
             ],
             seq: [
-              { s: '안전한 줄에 산개', cast: '거대한 어둠의 팔', by: BB, face: AFC([[-10, 1], [10, -1]]), mk: R8, mkc: ORA, beam: [{ from: BB, to: AR }, { from: BB, to: AR + '#2' }], mv: MM({ T1: [-13.2, -2.4], D1: [-7.6, -2.4], D2: [7.6, -2.4], T2: [13.2, -2.4], H1: [-13.2, 2.4], D3: [-7.6, 2.4], D4: [7.6, 2.4], H2: [13.2, 2.4] }) },
+              { s: '안전한 줄에 산개', cast: '거대한 어둠의 팔', by: BB, face: AFC([[-10, 1], [10, -1]]), mk: R8, mkc: ORA, beam: [{ from: BB, to: AR }, { from: BB, to: AR + '#2' }], mv: MM(LAN) },
               { s: '직선 + 원', cast: '잡아끌기', by: AR, face: AFC([[-10, 1], [10, -1]]) },
-              { s: '가운데로 유도', cast: '짓누르기', by: HN, mk: [], mv: ST([0, 0], R8, 0.7) },
-              { s: '북쪽으로 피함', cast: '짓누르기', by: HN, form: { [BB]: '흑서' }, mv: MIDX(-10.6) },
+              { s: '가운데로 유도', cast: '짓누르기', by: HN, face: LFC, mk: [], mv: ST([0, 0], R8, 0.7) },
+              { s: '북쪽으로 피함', cast: '짓누르기', by: HN, face: LFC, form: { [BB]: '흑서' }, mv: MIDX(-10.6) },
               { s: '양옆', cast: '검은 죽음의 팔', by: BB, form: { [BB]: '흑서' } },
               { s: '반대쪽으로', cast: '어두운 기류', by: BB, form: { [BB]: '흑서' }, mv: SLID(-1, -10.6) }
             ],
@@ -398,7 +420,7 @@
             kp: ['팔 없는 줄에 산개', '가운데로 모아 유도'] },
 
           { h: '연속 푸른 영혼(네 모양) → 영혼 순환(시작 번호) → 푸른 파동식(네 번 + 쉐어)', en: 'Relentless Reaping → Crop Rotation → The Second / Fourth Season', cast: '연속 푸른 영혼',
-            d: [SQ, BOSS(), SOUL('양옆', [0, -78], 1, 5, 1), SOUL('원', [-30, -90], 1, 6, 2), SOUL('가운데', [0, -92], 1, 3, 3), SOUL('고리', [30, -90], 1, 4, 4), { t: '1', xy: [0, -64], sq: 1, gq: 1 }, { t: '2', xy: [-30, -74], sq: 1, gq: 1 }, { t: '3', xy: [14, -96], sq: 1, gq: 1 }, { t: '4', xy: [30, -74], sq: 1, gq: 1 }, MIDL(3), RINGB(4), ...SIDES(5), CIRC(6), ...W2(OUT2, 6)],
+            d: [SQ, BOSS(), SOUL('양옆', CR[0], 1, 5, 1), SOUL('원', CR[1], 1, 6, 2), SOUL('가운데', CR[2], 1, 3, 3), SOUL('고리', CR[3], 1, 4, 4), ...['1', '2', '3', '4'].map((t, i) => ({ t, xy: [CR[i][0] + 11, CR[i][1] + 5], sq: 1, gq: 1 })), MIDL(3), RINGB(4), ...SIDES(5), CIRC(6), ...W2(OUT2, 6)],
             cap: '네 모양이 차례로 예고된 뒤 영혼 순환으로 「시작하는 번호」만 바뀜(차례 자체는 그대로 1 → 2 → 3 → 4로 이어 돎) → 약 3초 간격으로 네 번, 네 번째와 동시에 쉐어 · 그림: 1 양옆(안) · 2 원(밖) · 3 가운데 직선(밖) · 4 고리(안), 순환 뒤 3번부터인 예시',
             start: SLID(-1, -10.6),
             steps: [
@@ -411,7 +433,7 @@
             ],
             seq: [
               { s: '네 모양 기억', cast: '연속 푸른 영혼', by: BB, tg: TGT(BB), mv: HOME },
-              { s: '시작 번호 확인', cast: '영혼 순환', by: BB, tg: TGT(BB), mv: FOUR(9.6, -2) },
+              { s: '시작 번호 확인', cast: '영혼 순환', by: BB, tg: TGT(BB), bm: Object.fromEntries(TURN.map((w, i) => [AZ + (i ? '#' + (i + 1) : ''), w])), mv: FOUR(9.6, -2) },
               { s: '밖', cast: '푸른 파동식: 사중', by: BB, mv: OUT4 },
               { s: '안', cast: '푸른 파동', by: BB, mv: IN4 },
               { s: '안 그대로', cast: '푸른 파동', by: BB, mk: ['T1', 'T2', 'H1', 'H2'], mkc: CY, mv: FOUR(3, -10.6, 0.5) },
@@ -428,7 +450,7 @@
         wake: '구슬을 차례로 따라다니는 사이에 팔과 푸른 영혼이 끼어듦. 탑 열 개는 조마다 도는 순서를 미리 외움.',
         cards: [
           { h: '푸른 고리 파동(구슬 다섯) + 거대한 어둠의 팔 + 푸른 영혼 → 이중 · 사중 파동', en: 'Circle of Lives + Specter of Death + Soul Reaping', cast: '푸른 고리 파동',
-            d: (() => { const L = [[0, 1]]; return [SQ, BOSS(), ...ORB(OR, [2, 3, 5, 6, 7]), LIFE(OR[0], 2), ...ARM(L, 2, 4), LIFE(OR[1], 3), ...PULL(L, 4, 'bad', 4), LIFE(OR[2], 5), SOUL('고리', SPT, 5, 7, 6), LIFE(OR[3], 6), LIFE(OR[4], 7), RINGB(8), ...W4(IN4, 8)]; })(),
+            d: (() => { const L = [[0, 1]]; return [SQ, BOSS(), ...ORB(OR, [3, 4, 6, 7, 8]), LIFE(OR[0], 2), ...ARM(L, 2, 5), LIFE(OR[1], 3), ...PULL(L, 4, 'bad', 4), LIFE(OR[2], 5), SOUL('고리', SPT, 5, 7, 6), LIFE(OR[3], 6), LIFE(OR[4], 7), RINGB(8), ...W4(IN4, 8)]; })(),
             cap: '구슬 다섯(네 모서리 쪽 + 가운데)이 약 5초 간격으로 하나씩 터짐: 구슬 바로 아래 3m만 안전한 고리 · 둘째와 셋째 사이에 거대한 팔 하나(폭 10m), 셋째 뒤에 푸른 영혼 · 터지는 순서와 팔이 나오는 줄은 매번 다름(그림은 남동 → 북동 → 가운데 → 남서 → 북서 예시)',
             start: OUT2,
             steps: [
@@ -456,7 +478,7 @@
             kp: ['구슬 아래 3m', '도중에 보스 앞 모양 보기'] },
 
           { h: '집단 공황(탑 열) → 메멘토 모리 → 짓누르기 → 푸른 충격 두 번', en: 'Mass Macabre → Memento Mori → Blue Shockwave', cast: '집단 공황',
-            d: [SQ, BOSS(), ...TWS(T4, 1, 2), ...TWS(T2_, 1, 3), ...[T3[1], T3[2]].flatMap(p => TWR(M(...p), 3 * U, 1, 6)), ...[T3[0], T3[3]].flatMap(p => TWR(M(...p), 3 * U, 1, 7)), ...[[T4, '4인'], [T2_, '2인'], [T3, '3인']].flatMap(([L, t], i) => L.map(p => ({ t, xy: M(p[0], p[1] + 4.2 * (p[1] > 11 ? -1 : 1)), sq: 1, gq: i ? 2 : 1 }))), MIDL(3, 'warn', 3), MIDL(4), ABYSS(5, 6), ...MHND(1, 5, 6), ...MGRB(1, 5), SHK('T1', 6), SHK('T2', 7)],
+            d: [SQ, BOSS(), ...TWS(T4, 1, 2), ...TWS(T2_, 1, 3), ...[[T4, 2], [T2_, 3]].flatMap(([L, q]) => L.map(p => ZC(M(...p), 3 * U, q, 'safe', q))), ...[T3[1], T3[2]].flatMap(p => TWR(M(...p), 3 * U, 1, 6)), ...[T3[0], T3[3]].flatMap(p => TWR(M(...p), 3 * U, 1, 7)), ...[[T4, '4인'], [T2_, '2인'], [T3, '3인']].flatMap(([L, t], i) => L.map(p => ({ t, xy: M(p[0], p[1] + 4.2 * (p[1] > 11 ? -1 : 1)), sq: 1, gq: [3, 4, 7][i] }))), MIDL(3, 'warn', 3), MIDL(4), ABYSS(5, 6), ...MHND(1, 5, 6), ...MGRB(1, 5), SHK('T1', 6), SHK('T2', 7)],
             cap: '4인 탑 둘(가운데 북 · 남) · 2인 탑 넷(양옆 끝) · 3인 탑 넷(네 모서리 쪽), 모두 반지름 3m · 탑을 밟으면 짧은 마법 취약이 붙어 이어서 밟을 수 없음 → 풀린 뒤 다음 탑 · 3인 탑은 푸른 충격과 겹치므로 탱커를 뺀 여섯이 맡음 · 그림: 검은 손이 동쪽인 예시',
             start: IN4,
             steps: [
@@ -489,8 +511,8 @@
         wake: '새로 외울 것은 「구슬 네 개 + 팔 두 번」뿐. 마지막 그랜드크로스가 끝나면 남은 공격을 모두 쏟아부음.',
         cards: [
           { h: '검은 죽음의 팔 · 연속 푸른 영혼 2 · 죽음에 대한 공포 → 푸른 고리 파동 + 거대한 어둠의 팔 두 번', en: 'Repeat → Circle of Lives + Specter of Death ×2', cast: '푸른 고리 파동',
-            d: (() => { const L1 = [[0, -1]], L2 = [[10, 1]], O = [[-12.3, -10], [12.3, 10], [12.3, -10], [0, 0]], Q = [[0, -1]]; void Q;
-              return [SQ, BOSS(), ...ORB([[12.3, 10], [-12.3, -10], [0, 0], [-12.3, 10]], [2, 3, 4, 5]), LIFE([12.3, 10], 2), ...ARM(L1, 1, 3), LIFE([-12.3, -10], 3), ...PULL(L1, 3), LIFE([0, 0], 4), ...ARM([[-10, 1]], 4, 5, 1), LIFE([-12.3, 10], 5), ...PULL([[-10, 1]], 5)]; })(),
+            d: (() => { const L1 = [[0, -1]];
+              return [SQ, BOSS(), ...ORB([[12.3, 10], [-12.3, -10], [0, 0], [-12.3, 10]], [3, 4, 5, 6]), LIFE([12.3, 10], 2), ...ARM(L1, 1, 4), LIFE([-12.3, -10], 3), ...PULL(L1, 3), LIFE([0, 0], 4), ...ARM([[-10, 1]], 4, 6, 1), LIFE([-12.3, 10], 5), ...PULL([[-10, 1]], 5)]; })(),
             cap: '집단 공황 뒤 검은 죽음의 팔 → 연속 푸른 영혼 · 영혼 순환 · 푸른 파동식 → 죽음에 대한 공포 → 이 그림 · 구슬 넷이 약 5초 간격, 둘째 · 넷째 고리와 거의 동시에 거대한 팔의 직선(폭 10m) · 순서와 줄은 매번 다름(그림은 예시)',
             start: HOME,
             steps: [
@@ -521,8 +543,8 @@
               '[짓누르기 + 어둠의 일격] 손 직선에 이어 산개 원(10m): 세 줄 두 칸 끝까지 벌림.',
               '[검은 죽음의 팔] 양옆 폭 12m: 발판이 이어지자마자 가운데 선으로 모임.',
               '[어두운 기류] 검은 손 쪽 폭 24m: 반대쪽 끝으로.',
-              '[그랜드크로스 2 · 중성자 고리] 가운데로 모여 첫 번째와 똑같이: 탑과 산개 두 번, 거리 비례 직선까지.',
-              '[영원한 어둠] 시전이 끝나면 전멸: 그 전에 보스를 처치.'
+              '[그랜드크로스 2 · 중성자 고리] 가운데로 모여 전체 피해를 받고 첫 번째와 똑같이: 탑과 산개 두 번, 거리 비례 직선까지.',
+              '[영원한 어둠] 시전이 끝나면 전체 피해로 전멸: 그 전에 보스를 처치.'
             ],
             seq: [
               { s: '흰 손 여섯', cast: '메멘토 모리', by: BB, form: { [BB]: '흑서' }, mk: ['T1', 'T2'], mkc: PUR, mv: MEM(-1) },
@@ -537,7 +559,7 @@
             roles: rl([['검은 손 쪽 바깥(서쪽 끝)'], ['검은 손 쪽 안쪽'], ['흰 손 쪽 가운데 왼쪽'], ['흰 손 쪽 가운데 오른쪽'], ['흰 손 쪽 윗줄 왼쪽'], ['흰 손 쪽 윗줄 오른쪽'], ['흰 손 쪽 아랫줄 왼쪽'], ['흰 손 쪽 아랫줄 오른쪽']]),
             kp: ['자리는 옆으로만 옮김', '중성자 고리 뒤 약 20초'] }
         ] }
-    ]),
+    ]))),
     GL: [
       ['검은 손 · 흰 손', '어디에 쓰임?', '검은 죽음의 팔 = 검은 손 반대쪽으로 피함 · 메멘토 모리 = 검은 손 쪽에 손이 넷 나옴 → 탱커 둘, 흰 손 쪽에 여섯.'],
       ['손 유도', '왜 바깥?', '손은 가장 가까운 사람 쪽으로 내려침. 바깥에 서면 직선이 발판 밖으로 나감.'],
@@ -568,4 +590,6 @@
       + ' 확인 못 함: 늪 여덟의 정확한 좌표(그림을 재서 옮김) · 쫄 페이즈 손의 수와 자리(그림은 예시) · 감옥 방의 모양(그림은 역할별로 묶어 그림) · 그랜드크로스 회전 직선의 정확한 각도와 탑까지의 거리 · 발밑 원의 대상 수 · 죽음의 선고 지속 시간 · 집단 공황 탑을 비웠을 때의 벌칙 · 구슬이 터지는 순서 모음 · 공포 게이지의 한글 이름 · 지역별 난이도 평(찾지 못해 별점은 기믹 수와 전멸 요소로만). 영상은 자막을 못 봐서 글 · 그림 자료로만 확인함. 전투 기록 없음(다시보기 모양은 게임 데이터로만 맞춤). 보스가 선 자리는 원과 고리 그림의 중심을 재서 북쪽 약 23m로 둠.'
       + ' 엔진 바람: 전투 도중 경기장 크기가 바뀌는 것(사각 → 원 → 사각) — 지금은 둘레를 어둡게 덮고, 다음 카드에서 원만 크게 그림.'
   });
+  // 그랜드크로스 카드는 원만 두 배로 크게 그림 → 앞 카드에서 넘어온 옛 크기의 징을 걷어 냄(원 안에 남는 B · C · D 만)
+  if (SET) SET.PH.filter(ph => ph.id === 'nec3').forEach(ph => { const c = ph.cards[1]; c.d = c.d.filter(o => !(o && o.m) || ['B', 'C', 'D'].includes(o.m)); });
 })();
