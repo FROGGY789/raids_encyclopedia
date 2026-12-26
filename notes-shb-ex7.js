@@ -36,7 +36,7 @@
   const ARENA = { arena: 'rect', w: 100, h: 100, rail: false };
   // 1페이즈: 무너진 가장자리(그늘) — 20m(80) · 15m(60)
   // 가장자리 5m 가 무너져 좁아진 둥근 바닥(r 80 = 20m · 60 = 15m): 장면을 적으면 그때 가장자리가 떨어져 나감
-  const DISC = (r, sq) => Object.assign({ arena: 'poly', pts: Array.from({ length: 72 }, (_, i) => PT(i * 5 + 2.5, r)), rail: false, sea: 0 }, sq ? { sq, dl: 0.35 } : {});
+  const DISC = (r, sq) => Object.assign({ arena: 'poly', pts: Array.from({ length: 72 }, (_, i) => PT(i * 5 + 2.5, r)), rail: false, sea: 0, lay: 'round' }, sq ? { sq, dl: 0.35 } : {});
   const CLOCK = Object.fromEntries(['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'].map((r, i) => [r, i * 45]));
   const ON8 = (d, add = 0) => Object.fromEntries(R8.map(r => [r, PT(CLOCK[r] + add, d)]));
   const BASE1 = ON8(40);

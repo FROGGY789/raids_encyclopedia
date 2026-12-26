@@ -78,9 +78,9 @@
   // 무너지기 바로 앞: 대포 집중 연사가 휩쓰는 세 줄
   const FALL = (cx, w, sq) => BQ([cx, -100], [cx, 100], w, sq, 'shade', sq, { c: '#ff9a50', fall: 0 });
   // 무너진 뒤 남는 바닥: LEFT(남는 줄 가운데 x, 너비, 장면) = 그 장면에 나머지가 떨어져 나감(장면이 없으면 처음부터 그 줄만)
-  const LEFT = (cx, w, sq) => Object.assign({ arena: 'poly', pts: [[cx - w / 2, -100], [cx + w / 2, -100], [cx + w / 2, 100], [cx - w / 2, 100]], rail: false }, sq ? { sq, dl: 0.35 } : {});
+  const LEFT = (cx, w, sq) => Object.assign({ arena: 'poly', pts: [[cx - w / 2, -100], [cx + w / 2, -100], [cx + w / 2, 100], [cx - w / 2, 100]], rail: false, lay: 'rect:100x100' }, sq ? { sq, dl: 0.35 } : {});
   // 두 번째 바닥: 가운데 20m 가 무너져 동서 두 줄(너비 10m)로 갈림
-  const DUO = sq => [Object.assign({ arena: 'none', w: 100, h: 75 }, sq ? { sq, dl: 0.35 } : {}), ...[-75, 75].map(x => ({ plat: 'box', xy: [x, 0], w: 50, d: 150, h: 0.4 }))];
+  const DUO = sq => [Object.assign({ arena: 'none', w: 100, h: 75, lay: 'rect:100x75' }, sq ? { sq, dl: 0.35 } : {}), ...[-75, 75].map(x => ({ plat: 'box', xy: [x, 0], w: 50, d: 150, h: 0.4 }))];
   // 징: A~D = 북동남서 10m(칸이 만나는 자리) · 1~4 = 네 모서리 칸 가운데
   const MKS = [{ m: 'A', xy: [0, -50] }, { m: 'B', xy: [50, 0] }, { m: 'C', xy: [0, 50] }, { m: 'D', xy: [-50, 0] }, { m: '1', xy: [75, -75] }, { m: '2', xy: [75, 75] }, { m: '3', xy: [-75, 75] }, { m: '4', xy: [-75, -75] }];
   const D0 = (o = {}) => [SQ, Object.assign({ b: WT, xy: C0, r: 11, c: WTC }, o), ...MKS];

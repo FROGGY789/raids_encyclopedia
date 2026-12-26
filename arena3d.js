@@ -1387,7 +1387,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
      *  z:'shadow' {from:'보스'|[x,y]|{at}, block:['바위', [x,y], …], len:반지름(기본 110), br:가리는 반지름} → from 에서 퍼지는 큰 장판에서
      *          가리는 것 뒤쪽 그림자만 도려냄(초록 = 숨는 자리) · safe:0 이면 초록 없이 구멍만
      *  z:'donut' n1:8 (clip 과 함께) → 안쪽 구멍이 여러 각(8 = 팔각형) · r1 = 가운데에서 변까지
-     *  clip:1 → 전장 모양대로 자름 · clip:'plat' (원 · 부채꼴 · 띠 · 도넛) → 가운데 바닥과 발판(통로 · 돌린 네모 포함) 위에만 그림 · clip:'plats' → 가운데 바닥을 빼고 발판 위에만
+     *  clip:1 → 전장 모양대로 자름 · clip:'plat' (원 · 부채꼴 · 띠 · 도넛) → 가운데 바닥과 발판(통로 · 돌린 네모 포함) 위에만 그림 · clip:'plats' → 가운데 바닥을 빼고 발판 위에만 · 바닥 없는 전장(arena:'none')에서 clip:1 은 발판 위에만
      *          on · aim · rot · chase · path 로 움직이는 장판도 지금 자리 · 지금 방향에서 다시 자름
      *  falloff:1 (원 · 도넛 · 부채꼴) → 가운데가 진하고 멀수록 옅어지는 장판(거리 감쇠) · 경계 벽 없음 · falloff:0.3 = 안쪽 30% 까지는 꽉 찬 색 */
     const pt0 = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v);
@@ -1448,7 +1448,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const k = o.k || 'bad';
       ZCOL = o.z && o.c ? o.c : null; NOLIFT = !!(o.env || o.flat || (o.k === 'shade' && !o.sq));
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
-      if (/^plats?$/.test(o.clip) && /^(c|cone|band|donut|poly|curve)$/.test(o.z)) {
+      if ((/^plats?$/.test(o.clip) || (o.clip === 1 && ARX && (arAt(+o.sq || 0) || {}).none)) && /^(c|cone|band|donut|poly|curve)$/.test(o.z)) {
         const c0 = /^(band|poly|curve)$/.test(o.z) ? null : at(o); platZones(o, o.pts ? freePts(o) : o.z === 'c' ? ringPts(c0[0], c0[1], o.r, 96) : o.z === 'donut' ? ringPts(c0[0], c0[1], o.r2, 144) : o.z === 'cone' ? conePts(o) : bandPts(o), o.z === 'donut' ? ringPts(c0[0], c0[1], o.r1, 96) : null, k, idx, FO != null && c0 ? g => falloffZone(g, c0[0], c0[1], o.r2 || o.r || o.len, FO) : null);
       } else if (o.z === 'c') {
         const [x, y] = at(o); let s; if (o.clip) s = polyShape(clipPoly(ringPts(x, y, o.r, 96), clipArea(o))); else { s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); } const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
